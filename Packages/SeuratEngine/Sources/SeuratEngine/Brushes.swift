@@ -47,6 +47,8 @@ struct BrushStroke {
     private(set) var points: [(point: PixelPoint, pressure: Double)] = []
     private let original: Bitmap
     private var random: SplitMix64
+    /// The area painted so far, which each redraw puts back from the original first.
+    private var drawnRegion: PixelRect?
 
     init(kind: BrushKind, color: Color32, size: Int, smooth: Bool, pressureSensitive: Bool, original: Bitmap, start: PixelPoint) {
         self.kind = kind
@@ -66,7 +68,7 @@ struct BrushStroke {
         if kind == .airbrush {
             spray(from: previous ?? point, to: point, on: &bitmap)
         } else {
-            bitmap = original
+            if let drawnRegion { bitmap.restore(drawnRegion, from: original) }
             render(on: &bitmap)
         }
     }
@@ -80,7 +82,7 @@ struct BrushStroke {
 
     // MARK: Stencil brushes
 
-    private func render(on bitmap: inout Bitmap) {
+    private mutating func render(on bitmap: inout Bitmap) {
         guard let first = points.first else { return }
         let maxWidth = points.map { width(at: $0.pressure) }.max() ?? 1
         let pad = Int(maxWidth.rounded(.up)) + 2
@@ -88,9 +90,12 @@ struct BrushStroke {
         let region = PixelRect(PixelPoint(x: max(xs.min()! - pad, 0), y: max(ys.min()! - pad, 0)),
                                PixelPoint(x: min(xs.max()! + pad, bitmap.width - 1), y: min(ys.max()! + pad, bitmap.height - 1)))
         guard region.minX <= region.maxX, region.minY <= region.maxY else { return }
+        drawnRegion = region
 
-        var mask = Bitmap.transparent(width: bitmap.width, height: bitmap.height)
+        // The stencil only covers the stroke's area, not the whole picture.
+        var mask = Bitmap.transparent(width: region.width, height: region.height)
         mask.withGraphicsContext(antialiased: smooth || kind != .brush) { context in
+            context.translateBy(x: CGFloat(-region.minX), y: CGFloat(-region.minY))
             context.setFillColor(CGColor(gray: 1, alpha: 1))
             context.setStrokeColor(CGColor(gray: 1, alpha: 1))
             switch kind {
@@ -124,7 +129,7 @@ struct BrushStroke {
         for y in region.minY...region.maxY {
             for x in region.minX...region.maxX {
                 let i = y * bitmap.width + x
-                let coverage = Double(mask.pixels[i] >> 24) / 255
+                let coverage = Double(mask.pixels[(y - region.minY) * region.width + x - region.minX] >> 24) / 255
                 guard coverage > 0 else { continue }
                 let alpha = opacity(x: x, y: y, coverage: coverage)
                 guard alpha > 0 else { continue }

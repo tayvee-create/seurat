@@ -39,6 +39,8 @@ extension Bitmap {
             if let outline, let path = kind.path(in: bounds.insetBy(dx: w / 2, dy: w / 2)) {
                 context.setStrokeColor(outline.cgColor)
                 context.setLineWidth(w)
+                // Very sharp corners get flattened rather than drawn as long spikes.
+                context.setMiterLimit(Self.miterLimit)
                 context.addPath(path)
                 context.strokePath()
             } else if let outline, fill == nil {
@@ -79,11 +81,16 @@ extension Bitmap {
                 context.setStrokeColor(outline.cgColor)
                 context.setLineWidth(CGFloat(max(lineWidth, 1)))
                 context.setLineJoin(.miter)
+                context.setMiterLimit(Self.miterLimit)
                 context.addPath(path)
                 context.strokePath()
             }
         }
     }
+
+    /// How far, in line widths, a sharp corner may point before it's flattened. Also
+    /// bounds how far outlines can reach past a shape's points.
+    static let miterLimit: CGFloat = 2
 
     /// Runs `body` with a Core Graphics context over the pixels, y pointing down.
     mutating func withGraphicsContext(antialiased: Bool = true, _ body: (CGContext) -> Void) {

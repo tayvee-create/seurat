@@ -55,7 +55,7 @@ struct CanvasScrollView: NSViewRepresentable {
         editor.status = status
         canvas.status = status
         // Zoomed out, smoothing averages pixels so thin lines don't break up.
-        canvas.layer?.minificationFilter = paint.settings.smoothEdges ? .linear : .nearest
+        canvas.tiles.minificationFilter = paint.settings.smoothEdges ? .linear : .nearest
         if abs(scrollView.magnification - zoom) > 0.001 {
             scrollView.magnification = zoom
         }
@@ -96,6 +96,7 @@ final class MacCanvasView: NSView {
     let editor: CanvasEditor
     weak var status: StatusModel?
     private var overlay: SelectionOverlay!
+    private(set) var tiles: CanvasTiles!
     private var documentObserver: AnyCancellable?
     private var textView: NSTextView?
 
@@ -103,8 +104,7 @@ final class MacCanvasView: NSView {
         self.editor = editor
         super.init(frame: .zero)
         wantsLayer = true
-        layer?.magnificationFilter = .nearest
-        layer?.minificationFilter = .nearest
+        tiles = CanvasTiles(in: layer!)
         overlay = SelectionOverlay(in: layer!)
         editor.onOverlayChange = { [weak self] in self?.updateOverlay() }
         editor.onTextBoxChange = { [weak self] in self?.updateTextView() }
@@ -142,7 +142,7 @@ final class MacCanvasView: NSView {
     /// AppKit calls this once per frame at most, after the change has landed.
     override func updateLayer() {
         matchBitmapSize()
-        layer?.contents = editor.document.bitmap.makeCGImage()
+        tiles.show(editor.document.bitmap, redraw: editor.document.takePendingRedraw())
     }
 
     func matchBitmapSize() {

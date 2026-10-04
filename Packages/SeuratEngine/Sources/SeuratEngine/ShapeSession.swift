@@ -118,6 +118,8 @@ public struct ShapeSession {
     }
 
     private var drag: Drag? = .create
+    /// The area last drawn by `render(onto:)`, which the next render puts back first.
+    private var drawnRegion: PixelRect?
 
     public init(tool: Tool, button: PointerButton, at point: PixelPoint, original: Bitmap) {
         precondition(tool.isShape, "\(tool) isn't a shape tool")
@@ -138,6 +140,34 @@ public struct ShapeSession {
         var bitmap = original
         shape.draw(on: &bitmap, settings: settings)
         return bitmap
+    }
+
+    /// Redraws the shape on `bitmap` (which must be the picture this session drew on
+    /// last), putting back only the area it covered before rather than copying the
+    /// whole original: much faster on big pictures.
+    /// Returns the area that changed (where the shape was and is now).
+    @discardableResult
+    public mutating func render(onto bitmap: inout Bitmap, settings: ToolSettings) -> PixelRect? {
+        let previous = drawnRegion
+        if let drawnRegion {
+            bitmap.restore(drawnRegion, from: original)
+        } else if bitmap.width != original.width || bitmap.height != original.height {
+            bitmap = original
+        }
+        shape.draw(on: &bitmap, settings: settings)
+        let region = paintedRegion(lineWidth: settings.lineWidth)
+        drawnRegion = region
+        return previous.map { $0.union(region) } ?? region
+    }
+
+    /// Everything the shape can paint: its box plus room for thick, mitred or
+    /// soft-edged outlines.
+    private func paintedRegion(lineWidth: Int) -> PixelRect {
+        let box = shape.bounds
+        // Mitred corners reach up to miterLimit line widths past a corner.
+        let margin = Int(Bitmap.miterLimit.rounded(.up)) * lineWidth + 3
+        return PixelRect(PixelPoint(x: Int(box.minX), y: Int(box.minY)),
+                         PixelPoint(x: Int(box.maxX) - 1, y: Int(box.maxY) - 1)).expanded(by: margin)
     }
 
     /// True if the first drag ended where it began, leaving nothing worth keeping.

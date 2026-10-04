@@ -56,6 +56,27 @@ extension Bitmap {
                        decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
     }
 
+    /// A Core Graphics image of just `rect` (clipped to the picture), for showing one
+    /// tile of a big picture without copying the rest.
+    public func makeCGImage(of rect: PixelRect) -> CGImage? {
+        let x0 = max(rect.minX, 0), x1 = min(rect.maxX, width - 1)
+        let y0 = max(rect.minY, 0), y1 = min(rect.maxY, height - 1)
+        guard x0 <= x1, y0 <= y1 else { return nil }
+        let w = x1 - x0 + 1, h = y1 - y0 + 1
+        var data = Data(count: w * h * 4)
+        data.withUnsafeMutableBytes { out in
+            pixels.withUnsafeBytes { src in
+                for y in 0..<h {
+                    (out.baseAddress! + y * w * 4).copyMemory(from: src.baseAddress! + ((y0 + y) * width + x0) * 4, byteCount: w * 4)
+                }
+            }
+        }
+        return CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4,
+                       space: Self.colorSpace, bitmapInfo: CGBitmapInfo(rawValue: Self.bitmapInfo),
+                       provider: CGDataProvider(data: data as CFData)!, decode: nil, shouldInterpolate: false,
+                       intent: .defaultIntent)
+    }
+
     public func pngData() -> Data? {
         encoded(as: .png)
     }

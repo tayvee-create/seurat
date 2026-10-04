@@ -41,6 +41,8 @@ public struct SelectionSession {
     }
 
     private var drag: Drag?
+    /// The area last drawn by `render(onto:)`, which the next render puts back first.
+    private var drawnRegion: PixelRect?
 
     /// Starts drawing a selection at `point`.
     public init(mode: Mode, at point: PixelPoint, original: Bitmap, fillColor: Color32) {
@@ -91,6 +93,27 @@ public struct SelectionSession {
         picture.stamp(stretched, at: PixelPoint(x: frame.minX, y: frame.minY),
                       transparentColor: settings.transparentSelection ? settings.background : nil)
         return picture
+    }
+
+    /// Redraws the selection on `bitmap` (which must be the picture this session drew
+    /// on last), putting back only the area it covered before rather than copying the
+    /// whole picture: much faster on big pictures.
+    /// Returns the area that changed, or nil if the whole picture was replaced.
+    @discardableResult
+    public mutating func render(onto bitmap: inout Bitmap, settings: ToolSettings) -> PixelRect? {
+        guard isLifted, let content else { return drawnRegion }
+        var changed: PixelRect?
+        if let drawnRegion, bitmap.width == base.width, bitmap.height == base.height {
+            bitmap.restore(drawnRegion, from: base)
+            changed = drawnRegion.union(frame)
+        } else {
+            bitmap = base
+        }
+        let stretched = content.resized(width: frame.width, height: frame.height, smooth: settings.smoothEdges)
+        bitmap.stamp(stretched, at: PixelPoint(x: frame.minX, y: frame.minY),
+                     transparentColor: settings.transparentSelection ? settings.background : nil)
+        drawnRegion = frame
+        return changed
     }
 
     /// The selected pixels as they now look, fully opaque (Colour 2 outside a

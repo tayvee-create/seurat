@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0A6F7A4B143E8DD064261CAE /* CanvasTiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 413C2822C12449D6506A861E /* CanvasTiles.swift */; };
 		0B054A1C99F070AEDBA3F30C /* ColorsGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = E82B3E89028B025FA304565F /* ColorsGroup.swift */; };
 		2D59113120EEBB3BE7E1A9D8 /* CanvasScrollView+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE49898B7559380A9D29F633 /* CanvasScrollView+iOS.swift */; };
 		35236A279D5AE4AB0FE1E53F /* StatusBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5232E569D8EAA9C597A3A27 /* StatusBar.swift */; };
@@ -35,6 +36,7 @@
 		1DD72ED86E2380E49FC00594 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		23837A1CB7C137BB74364F4B /* Clipboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clipboard.swift; sourceTree = "<group>"; };
 		28FBA289940C39370A878B57 /* SeuratApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeuratApp.swift; sourceTree = "<group>"; };
+		413C2822C12449D6506A861E /* CanvasTiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasTiles.swift; sourceTree = "<group>"; };
 		4C34EE4D255EC00D1D97AA17 /* RibbonIcons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RibbonIcons.swift; sourceTree = "<group>"; };
 		61C8EEA5B0FF4C34BD37FAF6 /* ResizeSkewDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResizeSkewDialog.swift; sourceTree = "<group>"; };
 		6238E7120AE8902A3A4348B1 /* PaintState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaintState.swift; sourceTree = "<group>"; };
@@ -71,6 +73,7 @@
 			children = (
 				BE49898B7559380A9D29F633 /* CanvasScrollView+iOS.swift */,
 				C60CEFC1B577076767667B15 /* CanvasScrollView+macOS.swift */,
+				413C2822C12449D6506A861E /* CanvasTiles.swift */,
 				CF5D6D2512444CC72FC17C13 /* SelectionOverlay.swift */,
 				FD495D22AB5B47B4E8F60740 /* TextBoxStyle.swift */,
 			);
@@ -209,6 +212,7 @@
 				A17EE732029CFB2D4F72FC7F /* CanvasEditor.swift in Sources */,
 				2D59113120EEBB3BE7E1A9D8 /* CanvasScrollView+iOS.swift in Sources */,
 				BF954F8D4497E78BD485AF10 /* CanvasScrollView+macOS.swift in Sources */,
+				0A6F7A4B143E8DD064261CAE /* CanvasTiles.swift in Sources */,
 				C32B3B48AECA8EBEEF15BD6C /* Clipboard.swift in Sources */,
 				0B054A1C99F070AEDBA3F30C /* ColorsGroup.swift in Sources */,
 				7493D3912861D2C837ED832B /* ContentView.swift in Sources */,

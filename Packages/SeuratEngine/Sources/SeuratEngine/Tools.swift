@@ -167,6 +167,10 @@ public struct Stroke {
     /// For the colour picker: the colour under the pointer, applied when the stroke ends.
     public private(set) var pickedColor: Color32?
 
+    /// The pixels the last call (init or move) may have changed, for redrawing just
+    /// that part of the screen; nil means "possibly anywhere" (the fill).
+    public private(set) var lastChange: PixelRect?
+
     private var last: PixelPoint
     /// The brushes keep their own record of the stroke (see BrushStroke).
     private var brush: BrushStroke?
@@ -180,6 +184,7 @@ public struct Stroke {
         self.button = button
         self.settings = settings
         last = point
+        lastChange = reach(from: point, to: point)
 
         switch tool {
         case .brush:
@@ -189,6 +194,7 @@ public struct Stroke {
             brush!.add(point, pressure: pressure, to: &bitmap)
         case .fill:
             bitmap.floodFill(from: point, with: settings.color(for: button))
+            lastChange = nil
         case .pickColor:
             pickedColor = bitmap[point]
         default:
@@ -197,6 +203,7 @@ public struct Stroke {
     }
 
     public mutating func move(to point: PixelPoint, pressure: Double = 1, on bitmap: inout Bitmap) {
+        lastChange = reach(from: last, to: point)
         switch tool {
         case .brush:
             brush?.add(point, pressure: pressure, to: &bitmap)
@@ -209,6 +216,18 @@ public struct Stroke {
             break
         }
         last = point
+    }
+
+    /// The area a move from `a` to `b` can paint: the segment plus the tool's size.
+    private func reach(from a: PixelPoint, to b: PixelPoint) -> PixelRect {
+        let size: Int
+        switch tool {
+        case .pencil: size = settings.pencilSize
+        case .eraser: size = settings.eraserSize
+        case .brush: size = Int(settings.brushKind.width(for: settings.lineWidth).rounded(.up))
+        default: size = 1
+        }
+        return PixelRect(a, b).expanded(by: size + 2)
     }
 
     private func draw(from a: PixelPoint, to b: PixelPoint, on bitmap: inout Bitmap) {

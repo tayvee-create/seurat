@@ -38,21 +38,83 @@ final class SeuratDocument: ReferenceFileDocument {
         return FileWrapper(regularFileWithContents: data)
     }
 
+    /// What the screen needs to redraw since it last looked.
+    enum PendingRedraw {
+        case nothing, everything, region(PixelRect)
+    }
+
+    private var pendingRedraw = PendingRedraw.everything
+
+    /// An edit that may change any pixel, or the picture's size.
     func edit(_ change: (inout Bitmap) -> Void) {
         objectWillChange.send()
         change(&bitmap)
+        pendingRedraw = .everything
+    }
+
+    /// An edit that reports which pixels it changed (nil if it can't say), so the
+    /// screen only redraws that part. Strokes and live shapes use this.
+    func edit(changing change: (inout Bitmap) -> PixelRect?) {
+        objectWillChange.send()
+        guard let region = change(&bitmap) else {
+            pendingRedraw = .everything
+            return
+        }
+        switch pendingRedraw {
+        case .nothing: pendingRedraw = .region(region)
+        case .region(let earlier): pendingRedraw = .region(earlier.union(region))
+        case .everything: break
+        }
+    }
+
+    /// Hands the canvas what to redraw, and starts tracking afresh.
+    func takePendingRedraw() -> PendingRedraw {
+        defer { pendingRedraw = .nothing }
+        return pendingRedraw
     }
 
     /// Records an undo step that puts `previous` back. Undoing registers the matching
-    /// redo, so each step is a whole-image swap. Fine at classic sizes; revisit with
-    /// dirty-rect snapshots if memory becomes a problem.
-    func registerUndo(restoring previous: Bitmap, actionName: String, undoManager: UndoManager?) {
-        guard let undoManager else { return }
+    /// redo. Each step keeps only the area that changed (see BitmapPatch), so undo
+    /// history stays small even on big pictures.
+    ///
+    /// With `compactNow` false the step keeps the whole of `previous` until
+    /// `UndoRecord.compact(against:)` is called: for a live shape or selection, which
+    /// keeps changing the picture after its step is recorded.
+    @discardableResult
+    func registerUndo(restoring previous: Bitmap, actionName: String, undoManager: UndoManager?,
+                      compactNow: Bool = true) -> UndoRecord? {
+        guard let undoManager else { return nil }
+        let record = UndoRecord(previous)
+        if compactNow { record.compact(against: bitmap) }
         undoManager.registerUndo(withTarget: self) { document in
             let current = document.bitmap
-            document.edit { $0 = previous }
+            document.edit { $0 = record.restored(from: current) }
             document.registerUndo(restoring: current, actionName: actionName, undoManager: undoManager)
         }
         undoManager.setActionName(actionName)
+        return record
+    }
+}
+
+/// One undo step's way back to an earlier picture: the whole picture until it's
+/// compacted, then just the pixels that differ.
+final class UndoRecord {
+    private var whole: Bitmap?
+    private var patch: BitmapPatch?
+
+    init(_ previous: Bitmap) {
+        whole = previous
+    }
+
+    /// Swaps the whole picture for just what differs from `current`, which must be
+    /// the picture as it stands after this step.
+    func compact(against current: Bitmap) {
+        guard let whole else { return }
+        patch = BitmapPatch(restoring: whole, from: current)
+        self.whole = nil
+    }
+
+    func restored(from current: Bitmap) -> Bitmap {
+        whole ?? patch!.applied(to: current)
     }
 }

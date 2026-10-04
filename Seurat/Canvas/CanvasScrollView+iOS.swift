@@ -56,7 +56,7 @@ struct CanvasScrollView: UIViewRepresentable {
         editor.status = status
         canvas.status = status
         // Zoomed out, smoothing averages pixels so thin lines don't break up.
-        canvas.layer.minificationFilter = paint.settings.smoothEdges ? .linear : .nearest
+        canvas.tiles.minificationFilter = paint.settings.smoothEdges ? .linear : .nearest
         canvas.matchBitmapSize()
         if abs(scrollView.zoomScale - zoom) > 0.001 {
             scrollView.setZoomScale(zoom, animated: true)
@@ -91,6 +91,7 @@ final class TouchCanvasView: UIView {
     let editor: CanvasEditor
     weak var status: StatusModel?
     private var overlay: SelectionOverlay!
+    private(set) var tiles: CanvasTiles!
     private var documentObserver: AnyCancellable?
     private var textView: UITextView?
 
@@ -98,8 +99,7 @@ final class TouchCanvasView: UIView {
         self.editor = editor
         super.init(frame: .zero)
         isMultipleTouchEnabled = false
-        layer.magnificationFilter = .nearest
-        layer.minificationFilter = .nearest
+        tiles = CanvasTiles(in: layer)
         overlay = SelectionOverlay(in: layer)
         editor.onOverlayChange = { [weak self] in self?.updateOverlay() }
         editor.onTextBoxChange = { [weak self] in self?.updateTextView() }
@@ -145,7 +145,7 @@ final class TouchCanvasView: UIView {
 
     /// Core Animation calls this once per frame at most, after the change has landed.
     override func display(_ layer: CALayer) {
-        layer.contents = editor.document.bitmap.makeCGImage()
+        tiles.show(editor.document.bitmap, redraw: editor.document.takePendingRedraw())
     }
 
     /// Keeps the view, and the scroll view's scrollable area, the size of the picture.

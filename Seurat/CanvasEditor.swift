@@ -44,6 +44,8 @@ final class CanvasEditor: ObservableObject {
     /// recorded once it first changes the picture; moving and restyling it afterwards
     /// are part of the same step, so ⌘Z takes the whole thing away.
     private var liveUndoRegistered = false
+    /// The live item's undo step, kept whole until it's committed and then compacted.
+    private var liveUndoRecord: UndoRecord?
 
     /// The Text tool's box while text is being typed, and the box being dragged out.
     private(set) var textBox: TextBox? {
@@ -108,9 +110,10 @@ final class CanvasEditor: ObservableObject {
             return
         }
         bitmapBeforeStroke = document.bitmap
-        document.edit { bitmap in
+        document.edit(changing: { bitmap in
             stroke = Stroke(tool: tool, button: button, settings: settings, at: point, pressure: pressure, on: &bitmap)
-        }
+            return stroke!.lastChange
+        })
     }
 
     func move(to point: PixelPoint, constrained: Bool, pressure: Double = 1) {
@@ -134,9 +137,10 @@ final class CanvasEditor: ObservableObject {
             return
         }
         guard stroke != nil else { return }
-        document.edit { bitmap in
+        document.edit(changing: { bitmap in
             stroke!.move(to: point, pressure: pressure, on: &bitmap)
-        }
+            return stroke!.lastChange
+        })
     }
 
     func end() {
@@ -221,6 +225,9 @@ final class CanvasEditor: ObservableObject {
         if shapeSession != nil || selectionSession?.isModified == true {
             registerLiveUndo()
         }
+        // The picture is final now, so the undo step only needs what changed.
+        liveUndoRecord?.compact(against: document.bitmap)
+        liveUndoRecord = nil
         shapeSession = nil
         selectionSession = nil
     }
@@ -235,6 +242,8 @@ final class CanvasEditor: ObservableObject {
             selectionSession = session
             registerLiveUndo()
             selectionSession = nil
+            liveUndoRecord?.compact(against: document.bitmap)
+            liveUndoRecord = nil
         }
     }
 
@@ -243,14 +252,18 @@ final class CanvasEditor: ObservableObject {
             document.edit { $0 = session.original }
         }
         shapeSession = nil
+        liveUndoRecord?.compact(against: document.bitmap)
+        liveUndoRecord = nil
     }
 
     private func registerLiveUndo() {
         guard !liveUndoRegistered else { return }
         if let session = shapeSession {
-            document.registerUndo(restoring: session.original, actionName: session.tool.name, undoManager: undoManager)
+            liveUndoRecord = document.registerUndo(restoring: session.original, actionName: session.tool.name,
+                                                   undoManager: undoManager, compactNow: false)
         } else if let session = selectionSession {
-            document.registerUndo(restoring: session.original, actionName: "Selection", undoManager: undoManager)
+            liveUndoRecord = document.registerUndo(restoring: session.original, actionName: "Selection",
+                                                   undoManager: undoManager, compactNow: false)
         } else {
             return
         }
@@ -260,10 +273,11 @@ final class CanvasEditor: ObservableObject {
     /// Redraws the picture with the live shape or selection as it now stands.
     private func renderLive(with settings: ToolSettings? = nil) {
         let settings = settings ?? paint.settings
-        if let session = shapeSession {
-            document.edit { $0 = session.rendered(with: settings) }
-        } else if let session = selectionSession, session.isModified {
-            document.edit { $0 = session.rendered(with: settings) }
+        // Each session puts back and redraws only the area it covers.
+        if shapeSession != nil {
+            document.edit(changing: { shapeSession!.render(onto: &$0, settings: settings) })
+        } else if selectionSession?.isModified == true {
+            document.edit(changing: { selectionSession!.render(onto: &$0, settings: settings) })
         }
     }
 
@@ -376,7 +390,8 @@ final class CanvasEditor: ObservableObject {
         selectionSession = session
         liveUndoRegistered = false
         renderLive()
-        document.registerUndo(restoring: session.original, actionName: actionName, undoManager: undoManager)
+        liveUndoRecord = document.registerUndo(restoring: session.original, actionName: actionName,
+                                               undoManager: undoManager, compactNow: false)
         liveUndoRegistered = true
     }
 
@@ -455,6 +470,7 @@ final class CanvasEditor: ObservableObject {
                 guard let self, hasLiveItem else { return }
                 shapeSession = nil
                 selectionSession = nil
+                liveUndoRecord = nil
             }
         }
     }
