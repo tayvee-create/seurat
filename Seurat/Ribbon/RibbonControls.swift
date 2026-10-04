@@ -129,22 +129,18 @@ struct RibbonLargeButton<Icon: View>: View {
 }
 
 /// A one-line button: small icon and an optional label (Cut, Copy, Crop…).
-struct RibbonSmallButton: View {
+struct RibbonSmallButton<Icon: View>: View {
     let title: String
-    let systemImage: String
     var showsTitle = true
     var isSelected = false
     var isEnabled = true
-    var tint: Color = .primary
     let action: () -> Void
+    @ViewBuilder let icon: Icon
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 4) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 14))
-                    .foregroundStyle(tint)
-                    .frame(width: 20, height: 20)
+                icon.frame(width: 20, height: 20)
                 if showsTitle {
                     Text(title).font(.system(size: 12)).fixedSize()
                 }
@@ -157,5 +153,15 @@ struct RibbonSmallButton: View {
         .disabled(!isEnabled)
         .help(title)
         .accessibilityLabel(title)
+    }
+}
+
+extension RibbonSmallButton where Icon == AnyView {
+    /// A small button with an SF Symbol icon.
+    init(title: String, systemImage: String, showsTitle: Bool = true, isSelected: Bool = false,
+         isEnabled: Bool = true, tint: Color = .primary, action: @escaping () -> Void) {
+        self.init(title: title, showsTitle: showsTitle, isSelected: isSelected, isEnabled: isEnabled, action: action) {
+            AnyView(Image(systemName: systemImage).font(.system(size: 14)).foregroundStyle(tint))
+        }
     }
 }

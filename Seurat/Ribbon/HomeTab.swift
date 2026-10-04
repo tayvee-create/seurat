@@ -51,14 +51,14 @@ struct HomeTab: View {
         RibbonGroup(title: "Tools") {
             Grid(horizontalSpacing: 2, verticalSpacing: 4) {
                 GridRow {
-                    toolButton(.pencil, systemImage: "pencil", tint: .orange)
-                    toolButton(.fill, systemImage: "drop.fill", tint: .blue)
-                    RibbonSmallButton(title: "Text", systemImage: "textformat", showsTitle: false, isEnabled: false, action: {})
+                    toolButton(.pencil, icon: .pencil)
+                    toolButton(.fill, icon: .fill)
+                    RibbonSmallButton(title: "Text", showsTitle: false, isEnabled: false, action: {}) { ToolIcon(kind: .text) }
                 }
                 GridRow {
-                    toolButton(.eraser, systemImage: "eraser.fill", tint: .pink)
-                    toolButton(.pickColor, systemImage: "eyedropper", tint: .teal)
-                    RibbonSmallButton(title: "Magnifier", systemImage: "magnifyingglass", showsTitle: false, isEnabled: false, action: {})
+                    toolButton(.eraser, icon: .eraser)
+                    toolButton(.pickColor, icon: .colorPicker)
+                    RibbonSmallButton(title: "Magnifier", showsTitle: false, isEnabled: false, action: {}) { ToolIcon(kind: .magnifier) }
                 }
             }
         }
@@ -74,10 +74,11 @@ struct HomeTab: View {
         }
     }
 
-    private func toolButton(_ tool: Tool, systemImage: String, tint: Color) -> some View {
-        RibbonSmallButton(title: tool.name, systemImage: systemImage, showsTitle: false,
-                          isSelected: paint.tool == tool, tint: tint) {
+    private func toolButton(_ tool: Tool, icon: ToolIcon.Kind) -> some View {
+        RibbonSmallButton(title: tool.name, showsTitle: false, isSelected: paint.tool == tool) {
             paint.select(tool)
+        } icon: {
+            ToolIcon(kind: icon)
         }
     }
 }
