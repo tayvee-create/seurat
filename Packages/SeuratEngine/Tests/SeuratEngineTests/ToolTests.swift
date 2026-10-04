@@ -61,19 +61,17 @@ final class ToolTests: XCTestCase {
         var bitmap = Bitmap(width: 10, height: 10)
         var settings = ToolSettings.pixelSharp
         settings.lineWidth = 1
-        var stroke = Stroke(tool: .line, button: .primary, settings: settings, at: p(0, 0), on: &bitmap)
-        stroke.move(to: p(9, 0), on: &bitmap)
-        stroke.move(to: p(0, 9), on: &bitmap)
+        bitmap.dragShape(.line, p(0, 0), p(9, 0), p(0, 9), settings: settings)
         XCTAssertEqual(bitmap[p(9, 0)], .white, "the earlier preview should be gone")
         XCTAssertEqual(count(.black, in: bitmap), 10)
     }
 
     func testShiftSnapsLines() {
         let origin = p(10, 10)
-        XCTAssertEqual(Stroke.snap(p(20, 12), from: origin), p(20, 10))
-        XCTAssertEqual(Stroke.snap(p(9, 0), from: origin), p(10, 0))
-        XCTAssertEqual(Stroke.snap(p(18, 3), from: origin), p(18, 2))
-        XCTAssertEqual(Stroke.snap(p(4, 15), from: origin), p(4, 16))
+        XCTAssertEqual(ShapeSession.snap(p(20, 12), from: origin), p(20, 10))
+        XCTAssertEqual(ShapeSession.snap(p(9, 0), from: origin), p(10, 0))
+        XCTAssertEqual(ShapeSession.snap(p(18, 3), from: origin), p(18, 2))
+        XCTAssertEqual(ShapeSession.snap(p(4, 15), from: origin), p(4, 16))
     }
 
     func testPenShapes() {
@@ -86,8 +84,7 @@ final class ToolTests: XCTestCase {
         var bitmap = Bitmap(width: 20, height: 20)
         var settings = ToolSettings.pixelSharp
         settings.lineWidth = 3
-        var stroke = Stroke(tool: .line, button: .primary, settings: settings, at: p(2, 10), on: &bitmap)
-        stroke.move(to: p(17, 10), on: &bitmap)
+        bitmap.dragShape(.line, p(2, 10), p(17, 10), settings: settings)
         for y in 9...11 { XCTAssertEqual(bitmap[p(10, y)], .black) }
         XCTAssertEqual(bitmap[p(10, 12)], .white)
     }

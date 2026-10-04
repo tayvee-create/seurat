@@ -1,10 +1,12 @@
 import SeuratEngine
 import SwiftUI
 
-/// Cursor position, selection size, image size and the zoom slider along the bottom.
+/// Cursor position, selection size, image size, the current colour's hex code and
+/// the zoom slider along the bottom.
 struct StatusBar: View {
     @ObservedObject var document: SeuratDocument
     @ObservedObject var status: StatusModel
+    @ObservedObject var paint: PaintState
     @Binding var zoom: CGFloat
 
     var body: some View {
@@ -20,6 +22,8 @@ struct StatusBar: View {
                 Text("\(document.bitmap.width) × \(document.bitmap.height)px")
             }
             divider
+            colorReadout
+            divider
             Spacer(minLength: 8)
             zoomControls
         }
@@ -27,6 +31,24 @@ struct StatusBar: View {
         .frame(height: 26)
         .background(RibbonStyle.statusBar.ignoresSafeArea())
         .overlay(alignment: .top) { Rectangle().fill(RibbonStyle.separator).frame(height: 1) }
+    }
+
+    /// The selected colour's hex code, or with the colour picker, the colour under
+    /// the pointer, updating live. The code can be selected and copied.
+    private var colorReadout: some View {
+        let picking = status.colorUnderPointer
+        let color = picking ?? paint.activeColor
+        return HStack(spacing: 6) {
+            Swatch(color: color).frame(width: 14, height: 14)
+            Text(color.hexString)
+                .font(.system(size: 12).monospaced())
+                .textSelection(.enabled)
+            Text(picking != nil ? "Picking" : paint.activeSlot == .one ? "Colour 1" : "Colour 2")
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 8)
+        .frame(width: 170, alignment: .leading)
+        .help("Hex code of the selected colour, or of the colour under the pointer when using the colour picker")
     }
 
     private func item(systemImage: String, width: CGFloat, @ViewBuilder text: () -> Text) -> some View {

@@ -56,6 +56,7 @@ struct CanvasScrollView: UIViewRepresentable {
         if abs(scrollView.zoomScale - zoom) > 0.001 {
             scrollView.setZoomScale(zoom, animated: true)
         }
+        canvas.updateOverlay()
     }
 
     final class Coordinator: NSObject, UIScrollViewDelegate {
@@ -73,12 +74,18 @@ struct CanvasScrollView: UIViewRepresentable {
         func scrollViewDidEndZooming(_ scrollView: UIScrollView, with view: UIView?, atScale scale: CGFloat) {
             zoom.wrappedValue = scale
         }
+
+        /// Keeps the selection handles the same size on screen while pinching.
+        func scrollViewDidZoom(_ scrollView: UIScrollView) {
+            canvas?.updateOverlay()
+        }
     }
 }
 
 final class TouchCanvasView: UIView {
     let stroke: StrokeController
     weak var status: StatusModel?
+    private var overlay: SelectionOverlay!
 
     init(stroke: StrokeController) {
         self.stroke = stroke
@@ -86,8 +93,21 @@ final class TouchCanvasView: UIView {
         isMultipleTouchEnabled = false
         layer.magnificationFilter = .nearest
         layer.minificationFilter = .nearest
+        overlay = SelectionOverlay(in: layer)
+        stroke.onOverlayChange = { [weak self] in self?.updateOverlay() }
         // A trackpad pointer or a hovering Apple Pencil shows its position too.
         addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered(_:))))
+    }
+
+    private var zoom: CGFloat {
+        (superview as? UIScrollView)?.zoomScale ?? 1
+    }
+
+    /// Redraws the live shape's selection box and handles.
+    func updateOverlay() {
+        let session = stroke.shapeSession
+        overlay.update(box: session?.selectionBox, handles: session?.handles ?? [], zoom: zoom,
+                       screenScale: window?.screen.scale ?? 2)
     }
 
     required init?(coder: NSCoder) {
@@ -114,13 +134,18 @@ final class TouchCanvasView: UIView {
     @objc private func hovered(_ recognizer: UIHoverGestureRecognizer) {
         switch recognizer.state {
         case .began, .changed: reportCursor(PixelPoint(recognizer.location(in: self)))
-        default: status?.cursor = nil
+        default:
+            status?.cursor = nil
+            status?.colorUnderPointer = nil
         }
     }
 
-    /// Shows the pixel under the pointer in the status bar, or clears it off the image.
+    /// Shows the pixel under the pointer in the status bar, or clears it off the
+    /// image. With the colour picker, also shows the colour there.
     private func reportCursor(_ point: PixelPoint) {
-        status?.cursor = stroke.document.bitmap.contains(point) ? point : nil
+        let bitmap = stroke.document.bitmap
+        status?.cursor = bitmap.contains(point) ? point : nil
+        status?.colorUnderPointer = stroke.paint.tool == .pickColor ? bitmap[point] : nil
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -128,7 +153,10 @@ final class TouchCanvasView: UIView {
         // A right click from a mouse or trackpad draws with Colour 2.
         let button: PointerButton = event?.buttonMask.contains(.secondary) == true ? .secondary : .primary
         let point = PixelPoint(touch.location(in: self))
-        stroke.begin(at: point, button: button)
+        becomeFirstResponder()
+        // Fingers need more room to grab a handle than a pointer or Apple Pencil.
+        let reach: CGFloat = touch.type == .direct ? 12 : 6
+        stroke.begin(at: point, button: button, clickCount: touch.tapCount, tolerance: reach / zoom)
         reportCursor(point)
     }
 
@@ -144,10 +172,26 @@ final class TouchCanvasView: UIView {
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         stroke.end()
+        status?.colorUnderPointer = nil
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
         stroke.cancel()
+        status?.colorUnderPointer = nil
+    }
+
+    // With a hardware keyboard, Return and Escape stamp a live shape onto the picture
+    // and Delete removes it.
+
+    override var canBecomeFirstResponder: Bool { true }
+
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        guard stroke.shapeSession != nil, let key = presses.first?.key else { return super.pressesBegan(presses, with: event) }
+        switch key.keyCode {
+        case .keyboardReturnOrEnter, .keypadEnter, .keyboardEscape: stroke.commitShape()
+        case .keyboardDeleteOrBackspace, .keyboardDeleteForward: stroke.deleteShape()
+        default: super.pressesBegan(presses, with: event)
+        }
     }
 }
 

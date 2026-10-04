@@ -1,6 +1,16 @@
 /// The drawing tools.
 public enum Tool: String, CaseIterable, Sendable {
-    case pencil, fill, eraser, pickColor, brush, line, rectangle, ellipse, roundedRectangle
+    case pencil, fill, eraser, pickColor, brush
+    case line, curve, ellipse, rectangle, roundedRectangle, polygon
+    case triangle, rightTriangle, diamond, pentagon, hexagon
+    case rightArrow, leftArrow, upArrow, downArrow
+
+    /// The Shapes gallery, in order.
+    public static let shapes: [Tool] = [
+        .line, .curve, .ellipse, .rectangle, .roundedRectangle, .polygon,
+        .triangle, .rightTriangle, .diamond, .pentagon, .hexagon,
+        .rightArrow, .leftArrow, .upArrow, .downArrow,
+    ]
 
     public var name: String {
         switch self {
@@ -10,24 +20,50 @@ public enum Tool: String, CaseIterable, Sendable {
         case .pickColor: "Colour Picker"
         case .brush: "Brush"
         case .line: "Line"
-        case .rectangle: "Rectangle"
+        case .curve: "Curve"
         case .ellipse: "Oval"
+        case .rectangle: "Rectangle"
         case .roundedRectangle: "Rounded Rectangle"
+        case .polygon: "Polygon"
+        case .triangle: "Triangle"
+        case .rightTriangle: "Right-angled Triangle"
+        case .diamond: "Diamond"
+        case .pentagon: "Pentagon"
+        case .hexagon: "Hexagon"
+        case .rightArrow: "Right Arrow"
+        case .leftArrow: "Left Arrow"
+        case .upArrow: "Up Arrow"
+        case .downArrow: "Down Arrow"
         }
     }
 
+    /// The box-drawn shape this tool makes, if any.
     public var shapeKind: ShapeKind? {
         switch self {
-        case .rectangle: .rectangle
         case .ellipse: .ellipse
+        case .rectangle: .rectangle
         case .roundedRectangle: .roundedRectangle
+        case .triangle: .triangle
+        case .rightTriangle: .rightTriangle
+        case .diamond: .diamond
+        case .pentagon: .pentagon
+        case .hexagon: .hexagon
+        case .rightArrow: .rightArrow
+        case .leftArrow: .leftArrow
+        case .upArrow: .upArrow
+        case .downArrow: .downArrow
         default: nil
         }
     }
 
-    /// Tools that redraw from the original image on every move rather than adding to it.
-    var previewsFromOriginal: Bool {
-        self == .line || shapeKind != nil
+    /// Tools that make an editable shape (a ShapeSession) rather than a freehand stroke.
+    public var isShape: Bool {
+        Self.shapes.contains(self)
+    }
+
+    /// Shapes with an inside, which take the Outline and Fill options.
+    public var isClosedShape: Bool {
+        self == .polygon || shapeKind != nil
     }
 }
 
@@ -48,13 +84,13 @@ public struct ToolSettings: Equatable, Sendable {
     /// Colour 2; also what the eraser paints.
     public var background = Color32.white
     public var pencilSize = 1
-    /// Shared by Brush, Line and the shapes.
+    /// Shared by the brush and all the shapes.
     public var lineWidth = 3
     public var eraserSize = 8
     /// Whether shapes get an outline (in the drawing colour) and a fill (in the other colour).
     public var shapeOutline = true
     public var shapeFill = false
-    /// Anti-aliased brush, lines and shapes. Pencil, fill and eraser are always pixel-sharp.
+    /// Anti-aliased brush and shapes. Pencil, fill and eraser are always pixel-sharp.
     public var smoothEdges = true
 
     public init() {}
@@ -75,8 +111,8 @@ public struct ToolSettings: Equatable, Sendable {
         switch tool {
         case .pencil: pencilSizes
         case .eraser: eraserSizes
-        case .brush, .line, .rectangle, .ellipse, .roundedRectangle: lineWidths
         case .fill, .pickColor: []
+        default: lineWidths
         }
     }
 
@@ -85,8 +121,8 @@ public struct ToolSettings: Equatable, Sendable {
         switch tool {
         case .pencil: pencilSize
         case .eraser: eraserSize
-        case .brush, .line, .rectangle, .ellipse, .roundedRectangle: lineWidth
         case .fill, .pickColor: nil
+        default: lineWidth
         }
     }
 
@@ -94,28 +130,30 @@ public struct ToolSettings: Equatable, Sendable {
         switch tool {
         case .pencil: pencilSize = size
         case .eraser: eraserSize = size
-        case .brush, .line, .rectangle, .ellipse, .roundedRectangle: lineWidth = size
         case .fill, .pickColor: break
+        default: lineWidth = size
         }
     }
 }
 
-/// One press-drag-release of a tool. The app creates a Stroke on pointer down, feeds
-/// it every move, and drops it on release; the Stroke edits the bitmap it is given.
+/// One press-drag-release of a freehand tool: pencil, brush, eraser, fill or colour
+/// picker. Shapes use ShapeSession instead, since they stay editable after drawing.
+/// The app creates a Stroke on pointer down, feeds it every move, and drops it on
+/// release; the Stroke edits the bitmap it is given.
 public struct Stroke {
     public let tool: Tool
     public let button: PointerButton
     public let settings: ToolSettings
 
-    /// For Pick Colour: the colour under the pointer, applied when the stroke ends.
+    /// For the colour picker: the colour under the pointer, applied when the stroke ends.
     public private(set) var pickedColor: Color32?
 
-    private let start: PixelPoint
     private var last: PixelPoint
-    /// The image before the stroke, for tools that redraw a preview on every move.
+    /// The image before the stroke, for the smooth brush, which redraws its whole
+    /// path on every move.
     private let original: Bitmap?
-    /// Every point of a smooth brush stroke. It is redrawn whole on each move, because
-    /// drawing it piece by piece would double up the soft edges where pieces overlap.
+    /// Every point of a smooth brush stroke. Drawing it piece by piece would double
+    /// up the soft edges where pieces overlap.
     private var brushPoints: [PixelPoint] = []
 
     private var isSmoothBrush: Bool {
@@ -123,29 +161,27 @@ public struct Stroke {
     }
 
     public init(tool: Tool, button: PointerButton, settings: ToolSettings, at point: PixelPoint, on bitmap: inout Bitmap) {
+        precondition(!tool.isShape, "Shapes are drawn with ShapeSession")
         self.tool = tool
         self.button = button
         self.settings = settings
-        start = point
         last = point
-        original = tool.previewsFromOriginal || (tool == .brush && settings.smoothEdges) ? bitmap : nil
+        original = tool == .brush && settings.smoothEdges ? bitmap : nil
 
         switch tool {
         case .brush where isSmoothBrush:
             brushPoints = [point]
             bitmap.drawSmoothPath(through: brushPoints, color: settings.color(for: button), width: settings.lineWidth)
-        case .pencil, .brush, .eraser, .line, .rectangle, .ellipse, .roundedRectangle:
-            draw(from: point, to: point, on: &bitmap)
         case .fill:
             bitmap.floodFill(from: point, with: settings.color(for: button))
         case .pickColor:
             pickedColor = bitmap[point]
+        default:
+            draw(from: point, to: point, on: &bitmap)
         }
     }
 
-    /// `constrained` is Shift held down: lines snap to horizontal, vertical or 45°,
-    /// and shapes become squares and circles.
-    public mutating func move(to point: PixelPoint, constrained: Bool = false, on bitmap: inout Bitmap) {
+    public mutating func move(to point: PixelPoint, on bitmap: inout Bitmap) {
         switch tool {
         case .brush where isSmoothBrush:
             guard point != last else { return }
@@ -155,16 +191,10 @@ public struct Stroke {
         case .pencil, .brush, .eraser:
             guard point != last else { return }
             draw(from: last, to: point, on: &bitmap)
-        case .line:
-            bitmap = original!
-            draw(from: start, to: constrained ? Self.snap(point, from: start) : point, on: &bitmap)
-        case .rectangle, .ellipse, .roundedRectangle:
-            bitmap = original!
-            draw(from: start, to: constrained ? Self.square(point, from: start) : point, on: &bitmap)
-        case .fill:
-            break
         case .pickColor:
             if let color = bitmap[point] { pickedColor = color }
+        default:
+            break
         }
         last = point
     }
@@ -173,9 +203,7 @@ public struct Stroke {
         switch tool {
         case .pencil:
             bitmap.drawLine(from: a, to: b, color: settings.color(for: button), width: settings.pencilSize, squarePen: true)
-        case .line where settings.smoothEdges:
-            bitmap.drawSmoothPath(through: [a, b], color: settings.color(for: button), width: settings.lineWidth)
-        case .brush, .line:
+        case .brush:
             bitmap.drawLine(from: a, to: b, color: settings.color(for: button), width: settings.lineWidth)
         case .eraser:
             let size = settings.eraserSize
@@ -191,38 +219,8 @@ public struct Stroke {
                     }
                 }
             }
-        case .rectangle, .ellipse, .roundedRectangle:
-            let colors = settings.shapeColors(for: button)
-            if settings.smoothEdges {
-                bitmap.drawSmoothShape(tool.shapeKind!, in: PixelRect(a, b), outline: colors.outline, fill: colors.fill,
-                                       lineWidth: settings.lineWidth)
-            } else {
-                bitmap.drawShape(tool.shapeKind!, in: PixelRect(a, b), outline: colors.outline, fill: colors.fill,
-                                 lineWidth: settings.lineWidth)
-            }
-        case .fill, .pickColor:
+        default:
             break
         }
-    }
-
-    /// Moves `point` so the rectangle from `origin` is square, keeping the longer side.
-    static func square(_ point: PixelPoint, from origin: PixelPoint) -> PixelPoint {
-        let dx = point.x - origin.x, dy = point.y - origin.y
-        let side = max(abs(dx), abs(dy))
-        return PixelPoint(x: origin.x + (dx < 0 ? -side : side), y: origin.y + (dy < 0 ? -side : side))
-    }
-
-    /// Snaps `point` to the nearest horizontal, vertical or 45° line through `origin`.
-    static func snap(_ point: PixelPoint, from origin: PixelPoint) -> PixelPoint {
-        let dx = point.x - origin.x, dy = point.y - origin.y
-        let tan22_5 = 0.4142
-        if Double(abs(dy)) < Double(abs(dx)) * tan22_5 {
-            return PixelPoint(x: point.x, y: origin.y)
-        }
-        if Double(abs(dx)) < Double(abs(dy)) * tan22_5 {
-            return PixelPoint(x: origin.x, y: point.y)
-        }
-        let length = max(abs(dx), abs(dy))
-        return PixelPoint(x: origin.x + (dx < 0 ? -length : length), y: origin.y + (dy < 0 ? -length : length))
     }
 }

@@ -15,7 +15,7 @@ struct ContentView: View {
             Ribbon(paint: paint, zoom: $zoom, showsStatusBar: $showsStatusBar, undoManager: undoManager)
             CanvasScrollView(document: document, paint: paint, status: status, zoom: $zoom, undoManager: undoManager)
             if showsStatusBar {
-                StatusBar(document: document, status: status, zoom: $zoom)
+                StatusBar(document: document, status: status, paint: paint, zoom: $zoom)
             }
         }
         .focusedSceneValue(\.zoom, $zoom)

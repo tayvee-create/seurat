@@ -16,15 +16,13 @@ final class SmoothTests: XCTestCase {
         var smooth = Bitmap(width: 40, height: 40)
         var settings = ToolSettings()
         settings.lineWidth = 3
-        var stroke = Stroke(tool: .line, button: .primary, settings: settings, at: p(2, 5), on: &smooth)
-        stroke.move(to: p(37, 30), on: &smooth)
+        smooth.dragShape(.line, p(2, 5), p(37, 30), settings: settings)
         XCTAssertGreaterThan(blended(in: smooth, excluding: .black, .white), 20)
         XCTAssertEqual(smooth[p(20, 18)]?.red ?? 255, 0, accuracy: 60, "middle of the line is solid")
 
         var sharp = Bitmap(width: 40, height: 40)
         settings.smoothEdges = false
-        stroke = Stroke(tool: .line, button: .primary, settings: settings, at: p(2, 5), on: &sharp)
-        stroke.move(to: p(37, 30), on: &sharp)
+        sharp.dragShape(.line, p(2, 5), p(37, 30), settings: settings)
         XCTAssertEqual(blended(in: sharp, excluding: .black, .white), 0)
     }
 

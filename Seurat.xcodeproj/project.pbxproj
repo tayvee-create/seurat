@@ -19,6 +19,7 @@
 		90828C8E0B15F9693B04F27A /* SeuratDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 883CBC799C44A31586EF6FFE /* SeuratDocument.swift */; };
 		9AACDE7A8987020DD7F46B92 /* Ribbon.swift in Sources */ = {isa = PBXBuildFile; fileRef = D50CC2815BC4098008BF343C /* Ribbon.swift */; };
 		9C70C6F4FEC622F760485D38 /* RibbonIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C34EE4D255EC00D1D97AA17 /* RibbonIcons.swift */; };
+		AF05E98D77A98769194C4CAA /* SelectionOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF5D6D2512444CC72FC17C13 /* SelectionOverlay.swift */; };
 		BF954F8D4497E78BD485AF10 /* CanvasScrollView+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = C60CEFC1B577076767667B15 /* CanvasScrollView+macOS.swift */; };
 		ED3602F2279F634347A66C2C /* EditColorsDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBD1B6841188841D20B9448A /* EditColorsDialog.swift */; };
 		EF375BCA3E681962CB5AEC7B /* HomeTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4D9F64DF7DA0A8DEDED82F0 /* HomeTab.swift */; };
@@ -38,6 +39,7 @@
 		BE49898B7559380A9D29F633 /* CanvasScrollView+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CanvasScrollView+iOS.swift"; sourceTree = "<group>"; };
 		C60CEFC1B577076767667B15 /* CanvasScrollView+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CanvasScrollView+macOS.swift"; sourceTree = "<group>"; };
 		CBD1B6841188841D20B9448A /* EditColorsDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditColorsDialog.swift; sourceTree = "<group>"; };
+		CF5D6D2512444CC72FC17C13 /* SelectionOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionOverlay.swift; sourceTree = "<group>"; };
 		D1C288B75029669556C84A2C /* RibbonControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RibbonControls.swift; sourceTree = "<group>"; };
 		D50CC2815BC4098008BF343C /* Ribbon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ribbon.swift; sourceTree = "<group>"; };
 		E82B3E89028B025FA304565F /* ColorsGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorsGroup.swift; sourceTree = "<group>"; };
@@ -61,6 +63,7 @@
 			children = (
 				BE49898B7559380A9D29F633 /* CanvasScrollView+iOS.swift */,
 				C60CEFC1B577076767667B15 /* CanvasScrollView+macOS.swift */,
+				CF5D6D2512444CC72FC17C13 /* SelectionOverlay.swift */,
 			);
 			path = Canvas;
 			sourceTree = "<group>";
@@ -189,6 +192,7 @@
 				9AACDE7A8987020DD7F46B92 /* Ribbon.swift in Sources */,
 				741745A170FB568B1360F4AD /* RibbonControls.swift in Sources */,
 				9C70C6F4FEC622F760485D38 /* RibbonIcons.swift in Sources */,
+				AF05E98D77A98769194C4CAA /* SelectionOverlay.swift in Sources */,
 				3BA8DF58EAB5212E90BE8990 /* SeuratApp.swift in Sources */,
 				90828C8E0B15F9693B04F27A /* SeuratDocument.swift in Sources */,
 				35236A279D5AE4AB0FE1E53F /* StatusBar.swift in Sources */,

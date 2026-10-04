@@ -23,7 +23,7 @@ xcodebuild -scheme Seurat -destination 'platform=iOS Simulator,name=iPad Pro 13-
 3. **Shapes** — rectangle, ellipse, rounded rectangle; fill modes, line widths ✅
 4. **Ribbon interface** — Home/View tabs, Size, Colour 1/2, 20-colour palette + custom, Edit colours, status bar with zoom slider ✅
 5. **Smooth drawing** — anti-aliased shapes and brush, with a pixel-sharp setting ✅
-6. Core shapes, editable after drawing — curve, polygon, triangles, diamond, pentagon, hexagon, arrows; outline/fill solid or none
+6. **Core shapes, editable after drawing** — curve, polygon, triangles, diamond, pentagon, hexagon, arrows; outline/fill solid or none ✅
 7. Selection & Image — rectangle/free-form select, transparent selection, clipboard, crop, resize/skew, rotate/flip, text
 8. Brushes & Apple Pencil — brush types, magnifier, pressure, double-tap/squeeze, hover, gestures
 9. Beta & App Store launch

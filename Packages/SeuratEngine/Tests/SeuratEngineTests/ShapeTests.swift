@@ -89,9 +89,7 @@ final class ShapeTests: XCTestCase {
         settings.foreground = red
         settings.background = blue
         settings.shapeFill = true
-        var stroke = Stroke(tool: .rectangle, button: .secondary, settings: settings, at: p(0, 0), on: &bitmap)
-        stroke.move(to: p(19, 19), on: &bitmap)
-        stroke.move(to: p(9, 9), on: &bitmap)
+        bitmap.dragShape(.rectangle, p(0, 0), p(19, 19), p(9, 9), settings: settings, button: .secondary)
         XCTAssertEqual(bitmap[p(19, 19)], .white, "the earlier preview should be gone")
         XCTAssertEqual(bitmap[p(0, 0)], blue, "right-drag outlines with the background colour")
         XCTAssertEqual(bitmap[p(5, 5)], red, "and fills with the foreground colour")
@@ -109,7 +107,7 @@ final class ShapeTests: XCTestCase {
     }
 
     func testShiftMakesSquares() {
-        XCTAssertEqual(Stroke.square(p(10, 4), from: p(0, 0)), p(10, 10))
-        XCTAssertEqual(Stroke.square(p(-3, 8), from: p(0, 0)), p(-8, 8))
+        XCTAssertEqual(ShapeSession.square(p(10, 4), from: p(0, 0)), p(10, 10))
+        XCTAssertEqual(ShapeSession.square(p(-3, 8), from: p(0, 0)), p(-8, 8))
     }
 }

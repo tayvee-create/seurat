@@ -49,8 +49,44 @@ extension Bitmap {
         }
     }
 
+    /// A cubic Bézier curve through the centres of its end points.
+    public mutating func drawCurve(from start: PixelPoint, to end: PixelPoint, control1: PixelPoint, control2: PixelPoint,
+                                   color: Color32, width: Int, antialiased: Bool) {
+        withGraphicsContext(antialiased: antialiased) { context in
+            context.setStrokeColor(color.cgColor)
+            context.setLineWidth(CGFloat(max(width, 1)))
+            context.setLineCap(.round)
+            context.move(to: start.centre)
+            context.addCurve(to: end.centre, control1: control1.centre, control2: control2.centre)
+            context.strokePath()
+        }
+    }
+
+    /// A closed polygon through the centres of `points`, outlined and/or filled.
+    /// With smoothing off, Core Graphics draws it without anti-aliasing.
+    public mutating func drawPolygon(_ points: [PixelPoint], outline: Color32?, fill: Color32?, lineWidth: Int, antialiased: Bool) {
+        guard points.count >= 2 else { return }
+        let path = CGMutablePath()
+        path.addLines(between: points.map(\.centre))
+        path.closeSubpath()
+        withGraphicsContext(antialiased: antialiased) { context in
+            if let fill {
+                context.setFillColor(fill.cgColor)
+                context.addPath(path)
+                context.fillPath()
+            }
+            if let outline {
+                context.setStrokeColor(outline.cgColor)
+                context.setLineWidth(CGFloat(max(lineWidth, 1)))
+                context.setLineJoin(.miter)
+                context.addPath(path)
+                context.strokePath()
+            }
+        }
+    }
+
     /// Runs `body` with a Core Graphics context over the pixels, y pointing down.
-    private mutating func withGraphicsContext(_ body: (CGContext) -> Void) {
+    private mutating func withGraphicsContext(antialiased: Bool = true, _ body: (CGContext) -> Void) {
         let width = width, height = height
         pixels.withUnsafeMutableBytes { buffer in
             guard let context = CGContext(data: buffer.baseAddress, width: width, height: height,
@@ -58,7 +94,7 @@ extension Bitmap {
                                           space: Self.colorSpace, bitmapInfo: Self.bitmapInfo) else { return }
             context.translateBy(x: 0, y: CGFloat(height))
             context.scaleBy(x: 1, y: -1)
-            context.setShouldAntialias(true)
+            context.setShouldAntialias(antialiased)
             body(context)
         }
     }
@@ -67,21 +103,5 @@ extension Bitmap {
 extension PixelPoint {
     var centre: CGPoint {
         CGPoint(x: Double(x) + 0.5, y: Double(y) + 0.5)
-    }
-}
-
-extension ShapeKind {
-    /// The outline path for this shape in `bounds`, or nil if `bounds` is empty.
-    func path(in bounds: CGRect) -> CGPath? {
-        guard bounds.width > 0, bounds.height > 0 else { return nil }
-        switch self {
-        case .rectangle:
-            return CGPath(rect: bounds, transform: nil)
-        case .ellipse:
-            return CGPath(ellipseIn: bounds, transform: nil)
-        case .roundedRectangle:
-            let r = min(Self.cornerRadius, bounds.width / 2, bounds.height / 2)
-            return CGPath(roundedRect: bounds, cornerWidth: r, cornerHeight: r, transform: nil)
-        }
     }
 }

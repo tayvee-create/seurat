@@ -85,8 +85,7 @@ struct HomeTab: View {
 private struct ShapesGroup: View {
     @ObservedObject var paint: PaintState
 
-    /// Milestone 6 fills out the gallery with the rest of the core shapes.
-    private let shapes: [Tool] = [.line, .ellipse, .rectangle, .roundedRectangle]
+    private let shapes = Tool.shapes
 
     var body: some View {
         RibbonGroup(title: "Shapes") {
@@ -110,9 +109,9 @@ private struct ShapesGroup: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     optionMenu(title: "Outline", icon: .outline, isOn: $paint.settings.shapeOutline,
-                               offLabel: "No outline", isEnabled: paint.tool.shapeKind != nil)
+                               offLabel: "No outline", isEnabled: paint.tool.isClosedShape)
                     optionMenu(title: "Fill", icon: .shapeFill, isOn: $paint.settings.shapeFill,
-                               offLabel: "No fill", isEnabled: paint.tool.shapeKind != nil)
+                               offLabel: "No fill", isEnabled: paint.tool.isClosedShape)
                 }
             }
         }
@@ -144,30 +143,42 @@ private struct ShapesGroup: View {
     }
 }
 
-/// Small line-art previews for the shape gallery.
+/// Small line-art previews for the shape gallery. Box shapes use the engine's own
+/// outlines, so each icon matches what gets drawn.
 struct ShapeIcon: View {
     let tool: Tool
 
     var body: some View {
-        Group {
-            switch tool {
-            case .line:
-                Path { path in
-                    path.move(to: CGPoint(x: 4, y: 4))
-                    path.addLine(to: CGPoint(x: 18, y: 18))
-                }
-                .stroke(lineWidth: 1.2)
-            case .ellipse:
-                Ellipse().stroke(lineWidth: 1.2).padding(EdgeInsets(top: 5, leading: 3, bottom: 5, trailing: 3))
-            case .rectangle:
-                Rectangle().stroke(lineWidth: 1.2).padding(EdgeInsets(top: 5, leading: 3, bottom: 5, trailing: 3))
-            case .roundedRectangle:
-                RoundedRectangle(cornerRadius: 4).stroke(lineWidth: 1.2).padding(EdgeInsets(top: 5, leading: 3, bottom: 5, trailing: 3))
-            default:
-                EmptyView()
+        path
+            .stroke(style: StrokeStyle(lineWidth: 1.2, lineJoin: .round))
+            .foregroundStyle(Color.accentColor)
+            .frame(width: 22, height: 22)
+    }
+
+    private var path: Path {
+        switch tool {
+        case .line:
+            return Path { p in
+                p.move(to: CGPoint(x: 4, y: 4))
+                p.addLine(to: CGPoint(x: 18, y: 18))
             }
+        case .curve:
+            return Path { p in
+                p.move(to: CGPoint(x: 3, y: 17))
+                p.addCurve(to: CGPoint(x: 19, y: 5), control1: CGPoint(x: 6, y: 1), control2: CGPoint(x: 15, y: 22))
+            }
+        case .polygon:
+            return Path { p in
+                p.addLines([CGPoint(x: 4, y: 17), CGPoint(x: 6, y: 6), CGPoint(x: 13, y: 4), CGPoint(x: 18, y: 10),
+                            CGPoint(x: 12, y: 12), CGPoint(x: 15, y: 18)])
+                p.closeSubpath()
+            }
+        default:
+            guard let kind = tool.shapeKind else { return Path() }
+            let wide: Set<ShapeKind> = [.ellipse, .rectangle, .roundedRectangle, .leftArrow, .rightArrow]
+            let box = wide.contains(kind) ? CGRect(x: 3, y: 5.5, width: 16, height: 11) : CGRect(x: 4, y: 3.5, width: 14, height: 15)
+            return kind.path(in: box).map { Path($0) } ?? Path()
         }
-        .foregroundStyle(Color.accentColor)
     }
 }
 

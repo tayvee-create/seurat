@@ -74,4 +74,7 @@ final class PaintState: ObservableObject {
 final class StatusModel: ObservableObject {
     /// The pixel under the pointer, or nil when it's off the canvas.
     @Published var cursor: PixelPoint?
+    /// With the colour picker, the colour under the pointer, shown live in the
+    /// status bar's colour readout.
+    @Published var colorUnderPointer: Color32?
 }

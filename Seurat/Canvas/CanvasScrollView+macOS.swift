@@ -49,6 +49,7 @@ struct CanvasScrollView: NSViewRepresentable {
         if abs(scrollView.magnification - zoom) > 0.001 {
             scrollView.magnification = zoom
         }
+        canvas.updateOverlay()
     }
 
     final class Coordinator {
@@ -65,6 +66,7 @@ struct CanvasScrollView: NSViewRepresentable {
                 forName: NSScrollView.didEndLiveMagnifyNotification, object: scrollView, queue: .main
             ) { [weak self] _ in
                 self?.zoom.wrappedValue = scrollView.magnification
+                (scrollView.documentView as? MacCanvasView)?.updateOverlay()
             }
         }
 
@@ -83,6 +85,7 @@ private final class TopLeftClipView: NSClipView {
 final class MacCanvasView: NSView {
     let stroke: StrokeController
     weak var status: StatusModel?
+    private var overlay: SelectionOverlay!
 
     init(stroke: StrokeController) {
         self.stroke = stroke
@@ -90,6 +93,19 @@ final class MacCanvasView: NSView {
         wantsLayer = true
         layer?.magnificationFilter = .nearest
         layer?.minificationFilter = .nearest
+        overlay = SelectionOverlay(in: layer!)
+        stroke.onOverlayChange = { [weak self] in self?.updateOverlay() }
+    }
+
+    private var zoom: CGFloat {
+        enclosingScrollView?.magnification ?? 1
+    }
+
+    /// Redraws the live shape's selection box and handles.
+    func updateOverlay() {
+        let session = stroke.shapeSession
+        overlay.update(box: session?.selectionBox, handles: session?.handles ?? [], zoom: zoom,
+                       screenScale: window?.backingScaleFactor ?? 2)
     }
 
     required init?(coder: NSCoder) {
@@ -140,23 +156,45 @@ final class MacCanvasView: NSView {
 
     override func mouseExited(with event: NSEvent) {
         status?.cursor = nil
+        status?.colorUnderPointer = nil
     }
 
-    /// Shows the pixel under the pointer in the status bar, or clears it off the image.
+    /// Shows the pixel under the pointer in the status bar, or clears it off the
+    /// image. With the colour picker, also shows the colour there.
     private func reportCursor(_ point: PixelPoint) {
         let bitmap = stroke.document.bitmap
         status?.cursor = bitmap.contains(point) ? point : nil
+        status?.colorUnderPointer = stroke.paint.tool == .pickColor ? bitmap[point] : nil
     }
 
     // Right-drag and Control-drag draw with Colour 2.
 
     override func mouseDown(with event: NSEvent) {
         let button: PointerButton = event.modifierFlags.contains(.control) ? .secondary : .primary
-        stroke.begin(at: pixel(for: event), button: button)
+        press(event, button: button)
     }
 
     override func rightMouseDown(with event: NSEvent) {
-        stroke.begin(at: pixel(for: event), button: .secondary)
+        press(event, button: .secondary)
+    }
+
+    private func press(_ event: NSEvent, button: PointerButton) {
+        window?.makeFirstResponder(self)
+        // Handles are easy to grab: 5 screen points either way at any zoom.
+        stroke.begin(at: pixel(for: event), button: button, clickCount: event.clickCount, tolerance: 5 / zoom)
+    }
+
+    // Return and Escape stamp a live shape onto the picture; Delete removes it.
+
+    override var acceptsFirstResponder: Bool { true }
+
+    override func keyDown(with event: NSEvent) {
+        guard stroke.shapeSession != nil else { return super.keyDown(with: event) }
+        switch event.keyCode {
+        case 36, 76, 53: stroke.commitShape()      // Return, Enter, Escape
+        case 51, 117: stroke.deleteShape()        // Delete, Forward Delete
+        default: super.keyDown(with: event)
+        }
     }
 
     override func mouseDragged(with event: NSEvent) {
