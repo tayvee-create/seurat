@@ -1,6 +1,6 @@
 # Seurat
 
-A free, pixel-exact recreation of the classic (Windows 98/XP-era) bitmap painter for Mac and iPad, with Apple Pencil support. Named after Georges Seurat, whose pointillism was pixel art a century early.
+A free recreation of the Windows 10-era bitmap painter (ribbon interface) for Mac and iPad, with Apple Pencil support. Smooth drawing by default, with a pixel-sharp option for a retro look. Named after Georges Seurat, whose pointillism was pixel art a century early.
 
 ## Layout
 
@@ -21,10 +21,10 @@ xcodebuild -scheme Seurat -destination 'platform=iOS Simulator,name=iPad Pro 13-
 1. **Foundations** — multiplatform document app, shared engine, crisp pixel zoom, PNG open/save ✅
 2. **Core drawing** — pencil, line, eraser, fill, pick colour, undo/redo; unified mouse/touch/Pencil input ✅
 3. **Shapes** — rectangle, ellipse, rounded rectangle; fill modes, line widths ✅
-4. Look & feel — retro tool box, colour box, status bar, original icons (Mac + iPad layouts)
-5. Selection & clipboard
-6. Text, brushes & Image menu
-7. Pencil & iPad polish — pressure option, double-tap/squeeze, hover, gestures
-8. Beta & App Store launch
-9. The full 16 tools
-10. Beyond classic — skins, wallpaper, optional extras
+4. **Ribbon interface** — Home/View tabs, Size, Colour 1/2, 20-colour palette + custom, Edit colours, status bar with zoom slider ✅
+5. Smooth drawing — anti-aliased shapes and brush, with a pixel-sharp setting
+6. Core shapes, editable after drawing — curve, polygon, triangles, diamond, pentagon, hexagon, arrows; outline/fill solid or none
+7. Selection & Image — rectangle/free-form select, transparent selection, clipboard, crop, resize/skew, rotate/flip, text
+8. Brushes & Apple Pencil — brush types, magnifier, pressure, double-tap/squeeze, hover, gestures
+9. Beta & App Store launch
+10. Remaining shapes & extras — stars, callouts, heart, lightning; textured outline/fill; rulers; full screen; wallpaper

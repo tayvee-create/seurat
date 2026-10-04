@@ -10,6 +10,7 @@ import SwiftUI
 struct CanvasScrollView: NSViewRepresentable {
     let document: SeuratDocument
     let paint: PaintState
+    let status: StatusModel
     @Binding var zoom: CGFloat
     let undoManager: UndoManager?
 
@@ -26,6 +27,9 @@ struct CanvasScrollView: NSViewRepresentable {
         scrollView.minMagnification = Zoom.levels.first!
         scrollView.maxMagnification = Zoom.levels.last!
         scrollView.backgroundColor = CanvasStyle.workspace
+        scrollView.automaticallyAdjustsContentInsets = false
+        scrollView.contentInsets = NSEdgeInsets(top: CanvasStyle.margin, left: CanvasStyle.margin,
+                                                bottom: CanvasStyle.margin, right: CanvasStyle.margin)
         scrollView.documentView = MacCanvasView(stroke: StrokeController(document: document, paint: paint))
 
         context.coordinator.observe(scrollView)
@@ -39,6 +43,7 @@ struct CanvasScrollView: NSViewRepresentable {
         canvas.matchBitmapSize()
         canvas.stroke.paint = paint
         canvas.stroke.undoManager = undoManager
+        canvas.status = status
         if abs(scrollView.magnification - zoom) > 0.001 {
             scrollView.magnification = zoom
         }
@@ -52,7 +57,7 @@ struct CanvasScrollView: NSViewRepresentable {
             self.zoom = zoom
         }
 
-        /// Keeps the toolbar's zoom label in step with trackpad pinches.
+        /// Keeps the zoom readouts in step with trackpad pinches.
         func observe(_ scrollView: NSScrollView) {
             observer = NotificationCenter.default.addObserver(
                 forName: NSScrollView.didEndLiveMagnifyNotification, object: scrollView, queue: .main
@@ -67,7 +72,7 @@ struct CanvasScrollView: NSViewRepresentable {
     }
 }
 
-/// Pins a canvas smaller than the window to the top-left, as Paint does,
+/// Pins a canvas smaller than the window to the top-left,
 /// rather than AppKit's default bottom-left.
 private final class TopLeftClipView: NSClipView {
     override var isFlipped: Bool { true }
@@ -75,6 +80,7 @@ private final class TopLeftClipView: NSClipView {
 
 final class MacCanvasView: NSView {
     let stroke: StrokeController
+    weak var status: StatusModel?
 
     init(stroke: StrokeController) {
         self.stroke = stroke
@@ -119,7 +125,28 @@ final class MacCanvasView: NSView {
         addCursorRect(bounds, cursor: .crosshair)
     }
 
-    // Right-drag and Control-drag draw with the background colour, as in Paint.
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+                                       owner: self))
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        reportCursor(pixel(for: event))
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        status?.cursor = nil
+    }
+
+    /// Shows the pixel under the pointer in the status bar, or clears it off the image.
+    private func reportCursor(_ point: PixelPoint) {
+        let bitmap = stroke.document.bitmap
+        status?.cursor = bitmap.contains(point) ? point : nil
+    }
+
+    // Right-drag and Control-drag draw with Colour 2.
 
     override func mouseDown(with event: NSEvent) {
         let button: PointerButton = event.modifierFlags.contains(.control) ? .secondary : .primary
@@ -131,7 +158,9 @@ final class MacCanvasView: NSView {
     }
 
     override func mouseDragged(with event: NSEvent) {
-        stroke.move(to: pixel(for: event), constrained: event.modifierFlags.contains(.shift))
+        let point = pixel(for: event)
+        stroke.move(to: point, constrained: event.modifierFlags.contains(.shift))
+        reportCursor(point)
     }
 
     override func rightMouseDragged(with event: NSEvent) {
@@ -152,7 +181,14 @@ final class MacCanvasView: NSView {
 }
 
 enum CanvasStyle {
-    /// Paint's mid-grey workspace behind the picture.
-    static let workspace = NSColor(srgbRed: 128 / 255, green: 128 / 255, blue: 128 / 255, alpha: 1)
+    /// The gap between the picture and the edge of the workspace.
+    static let margin: CGFloat = 6
+
+    /// The soft blue-grey workspace behind the picture, darker in dark mode.
+    static let workspace = NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 0x1E / 255, green: 0x1F / 255, blue: 0x22 / 255, alpha: 1)
+            : NSColor(srgbRed: 0xC9 / 255, green: 0xD3 / 255, blue: 0xE2 / 255, alpha: 1)
+    }
 }
 #endif

@@ -3,11 +3,19 @@ import SwiftUI
 
 /// The current tool, colours and tool options for one window.
 final class PaintState: ObservableObject {
+    enum ColorSlot { case one, two }
+
     @Published private(set) var tool: Tool = .pencil
     @Published var settings = ToolSettings()
+    /// Which of Colour 1 / Colour 2 a click in the palette sets.
+    @Published var activeSlot: ColorSlot = .one
+    /// Colours added with Edit Colours, oldest first; the palette shows up to ten.
+    @Published private(set) var customColors: [Color32] = []
 
-    /// Pick Colour is a one-shot tool: Paint drops you back into whatever you were
-    /// using before once you've picked.
+    static let customColorLimit = 10
+
+    /// The colour picker is a one-shot tool: after picking you're back in the tool
+    /// you were using before.
     private var toolBeforePicking: Tool = .pencil
 
     func select(_ newTool: Tool) {
@@ -25,7 +33,30 @@ final class PaintState: ObservableObject {
         tool = toolBeforePicking
     }
 
-    func swapColors() {
-        (settings.foreground, settings.background) = (settings.background, settings.foreground)
+    var activeColor: Color32 {
+        activeSlot == .one ? settings.foreground : settings.background
     }
+
+    /// Sets whichever colour slot is selected, as clicking the palette does.
+    func choose(_ color: Color32) {
+        switch activeSlot {
+        case .one: settings.foreground = color
+        case .two: settings.background = color
+        }
+    }
+
+    func addCustomColor(_ color: Color32) {
+        customColors.removeAll { $0 == color }
+        customColors.append(color)
+        if customColors.count > Self.customColorLimit {
+            customColors.removeFirst()
+        }
+    }
+}
+
+/// Live readouts for the status bar, kept apart from PaintState so moving the pointer
+/// only redraws the status bar, not the ribbon.
+final class StatusModel: ObservableObject {
+    /// The pixel under the pointer, or nil when it's off the canvas.
+    @Published var cursor: PixelPoint?
 }

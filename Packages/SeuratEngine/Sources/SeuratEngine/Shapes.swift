@@ -1,17 +1,6 @@
-/// The closed shapes from the bottom of the tool box.
+/// The closed shapes in the Shapes gallery.
 public enum ShapeKind: Sendable {
     case rectangle, ellipse, roundedRectangle
-}
-
-/// Paint’s three fill options for shapes. Colours are for a left-drag; a right-drag
-/// swaps foreground and background.
-public enum FillMode: CaseIterable, Sendable {
-    /// Foreground outline, nothing inside.
-    case outline
-    /// Foreground outline, filled with the background colour.
-    case outlineAndFill
-    /// Solid foreground, no separate outline.
-    case fill
 }
 
 /// A rectangle of whole pixels; both corners are included.

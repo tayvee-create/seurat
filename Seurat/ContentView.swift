@@ -1,58 +1,80 @@
 import SwiftUI
 
 struct ContentView: View {
-    @ObservedObject var document: SeuratDocument
+    /// Not observed here: the canvas and status bar watch the document themselves,
+    /// so a stroke doesn't re-evaluate the ribbon.
+    let document: SeuratDocument
     @Environment(\.undoManager) private var undoManager
     @StateObject private var paint = PaintState()
+    @StateObject private var status = StatusModel()
     @State private var zoom: CGFloat = 1
+    @AppStorage("showsStatusBar") private var showsStatusBar = true
 
     var body: some View {
-        HStack(spacing: 0) {
-            ToolPanel(paint: paint)
-            Divider()
-            CanvasScrollView(document: document, paint: paint, zoom: $zoom, undoManager: undoManager)
-        }
-        .ignoresSafeArea(edges: .bottom)
-        .toolbar {
-            #if os(iOS)
-            // The Mac has these in the Edit menu; iPad needs them on screen.
-            ToolbarItemGroup(placement: .topBarLeading) {
-                Button("Undo", systemImage: "arrow.uturn.backward") { undoManager?.undo() }
-                Button("Redo", systemImage: "arrow.uturn.forward") { undoManager?.redo() }
-            }
-            #endif
-            ToolbarItemGroup {
-                Button("Zoom Out", systemImage: "minus.magnifyingglass") { zoom = Zoom.previous(below: zoom) }
-                    .keyboardShortcut("-")
-                    .disabled(zoom <= Zoom.levels.first!)
-                Text(Zoom.label(for: zoom))
-                    .monospacedDigit()
-                    .frame(minWidth: 44)
-                Button("Zoom In", systemImage: "plus.magnifyingglass") { zoom = Zoom.next(above: zoom) }
-                    .keyboardShortcut("=")
-                    .disabled(zoom >= Zoom.levels.last!)
+        VStack(spacing: 0) {
+            Ribbon(paint: paint, zoom: $zoom, showsStatusBar: $showsStatusBar, undoManager: undoManager)
+            CanvasScrollView(document: document, paint: paint, status: status, zoom: $zoom, undoManager: undoManager)
+            if showsStatusBar {
+                StatusBar(document: document, status: status, zoom: $zoom)
             }
         }
+        .focusedSceneValue(\.zoom, $zoom)
         #if os(macOS)
-        .frame(minWidth: 560, minHeight: 400)
+        .frame(minWidth: 720, minHeight: 480)
         #endif
     }
 }
 
-/// Classic Paint's zoom steps. Pinch-to-zoom can land between them; the buttons
-/// always snap back onto a step.
+/// The zoom steps used by the buttons, menu commands and status bar slider.
+/// Pinch-to-zoom can land between them; the buttons always snap back onto a step.
 enum Zoom {
-    static let levels: [CGFloat] = [1, 2, 4, 6, 8]
+    static let levels: [CGFloat] = [0.125, 0.25, 0.5, 1, 2, 3, 4, 5, 6, 7, 8]
 
     static func next(above zoom: CGFloat) -> CGFloat {
-        levels.first { $0 > zoom + 0.01 } ?? levels.last!
+        levels.first { $0 > zoom + 0.001 } ?? levels.last!
     }
 
     static func previous(below zoom: CGFloat) -> CGFloat {
-        levels.last { $0 < zoom - 0.01 } ?? levels.first!
+        levels.last { $0 < zoom - 0.001 } ?? levels.first!
+    }
+
+    static func nearestLevelIndex(to zoom: CGFloat) -> Int {
+        levels.indices.min { abs(levels[$0] - zoom) < abs(levels[$1] - zoom) }!
     }
 
     static func label(for zoom: CGFloat) -> String {
-        "\(Int((zoom * 100).rounded()))%"
+        let percent = zoom * 100
+        return percent.rounded() == percent ? "\(Int(percent))%" : String(format: "%.1f%%", percent)
+    }
+}
+
+/// View-menu zoom commands, routed to the frontmost document window.
+struct ZoomCommands: Commands {
+    @FocusedBinding(\.zoom) private var zoom
+
+    var body: some Commands {
+        CommandGroup(after: .toolbar) {
+            Button("Zoom In") { zoom.map { zoom = Zoom.next(above: $0) } }
+                .keyboardShortcut("=")
+                .disabled(zoom == nil)
+            Button("Zoom Out") { zoom.map { zoom = Zoom.previous(below: $0) } }
+                .keyboardShortcut("-")
+                .disabled(zoom == nil)
+            Button("Actual Size") { zoom = 1 }
+                .keyboardShortcut("0")
+                .disabled(zoom == nil)
+            Divider()
+        }
+    }
+}
+
+private struct ZoomKey: FocusedValueKey {
+    typealias Value = Binding<CGFloat>
+}
+
+extension FocusedValues {
+    var zoom: Binding<CGFloat>? {
+        get { self[ZoomKey.self] }
+        set { self[ZoomKey.self] = newValue }
     }
 }

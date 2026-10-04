@@ -6,5 +6,11 @@ struct SeuratApp: App {
         DocumentGroup(newDocument: { SeuratDocument() }) { file in
             ContentView(document: file.document)
         }
+        .commands {
+            ZoomCommands()
+        }
+        #if os(macOS)
+        .defaultSize(width: 1280, height: 820)
+        #endif
     }
 }

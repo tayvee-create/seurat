@@ -59,7 +59,9 @@ final class ToolTests: XCTestCase {
 
     func testLinePreviewReplacesPreviousPreview() {
         var bitmap = Bitmap(width: 10, height: 10)
-        var stroke = Stroke(tool: .line, button: .primary, settings: ToolSettings(), at: p(0, 0), on: &bitmap)
+        var settings = ToolSettings()
+        settings.lineWidth = 1
+        var stroke = Stroke(tool: .line, button: .primary, settings: settings, at: p(0, 0), on: &bitmap)
         stroke.move(to: p(9, 0), on: &bitmap)
         stroke.move(to: p(0, 9), on: &bitmap)
         XCTAssertEqual(bitmap[p(9, 0)], .white, "the earlier preview should be gone")
@@ -88,6 +90,37 @@ final class ToolTests: XCTestCase {
         stroke.move(to: p(17, 10), on: &bitmap)
         for y in 9...11 { XCTAssertEqual(bitmap[p(10, y)], .black) }
         XCTAssertEqual(bitmap[p(10, 12)], .white)
+    }
+
+    func testPencilSizesAreSquare() {
+        var bitmap = Bitmap(width: 10, height: 10)
+        var settings = ToolSettings()
+        settings.pencilSize = 3
+        _ = Stroke(tool: .pencil, button: .primary, settings: settings, at: p(5, 5), on: &bitmap)
+        XCTAssertEqual(count(.black, in: bitmap), 9)
+        XCTAssertEqual(bitmap[p(4, 4)], .black)
+    }
+
+    func testBrushIsRoundAndFollowsTheDrag() {
+        var bitmap = Bitmap(width: 30, height: 30)
+        var settings = ToolSettings()
+        settings.lineWidth = 5
+        var stroke = Stroke(tool: .brush, button: .primary, settings: settings, at: p(5, 15), on: &bitmap)
+        stroke.move(to: p(15, 15), on: &bitmap)
+        stroke.move(to: p(15, 25), on: &bitmap)
+        XCTAssertEqual(bitmap[p(10, 13)], .black, "brush keeps earlier parts of the stroke")
+        XCTAssertEqual(bitmap[p(3, 13)], .white, "round pen has no square corners")
+        XCTAssertEqual(bitmap[p(15, 25)], .black)
+    }
+
+    func testSizesFollowTheTool() {
+        var settings = ToolSettings()
+        XCTAssertEqual(ToolSettings.sizes(for: .pencil), [1, 2, 3, 4])
+        XCTAssertEqual(ToolSettings.sizes(for: .ellipse), [1, 3, 5, 8])
+        XCTAssertTrue(ToolSettings.sizes(for: .fill).isEmpty)
+        settings.setSize(8, for: .brush)
+        XCTAssertEqual(settings.size(for: .line), 8, "brush, line and shapes share a size")
+        XCTAssertEqual(settings.size(for: .pencil), 1)
     }
 
     // MARK: Eraser

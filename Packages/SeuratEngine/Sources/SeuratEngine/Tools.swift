@@ -1,16 +1,17 @@
-/// The drawing tools, in the order they appear in the tool box.
+/// The drawing tools.
 public enum Tool: String, CaseIterable, Sendable {
-    case eraser, fill, pickColor, pencil, line, rectangle, ellipse, roundedRectangle
+    case pencil, fill, eraser, pickColor, brush, line, rectangle, ellipse, roundedRectangle
 
     public var name: String {
         switch self {
-        case .eraser: "Eraser"
-        case .fill: "Fill With Colour"
-        case .pickColor: "Pick Colour"
         case .pencil: "Pencil"
+        case .fill: "Fill With Colour"
+        case .eraser: "Eraser"
+        case .pickColor: "Colour Picker"
+        case .brush: "Brush"
         case .line: "Line"
         case .rectangle: "Rectangle"
-        case .ellipse: "Ellipse"
+        case .ellipse: "Oval"
         case .roundedRectangle: "Rounded Rectangle"
         }
     }
@@ -24,29 +25,35 @@ public enum Tool: String, CaseIterable, Sendable {
         }
     }
 
-    /// Line and the shapes share one line width, as in Paint.
-    public var usesLineWidth: Bool {
+    /// Tools that redraw from the original image on every move rather than adding to it.
+    var previewsFromOriginal: Bool {
         self == .line || shapeKind != nil
     }
 }
 
-/// Which button is drawing. Paint draws with the foreground colour on the primary
-/// (left) button and the background colour on the secondary (right) one.
+/// Which button is drawing. The primary (left) button draws with Colour 1 and the
+/// secondary (right) one with Colour 2.
 public enum PointerButton: Sendable {
     case primary, secondary
 }
 
 /// Colours and per-tool options shared by every tool.
 public struct ToolSettings: Equatable, Sendable {
-    public static let lineWidths = [1, 2, 3, 4, 5]
+    public static let pencilSizes = [1, 2, 3, 4]
+    public static let lineWidths = [1, 3, 5, 8]
     public static let eraserSizes = [4, 6, 8, 10]
 
+    /// Colour 1.
     public var foreground = Color32.black
+    /// Colour 2; also what the eraser paints.
     public var background = Color32.white
-    /// Shared by Line and the shapes.
-    public var lineWidth = 1
+    public var pencilSize = 1
+    /// Shared by Brush, Line and the shapes.
+    public var lineWidth = 3
     public var eraserSize = 8
-    public var fillMode = FillMode.outline
+    /// Whether shapes get an outline (in the drawing colour) and a fill (in the other colour).
+    public var shapeOutline = true
+    public var shapeFill = false
 
     public init() {}
 
@@ -55,13 +62,38 @@ public struct ToolSettings: Equatable, Sendable {
     }
 
     /// Outline and fill colours for a shape, or nil where that part isn't drawn.
+    /// A left-drag outlines in Colour 1 and fills with Colour 2; a right-drag swaps them.
     public func shapeColors(for button: PointerButton) -> (outline: Color32?, fill: Color32?) {
-        let main = color(for: button)
-        let other = color(for: button == .primary ? .secondary : .primary)
-        switch fillMode {
-        case .outline: return (main, nil)
-        case .outlineAndFill: return (main, other)
-        case .fill: return (nil, main)
+        let other: PointerButton = button == .primary ? .secondary : .primary
+        return (shapeOutline ? color(for: button) : nil, shapeFill ? color(for: other) : nil)
+    }
+
+    /// The size choices offered for `tool`, or empty if it has none.
+    public static func sizes(for tool: Tool) -> [Int] {
+        switch tool {
+        case .pencil: pencilSizes
+        case .eraser: eraserSizes
+        case .brush, .line, .rectangle, .ellipse, .roundedRectangle: lineWidths
+        case .fill, .pickColor: []
+        }
+    }
+
+    /// The current size for `tool`; setting it updates whichever size that tool uses.
+    public func size(for tool: Tool) -> Int? {
+        switch tool {
+        case .pencil: pencilSize
+        case .eraser: eraserSize
+        case .brush, .line, .rectangle, .ellipse, .roundedRectangle: lineWidth
+        case .fill, .pickColor: nil
+        }
+    }
+
+    public mutating func setSize(_ size: Int, for tool: Tool) {
+        switch tool {
+        case .pencil: pencilSize = size
+        case .eraser: eraserSize = size
+        case .brush, .line, .rectangle, .ellipse, .roundedRectangle: lineWidth = size
+        case .fill, .pickColor: break
         }
     }
 }
@@ -87,10 +119,10 @@ public struct Stroke {
         self.settings = settings
         start = point
         last = point
-        original = tool.usesLineWidth ? bitmap : nil
+        original = tool.previewsFromOriginal ? bitmap : nil
 
         switch tool {
-        case .pencil, .eraser, .line, .rectangle, .ellipse, .roundedRectangle:
+        case .pencil, .brush, .eraser, .line, .rectangle, .ellipse, .roundedRectangle:
             draw(from: point, to: point, on: &bitmap)
         case .fill:
             bitmap.floodFill(from: point, with: settings.color(for: button))
@@ -103,7 +135,7 @@ public struct Stroke {
     /// and shapes become squares and circles.
     public mutating func move(to point: PixelPoint, constrained: Bool = false, on bitmap: inout Bitmap) {
         switch tool {
-        case .pencil, .eraser:
+        case .pencil, .brush, .eraser:
             guard point != last else { return }
             draw(from: last, to: point, on: &bitmap)
         case .line:
@@ -123,8 +155,8 @@ public struct Stroke {
     private func draw(from a: PixelPoint, to b: PixelPoint, on bitmap: inout Bitmap) {
         switch tool {
         case .pencil:
-            bitmap.drawLine(from: a, to: b, color: settings.color(for: button))
-        case .line:
+            bitmap.drawLine(from: a, to: b, color: settings.color(for: button), width: settings.pencilSize, squarePen: true)
+        case .brush, .line:
             bitmap.drawLine(from: a, to: b, color: settings.color(for: button), width: settings.lineWidth)
         case .eraser:
             let size = settings.eraserSize
@@ -134,7 +166,7 @@ public struct Stroke {
                 case .primary:
                     bitmap.fillRect(origin: origin, width: size, height: size, color: settings.background)
                 case .secondary:
-                    // Paint's colour eraser: only the foreground colour is rubbed out.
+                    // The colour eraser: only Colour 1 is rubbed out.
                     bitmap.replaceRect(origin: origin, width: size, height: size, with: settings.background) {
                         $0 == settings.foreground
                     }

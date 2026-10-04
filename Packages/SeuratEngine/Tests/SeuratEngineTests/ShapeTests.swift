@@ -88,13 +88,24 @@ final class ShapeTests: XCTestCase {
         var settings = ToolSettings()
         settings.foreground = red
         settings.background = blue
-        settings.fillMode = .outlineAndFill
+        settings.shapeFill = true
         var stroke = Stroke(tool: .rectangle, button: .secondary, settings: settings, at: p(0, 0), on: &bitmap)
         stroke.move(to: p(19, 19), on: &bitmap)
         stroke.move(to: p(9, 9), on: &bitmap)
         XCTAssertEqual(bitmap[p(19, 19)], .white, "the earlier preview should be gone")
         XCTAssertEqual(bitmap[p(0, 0)], blue, "right-drag outlines with the background colour")
         XCTAssertEqual(bitmap[p(5, 5)], red, "and fills with the foreground colour")
+    }
+
+    func testOutlineAndFillOptions() {
+        var settings = ToolSettings()
+        settings.foreground = red
+        settings.background = blue
+        settings.shapeOutline = false
+        settings.shapeFill = true
+        XCTAssertTrue(settings.shapeColors(for: .primary) == (nil, blue), "fill only uses Colour 2")
+        settings.shapeOutline = true
+        XCTAssertTrue(settings.shapeColors(for: .secondary) == (blue, red))
     }
 
     func testShiftMakesSquares() {

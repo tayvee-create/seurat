@@ -10,6 +10,7 @@ import UIKit
 struct CanvasScrollView: UIViewRepresentable {
     let document: SeuratDocument
     let paint: PaintState
+    let status: StatusModel
     @Binding var zoom: CGFloat
     let undoManager: UndoManager?
 
@@ -26,6 +27,8 @@ struct CanvasScrollView: UIViewRepresentable {
         scrollView.delaysContentTouches = false
         scrollView.panGestureRecognizer.minimumNumberOfTouches = 2
         scrollView.backgroundColor = CanvasStyle.workspace
+        scrollView.contentInset = UIEdgeInsets(top: CanvasStyle.margin, left: CanvasStyle.margin,
+                                               bottom: CanvasStyle.margin, right: CanvasStyle.margin)
 
         let canvas = TouchCanvasView(stroke: StrokeController(document: document, paint: paint))
         scrollView.addSubview(canvas)
@@ -39,6 +42,7 @@ struct CanvasScrollView: UIViewRepresentable {
         canvas.show(document)
         canvas.stroke.paint = paint
         canvas.stroke.undoManager = undoManager
+        canvas.status = status
 
         let bitmap = document.bitmap
         let size = CGSize(width: bitmap.width, height: bitmap.height)
@@ -72,6 +76,7 @@ struct CanvasScrollView: UIViewRepresentable {
 
 final class TouchCanvasView: UIView {
     let stroke: StrokeController
+    weak var status: StatusModel?
 
     init(stroke: StrokeController) {
         self.stroke = stroke
@@ -79,6 +84,8 @@ final class TouchCanvasView: UIView {
         isMultipleTouchEnabled = false
         layer.magnificationFilter = .nearest
         layer.minificationFilter = .nearest
+        // A trackpad pointer or a hovering Apple Pencil shows its position too.
+        addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered(_:))))
     }
 
     required init?(coder: NSCoder) {
@@ -102,11 +109,25 @@ final class TouchCanvasView: UIView {
         layer.contents = stroke.document.bitmap.makeCGImage()
     }
 
+    @objc private func hovered(_ recognizer: UIHoverGestureRecognizer) {
+        switch recognizer.state {
+        case .began, .changed: reportCursor(PixelPoint(recognizer.location(in: self)))
+        default: status?.cursor = nil
+        }
+    }
+
+    /// Shows the pixel under the pointer in the status bar, or clears it off the image.
+    private func reportCursor(_ point: PixelPoint) {
+        status?.cursor = stroke.document.bitmap.contains(point) ? point : nil
+    }
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = touches.first else { return }
-        // A right click from a mouse or trackpad draws with the background colour.
+        // A right click from a mouse or trackpad draws with Colour 2.
         let button: PointerButton = event?.buttonMask.contains(.secondary) == true ? .secondary : .primary
-        stroke.begin(at: PixelPoint(touch.location(in: self)), button: button)
+        let point = PixelPoint(touch.location(in: self))
+        stroke.begin(at: point, button: button)
+        reportCursor(point)
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -116,6 +137,7 @@ final class TouchCanvasView: UIView {
         for sample in event?.coalescedTouches(for: touch) ?? [touch] {
             stroke.move(to: PixelPoint(sample.location(in: self)), constrained: constrained)
         }
+        reportCursor(PixelPoint(touch.location(in: self)))
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -128,7 +150,14 @@ final class TouchCanvasView: UIView {
 }
 
 enum CanvasStyle {
-    /// Paint's mid-grey workspace behind the picture.
-    static let workspace = UIColor(red: 128 / 255, green: 128 / 255, blue: 128 / 255, alpha: 1)
+    /// The gap between the picture and the edge of the workspace.
+    static let margin: CGFloat = 6
+
+    /// The soft blue-grey workspace behind the picture, darker in dark mode.
+    static let workspace = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0x1E / 255, green: 0x1F / 255, blue: 0x22 / 255, alpha: 1)
+            : UIColor(red: 0xC9 / 255, green: 0xD3 / 255, blue: 0xE2 / 255, alpha: 1)
+    }
 }
 #endif

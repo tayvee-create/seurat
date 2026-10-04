@@ -63,10 +63,10 @@ public struct Bitmap: Equatable, Sendable {
         pixels[p.y * width + p.x] = color.argb
     }
 
-    /// A Bresenham line, both endpoints included. Wider lines stamp a round pen
-    /// (see `penOffsets`) at every step, like Paint's 1–5 pixel line widths.
-    public mutating func drawLine(from a: PixelPoint, to b: PixelPoint, color: Color32, width: Int = 1) {
-        let pen = Self.penOffsets(diameter: width)
+    /// A Bresenham line, both endpoints included. Wider lines stamp a pen at every
+    /// step: round (see `penOffsets`), or a solid square for the pencil.
+    public mutating func drawLine(from a: PixelPoint, to b: PixelPoint, color: Color32, width: Int = 1, squarePen: Bool = false) {
+        let pen = squarePen ? Self.squarePenOffsets(size: width) : Self.penOffsets(diameter: width)
         Self.forEachLinePoint(from: a, to: b) { p in
             for offset in pen {
                 setPixel(PixelPoint(x: p.x + offset.x, y: p.y + offset.y), to: color)
@@ -133,6 +133,12 @@ public struct Bitmap: Equatable, Sendable {
             let e2 = 2 * err
             if e2 >= dy { err += dy; p.x += sx }
             if e2 <= dx { err += dx; p.y += sy }
+        }
+    }
+
+    static func squarePenOffsets(size: Int) -> [PixelPoint] {
+        (0..<max(size, 1)).flatMap { y in
+            (0..<max(size, 1)).map { x in PixelPoint(x: x - size / 2, y: y - size / 2) }
         }
     }
 
