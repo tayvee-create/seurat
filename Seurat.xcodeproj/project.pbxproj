@@ -26,6 +26,7 @@
 		AF05E98D77A98769194C4CAA /* SelectionOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF5D6D2512444CC72FC17C13 /* SelectionOverlay.swift */; };
 		BF954F8D4497E78BD485AF10 /* CanvasScrollView+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = C60CEFC1B577076767667B15 /* CanvasScrollView+macOS.swift */; };
 		C32B3B48AECA8EBEEF15BD6C /* Clipboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23837A1CB7C137BB74364F4B /* Clipboard.swift */; };
+		C38B48AF1AA564930ED435CA /* BrushGallery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EC2BA99CD5A6DFAE819227F /* BrushGallery.swift */; };
 		ED3602F2279F634347A66C2C /* EditColorsDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBD1B6841188841D20B9448A /* EditColorsDialog.swift */; };
 		EF375BCA3E681962CB5AEC7B /* HomeTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4D9F64DF7DA0A8DEDED82F0 /* HomeTab.swift */; };
 /* End PBXBuildFile section */
@@ -41,6 +42,7 @@
 		61C8EEA5B0FF4C34BD37FAF6 /* ResizeSkewDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResizeSkewDialog.swift; sourceTree = "<group>"; };
 		6238E7120AE8902A3A4348B1 /* PaintState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaintState.swift; sourceTree = "<group>"; };
 		77CB0B05CC11B7B80BA0C1CB /* CanvasEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasEditor.swift; sourceTree = "<group>"; };
+		7EC2BA99CD5A6DFAE819227F /* BrushGallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrushGallery.swift; sourceTree = "<group>"; };
 		883CBC799C44A31586EF6FFE /* SeuratDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeuratDocument.swift; sourceTree = "<group>"; };
 		946AFC2DBCB2FCB7EC63861B /* SeuratEngine */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SeuratEngine; path = Packages/SeuratEngine; sourceTree = SOURCE_ROOT; };
 		A4D9F64DF7DA0A8DEDED82F0 /* HomeTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeTab.swift; sourceTree = "<group>"; };
@@ -83,6 +85,7 @@
 		393CB812A7103972870890F2 /* Ribbon */ = {
 			isa = PBXGroup;
 			children = (
+				7EC2BA99CD5A6DFAE819227F /* BrushGallery.swift */,
 				E82B3E89028B025FA304565F /* ColorsGroup.swift */,
 				CBD1B6841188841D20B9448A /* EditColorsDialog.swift */,
 				A4D9F64DF7DA0A8DEDED82F0 /* HomeTab.swift */,
@@ -209,6 +212,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C38B48AF1AA564930ED435CA /* BrushGallery.swift in Sources */,
 				A17EE732029CFB2D4F72FC7F /* CanvasEditor.swift in Sources */,
 				2D59113120EEBB3BE7E1A9D8 /* CanvasScrollView+iOS.swift in Sources */,
 				BF954F8D4497E78BD485AF10 /* CanvasScrollView+macOS.swift in Sources */,

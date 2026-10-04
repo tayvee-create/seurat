@@ -6,6 +6,7 @@ struct HomeTab: View {
     @ObservedObject var editor: CanvasEditor
     @Binding var showsResizeDialog: Bool
     @Binding var importsImage: Bool
+    @State private var showsBrushes = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -22,11 +23,11 @@ struct HomeTab: View {
     private var clipboard: some View {
         RibbonGroup(title: "Clipboard") {
             HStack(alignment: .top, spacing: 2) {
-                RibbonSplitButton(title: "Paste", action: editor.pasteFromClipboard) {
-                    RibbonIcon(kind: .paste)
-                } items: {
+                ribbonMenu {
                     Button("Paste") { editor.pasteFromClipboard() }
                     Button("Paste from…") { importsImage = true }
+                } label: {
+                    RibbonLargeButton(title: "Paste", showsMenuIndicator: true, action: {}) { RibbonIcon(kind: .paste) }.label
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     RibbonSmallButton(title: "Cut", isEnabled: editor.hasSelection, action: editor.cut) { RibbonIcon(kind: .cut) }
@@ -39,11 +40,7 @@ struct HomeTab: View {
     private var image: some View {
         RibbonGroup(title: "Image") {
             HStack(alignment: .top, spacing: 2) {
-                RibbonSplitButton(title: "Select", isSelected: paint.tool.isSelection) {
-                    paint.select(paint.tool == .freeFormSelect ? .freeFormSelect : .select)
-                } icon: {
-                    RibbonIcon(kind: .select)
-                } items: {
+                ribbonMenu {
                     Section("Selection shapes") {
                         Button("Rectangular selection") { paint.select(.select) }
                         Button("Free-form selection") { paint.select(.freeFormSelect) }
@@ -54,6 +51,11 @@ struct HomeTab: View {
                             .disabled(!editor.hasSelection)
                         Toggle("Transparent selection", isOn: $paint.settings.transparentSelection)
                     }
+                } label: {
+                    RibbonLargeButton(title: "Select", isSelected: paint.tool.isSelection, showsMenuIndicator: true, action: {}) {
+                        RibbonIcon(kind: .select)
+                    }
+                    .label
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     RibbonSmallButton(title: "Crop", isEnabled: editor.hasSelection, action: editor.crop) { RibbonIcon(kind: .crop) }
@@ -102,15 +104,15 @@ struct HomeTab: View {
     /// Click to paint with the current brush; the menu picks a different brush type.
     private var brushes: some View {
         RibbonGroup(title: "") {
-            RibbonSplitButton(title: "Brushes", isSelected: paint.tool == .brush) {
-                paint.select(.brush)
+            RibbonLargeButton(title: "Brushes", isSelected: paint.tool == .brush, showsMenuIndicator: true) {
+                showsBrushes = true
             } icon: {
                 RibbonIcon(kind: .brushes)
-            } items: {
-                ForEach(BrushKind.allCases, id: \.self) { kind in
-                    Toggle(kind.name, isOn: Binding(get: { paint.tool == .brush && paint.settings.brushKind == kind },
-                                                    set: { _ in paint.selectBrush(kind) }))
-                }
+            }
+            .popover(isPresented: $showsBrushes, arrowEdge: .top) {
+                BrushGallery(paint: paint) { showsBrushes = false }
+                    .presentationCompactAdaptation(.popover)
+                    .presentationBackground(RibbonStyle.background)
             }
         }
     }
