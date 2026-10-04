@@ -9,10 +9,11 @@ final class PaintState: ObservableObject {
     @Published var settings = ToolSettings()
     /// Which of Colour 1 / Colour 2 a click in the palette sets.
     @Published var activeSlot: ColorSlot = .one
-    /// Colours added with Edit Colours, oldest first; the palette shows up to ten.
+    /// Colours added with Edit Colours, oldest first. The Edit Colours dialog shows
+    /// all sixteen; the ribbon shows the ten most recent.
     @Published private(set) var customColors: [Color32] = []
 
-    static let customColorLimit = 10
+    static let customColorLimit = 16
     private static let smoothEdgesKey = "smoothEdges"
 
     init() {

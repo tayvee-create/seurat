@@ -1,0 +1,338 @@
+import SeuratEngine
+import SwiftUI
+
+/// The Edit Colours dialog: basic and custom colour grids on the left, the colour
+/// spectrum, luminance slider and number fields on the right, plus a hex field.
+/// OK sets the selected colour slot and adds the colour to the custom colours.
+struct EditColorsDialog: View {
+    @ObservedObject var paint: PaintState
+    let dismiss: () -> Void
+
+    /// The colour being edited. Kept as HSL so hue and saturation survive dragging
+    /// the luminance to pure black or white and back.
+    @State private var hsl: HSL
+    private let original: Color32
+
+    init(paint: PaintState, dismiss: @escaping () -> Void) {
+        self.paint = paint
+        self.dismiss = dismiss
+        original = paint.activeColor
+        _hsl = State(initialValue: HSL(paint.activeColor))
+    }
+
+    private var color: Color32 { hsl.color }
+
+    /// The classic dialog's 48 basic colours, in rows of eight.
+    static let basicColors: [Color32] = [
+        0xFF8080, 0xFFFF80, 0x80FF80, 0x00FF80, 0x80FFFF, 0x0080FF, 0xFF80C0, 0xFF80FF,
+        0xFF0000, 0xFFFF00, 0x80FF00, 0x00FF40, 0x00FFFF, 0x0080C0, 0x8080C0, 0xFF00FF,
+        0x804040, 0xFF8040, 0x00FF00, 0x008080, 0x004080, 0x8080FF, 0x800040, 0xFF0080,
+        0x800000, 0xFF8000, 0x008000, 0x008040, 0x0000FF, 0x0000A0, 0x800080, 0x8000FF,
+        0x400000, 0x804000, 0x004000, 0x004040, 0x000080, 0x000040, 0x400040, 0x400080,
+        0x000000, 0x808000, 0x808040, 0x808080, 0x408080, 0xC0C0C0, 0x400040, 0xFFFFFF,
+    ].map { Color32(argb: 0xFF00_0000 | $0) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Edit Colours").font(.headline)
+            HStack(alignment: .top, spacing: 20) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Basic colours:")
+                    swatchGrid(Self.basicColors, slots: Self.basicColors.count)
+                    Text("Custom colours:").padding(.top, 6)
+                    swatchGrid(paint.customColors, slots: PaintState.customColorLimit)
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .top, spacing: 8) {
+                        ColorSpectrum(hsl: $hsl)
+                            .frame(width: 220, height: 190)
+                        LuminanceSlider(hsl: $hsl)
+                            .frame(width: 26, height: 190)
+                    }
+                    HStack(alignment: .top, spacing: 12) {
+                        preview
+                        numberFields
+                    }
+                    HexField(color: color) { hsl = HSL($0) }
+                }
+            }
+            HStack {
+                Button("Add to custom colours") { paint.addCustomColor(color) }
+                Spacer()
+                Button("Cancel", role: .cancel, action: dismiss)
+                    .keyboardShortcut(.cancelAction)
+                Button("OK") {
+                    paint.choose(color)
+                    paint.addCustomColor(color)
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .font(.system(size: 12))
+        .padding(16)
+        .fixedSize()
+    }
+
+    private func swatchGrid(_ colors: [Color32], slots: Int) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(22), spacing: 5), count: 8), spacing: 5) {
+            ForEach(0..<slots, id: \.self) { index in
+                if index < colors.count {
+                    let swatch = colors[index]
+                    Button { hsl = HSL(swatch) } label: {
+                        Swatch(color: swatch)
+                            .frame(width: 22, height: 17)
+                            .padding(2)
+                            .overlay(Rectangle().strokeBorder(swatch == color ? Color.primary : .clear, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .help(swatch.hexString)
+                    .accessibilityLabel("Colour \(swatch.hexString)")
+                } else {
+                    Rectangle()
+                        .fill(Color.white)
+                        .overlay(Rectangle().strokeBorder(RibbonStyle.swatchBorder))
+                        .frame(width: 22, height: 17)
+                        .padding(2)
+                }
+            }
+        }
+        .frame(width: 8 * 22 + 7 * 5 + 16)
+    }
+
+    /// Current colour beside the new one.
+    private var preview: some View {
+        VStack(spacing: 3) {
+            HStack(spacing: 0) {
+                Swatch(color: original)
+                Swatch(color: color)
+            }
+            .frame(width: 96, height: 48)
+            HStack(spacing: 0) {
+                Text("Current").frame(width: 48)
+                Text("New").frame(width: 48)
+            }
+            .font(.system(size: 10))
+            .foregroundStyle(.secondary)
+        }
+    }
+
+    private var numberFields: some View {
+        Grid(alignment: .trailing, horizontalSpacing: 6, verticalSpacing: 6) {
+            GridRow {
+                Text("Hue:"); field(hsl240(\.hue, max: 239))
+                Text("Red:"); field(channel(\.red))
+            }
+            GridRow {
+                Text("Sat:"); field(hsl240(\.saturation, max: 240))
+                Text("Green:"); field(channel(\.green))
+            }
+            GridRow {
+                Text("Lum:"); field(hsl240(\.luminance, max: 240))
+                Text("Blue:"); field(channel(\.blue))
+            }
+        }
+    }
+
+    private func field(_ value: Binding<Int>) -> some View {
+        NumberField(value: value)
+    }
+
+    /// An HSL component on the 0–240 scale.
+    private func hsl240(_ keyPath: WritableKeyPath<HSL, Double>, max: Int) -> Binding<Int> {
+        Binding {
+            min(Int((hsl[keyPath: keyPath] * 240).rounded()), max)
+        } set: { newValue in
+            hsl[keyPath: keyPath] = Double(min(Swift.max(newValue, 0), max)) / 240
+        }
+    }
+
+    private func channel(_ keyPath: KeyPath<Color32, UInt8>) -> Binding<Int> {
+        Binding {
+            Int(color[keyPath: keyPath])
+        } set: { newValue in
+            let value = UInt8(min(max(newValue, 0), 255))
+            var r = color.red, g = color.green, b = color.blue
+            switch keyPath {
+            case \Color32.red: r = value
+            case \Color32.green: g = value
+            default: b = value
+            }
+            hsl = HSL(Color32(red: r, green: g, blue: b))
+        }
+    }
+}
+
+/// A 0–255 or 0–240 box. Applies as you type, so OK always uses what you see.
+private struct NumberField: View {
+    @Binding var value: Int
+    @State private var text = ""
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        TextField("", text: $text)
+            .textFieldStyle(.roundedBorder)
+            .multilineTextAlignment(.trailing)
+            .frame(width: 48)
+            .focused($isFocused)
+            .selectsAllOnFocus($isFocused)
+            #if os(iOS)
+            .keyboardType(.numberPad)
+            #endif
+            .onAppear { text = String(value) }
+            .onChange(of: text) { _, newText in
+                if let number = Int(newText.trimmingCharacters(in: .whitespaces)), number != value {
+                    value = number
+                }
+            }
+            // Picks up clamping and changes made elsewhere in the dialog.
+            .onChange(of: value) { _, newValue in
+                if Int(text) != newValue { text = String(newValue) }
+            }
+            .onSubmit { text = String(value) }
+    }
+}
+
+/// The hex code box. Applies as soon as it holds six hex digits, so OK always uses
+/// what you see, then tidies itself to "#RRGGBB". Typing or pasting over an existing
+/// code uses the last six digits, and short "#RGB" codes apply on Return.
+private struct HexField: View {
+    let color: Color32
+    let apply: (Color32) -> Void
+    @State private var text = ""
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text("Hex:")
+            TextField("#RRGGBB", text: $text)
+                .textFieldStyle(.roundedBorder)
+                .font(.system(size: 12).monospaced())
+                .frame(width: 90)
+                .focused($isFocused)
+                .selectsAllOnFocus($isFocused)
+                .autocorrectionDisabled()
+                #if os(iOS)
+                .textInputAutocapitalization(.characters)
+                #endif
+                .onChange(of: text) { _, newText in
+                    if let typed = Self.lastSixDigits(of: newText), typed != color { apply(typed) }
+                }
+                .onSubmit {
+                    if let typed = Color32(hex: text) ?? Self.lastSixDigits(of: text) { apply(typed) }
+                    text = color.hexString
+                }
+        }
+        .onAppear { text = color.hexString }
+        .onChange(of: color) { _, newColor in text = newColor.hexString }
+    }
+
+    /// The colour spelt by the last six hex digits, if the text is nothing but hex
+    /// digits (plus "#" and spaces) and has at least six of them.
+    static func lastSixDigits(of text: String) -> Color32? {
+        let digits = text.filter { $0 != "#" && !$0.isWhitespace }
+        guard digits.count >= 6, digits.allSatisfy(\.isHexDigit) else { return nil }
+        return Color32(hex: String(digits.suffix(6)))
+    }
+}
+
+extension View {
+    /// Selects a text field's whole contents when it gains focus, so typing replaces
+    /// the value rather than adding to it.
+    fileprivate func selectsAllOnFocus(_ isFocused: FocusState<Bool>.Binding) -> some View {
+        #if os(macOS)
+        onChange(of: isFocused.wrappedValue) { _, focused in
+            guard focused else { return }
+            // After the click has placed the insertion point.
+            DispatchQueue.main.async { NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil) }
+        }
+        #else
+        // Focus changes aren't reported inside an iPad popover, so watch UIKit directly.
+        onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { note in
+            guard let field = note.object as? UITextField else { return }
+            DispatchQueue.main.async { field.selectAll(nil) }
+        }
+        #endif
+    }
+}
+
+/// Hue runs left to right and saturation top (full) to bottom (grey), at medium
+/// luminance. Click or drag to choose.
+private struct ColorSpectrum: View {
+    @Binding var hsl: HSL
+
+    private static let hues: [Color] = [.init(red: 1, green: 0, blue: 0), .init(red: 1, green: 1, blue: 0),
+                                        .init(red: 0, green: 1, blue: 0), .init(red: 0, green: 1, blue: 1),
+                                        .init(red: 0, green: 0, blue: 1), .init(red: 1, green: 0, blue: 1),
+                                        .init(red: 1, green: 0, blue: 0)]
+
+    var body: some View {
+        GeometryReader { geometry in
+            let size = geometry.size
+            ZStack {
+                LinearGradient(colors: Self.hues, startPoint: .leading, endPoint: .trailing)
+                LinearGradient(colors: [.clear, Color(white: 0.5)], startPoint: .top, endPoint: .bottom)
+                Crosshair()
+                    .position(x: hsl.hue * size.width, y: (1 - hsl.saturation) * size.height)
+            }
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+                hsl.hue = min(max(drag.location.x / size.width, 0), 239 / 240)
+                hsl.saturation = min(max(1 - drag.location.y / size.height, 0), 1)
+                // From pure black or white every hue looks the same, so bring the
+                // luminance to the middle where the chosen colour actually shows.
+                if hsl.luminance <= 0 || hsl.luminance >= 1 { hsl.luminance = 0.5 }
+            })
+        }
+        .clipped()
+        .overlay(Rectangle().strokeBorder(RibbonStyle.swatchBorder))
+        .accessibilityLabel("Hue and saturation")
+    }
+}
+
+/// Four short black bars around the chosen point.
+private struct Crosshair: View {
+    var body: some View {
+        Path { path in
+            for (dx, dy) in [(-1.0, 0.0), (1, 0), (0, -1), (0, 1)] {
+                path.move(to: CGPoint(x: 9 + dx * 3, y: 9 + dy * 3))
+                path.addLine(to: CGPoint(x: 9 + dx * 9, y: 9 + dy * 9))
+            }
+        }
+        .stroke(Color.black, lineWidth: 2)
+        .frame(width: 18, height: 18)
+    }
+}
+
+/// White at the top, the chosen hue in the middle, black at the bottom, with an
+/// arrow marking the current luminance.
+private struct LuminanceSlider: View {
+    @Binding var hsl: HSL
+
+    var body: some View {
+        GeometryReader { geometry in
+            let height = geometry.size.height
+            let middle = HSL(hue: hsl.hue, saturation: hsl.saturation, luminance: 0.5).color
+            HStack(spacing: 2) {
+                LinearGradient(colors: [.white, Color(cgColor: middle.cgColor), .black], startPoint: .top, endPoint: .bottom)
+                    .frame(width: 14)
+                    .overlay(Rectangle().strokeBorder(RibbonStyle.swatchBorder))
+                Path { path in
+                    path.move(to: CGPoint(x: 0, y: 5))
+                    path.addLine(to: CGPoint(x: 8, y: 0))
+                    path.addLine(to: CGPoint(x: 8, y: 10))
+                    path.closeSubpath()
+                }
+                .fill(Color.primary)
+                .frame(width: 8, height: 10)
+                .position(x: 4, y: (1 - hsl.luminance) * height)
+                .frame(width: 10)
+            }
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+                hsl.luminance = min(max(1 - drag.location.y / height, 0), 1)
+            })
+        }
+        .accessibilityLabel("Luminance")
+    }
+}

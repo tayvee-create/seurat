@@ -19,6 +19,7 @@
 		90828C8E0B15F9693B04F27A /* SeuratDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 883CBC799C44A31586EF6FFE /* SeuratDocument.swift */; };
 		9AACDE7A8987020DD7F46B92 /* Ribbon.swift in Sources */ = {isa = PBXBuildFile; fileRef = D50CC2815BC4098008BF343C /* Ribbon.swift */; };
 		BF954F8D4497E78BD485AF10 /* CanvasScrollView+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = C60CEFC1B577076767667B15 /* CanvasScrollView+macOS.swift */; };
+		ED3602F2279F634347A66C2C /* EditColorsDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBD1B6841188841D20B9448A /* EditColorsDialog.swift */; };
 		EF375BCA3E681962CB5AEC7B /* HomeTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4D9F64DF7DA0A8DEDED82F0 /* HomeTab.swift */; };
 /* End PBXBuildFile section */
 
@@ -34,6 +35,7 @@
 		A4D9F64DF7DA0A8DEDED82F0 /* HomeTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeTab.swift; sourceTree = "<group>"; };
 		BE49898B7559380A9D29F633 /* CanvasScrollView+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CanvasScrollView+iOS.swift"; sourceTree = "<group>"; };
 		C60CEFC1B577076767667B15 /* CanvasScrollView+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CanvasScrollView+macOS.swift"; sourceTree = "<group>"; };
+		CBD1B6841188841D20B9448A /* EditColorsDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditColorsDialog.swift; sourceTree = "<group>"; };
 		D1C288B75029669556C84A2C /* RibbonControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RibbonControls.swift; sourceTree = "<group>"; };
 		D50CC2815BC4098008BF343C /* Ribbon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ribbon.swift; sourceTree = "<group>"; };
 		E82B3E89028B025FA304565F /* ColorsGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorsGroup.swift; sourceTree = "<group>"; };
@@ -65,6 +67,7 @@
 			isa = PBXGroup;
 			children = (
 				E82B3E89028B025FA304565F /* ColorsGroup.swift */,
+				CBD1B6841188841D20B9448A /* EditColorsDialog.swift */,
 				A4D9F64DF7DA0A8DEDED82F0 /* HomeTab.swift */,
 				D50CC2815BC4098008BF343C /* Ribbon.swift */,
 				D1C288B75029669556C84A2C /* RibbonControls.swift */,
@@ -177,6 +180,7 @@
 				BF954F8D4497E78BD485AF10 /* CanvasScrollView+macOS.swift in Sources */,
 				0B054A1C99F070AEDBA3F30C /* ColorsGroup.swift in Sources */,
 				7493D3912861D2C837ED832B /* ContentView.swift in Sources */,
+				ED3602F2279F634347A66C2C /* EditColorsDialog.swift in Sources */,
 				EF375BCA3E681962CB5AEC7B /* HomeTab.swift in Sources */,
 				82AC3B6822574B4C2C9D0E1E /* PaintState.swift in Sources */,
 				9AACDE7A8987020DD7F46B92 /* Ribbon.swift in Sources */,
