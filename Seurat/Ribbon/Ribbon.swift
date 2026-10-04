@@ -21,7 +21,7 @@ struct Ribbon: View {
                 Group {
                     switch tab {
                     case .home: HomeTab(paint: paint)
-                    case .view: ViewTab(zoom: $zoom, showsStatusBar: $showsStatusBar)
+                    case .view: ViewTab(paint: paint, zoom: $zoom, showsStatusBar: $showsStatusBar)
                     }
                 }
                 .frame(height: 96)
@@ -90,6 +90,7 @@ struct QuickAccessBar: View {
 }
 
 struct ViewTab: View {
+    @ObservedObject var paint: PaintState
     @Binding var zoom: CGFloat
     @Binding var showsStatusBar: Bool
 
@@ -111,6 +112,14 @@ struct ViewTab: View {
             RibbonGroup(title: "Show or hide") {
                 VStack(alignment: .leading, spacing: 4) {
                     checkbox("Status bar", isOn: $showsStatusBar)
+                }
+                .frame(maxHeight: .infinity, alignment: .top)
+                .padding(.top, 4)
+            }
+            RibbonGroup(title: "Drawing") {
+                VStack(alignment: .leading, spacing: 4) {
+                    checkbox("Smooth edges", isOn: $paint.smoothEdges)
+                        .help("Anti-aliased brush, lines and shapes. Turn off for a pixel-sharp retro look.")
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
                 .padding(.top, 4)

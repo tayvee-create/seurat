@@ -85,7 +85,7 @@ final class ShapeTests: XCTestCase {
 
     func testShapeStrokeRedrawsPreviewAndSwapsColoursOnSecondary() {
         var bitmap = Bitmap(width: 20, height: 20)
-        var settings = ToolSettings()
+        var settings = ToolSettings.pixelSharp
         settings.foreground = red
         settings.background = blue
         settings.shapeFill = true
@@ -98,7 +98,7 @@ final class ShapeTests: XCTestCase {
     }
 
     func testOutlineAndFillOptions() {
-        var settings = ToolSettings()
+        var settings = ToolSettings.pixelSharp
         settings.foreground = red
         settings.background = blue
         settings.shapeOutline = false

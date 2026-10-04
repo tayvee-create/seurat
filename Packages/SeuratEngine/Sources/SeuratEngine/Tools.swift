@@ -54,6 +54,8 @@ public struct ToolSettings: Equatable, Sendable {
     /// Whether shapes get an outline (in the drawing colour) and a fill (in the other colour).
     public var shapeOutline = true
     public var shapeFill = false
+    /// Anti-aliased brush, lines and shapes. Pencil, fill and eraser are always pixel-sharp.
+    public var smoothEdges = true
 
     public init() {}
 
@@ -112,6 +114,13 @@ public struct Stroke {
     private var last: PixelPoint
     /// The image before the stroke, for tools that redraw a preview on every move.
     private let original: Bitmap?
+    /// Every point of a smooth brush stroke. It is redrawn whole on each move, because
+    /// drawing it piece by piece would double up the soft edges where pieces overlap.
+    private var brushPoints: [PixelPoint] = []
+
+    private var isSmoothBrush: Bool {
+        tool == .brush && settings.smoothEdges
+    }
 
     public init(tool: Tool, button: PointerButton, settings: ToolSettings, at point: PixelPoint, on bitmap: inout Bitmap) {
         self.tool = tool
@@ -119,9 +128,12 @@ public struct Stroke {
         self.settings = settings
         start = point
         last = point
-        original = tool.previewsFromOriginal ? bitmap : nil
+        original = tool.previewsFromOriginal || (tool == .brush && settings.smoothEdges) ? bitmap : nil
 
         switch tool {
+        case .brush where isSmoothBrush:
+            brushPoints = [point]
+            bitmap.drawSmoothPath(through: brushPoints, color: settings.color(for: button), width: settings.lineWidth)
         case .pencil, .brush, .eraser, .line, .rectangle, .ellipse, .roundedRectangle:
             draw(from: point, to: point, on: &bitmap)
         case .fill:
@@ -135,6 +147,11 @@ public struct Stroke {
     /// and shapes become squares and circles.
     public mutating func move(to point: PixelPoint, constrained: Bool = false, on bitmap: inout Bitmap) {
         switch tool {
+        case .brush where isSmoothBrush:
+            guard point != last else { return }
+            brushPoints.append(point)
+            bitmap = original!
+            bitmap.drawSmoothPath(through: brushPoints, color: settings.color(for: button), width: settings.lineWidth)
         case .pencil, .brush, .eraser:
             guard point != last else { return }
             draw(from: last, to: point, on: &bitmap)
@@ -156,6 +173,8 @@ public struct Stroke {
         switch tool {
         case .pencil:
             bitmap.drawLine(from: a, to: b, color: settings.color(for: button), width: settings.pencilSize, squarePen: true)
+        case .line where settings.smoothEdges:
+            bitmap.drawSmoothPath(through: [a, b], color: settings.color(for: button), width: settings.lineWidth)
         case .brush, .line:
             bitmap.drawLine(from: a, to: b, color: settings.color(for: button), width: settings.lineWidth)
         case .eraser:
@@ -174,8 +193,13 @@ public struct Stroke {
             }
         case .rectangle, .ellipse, .roundedRectangle:
             let colors = settings.shapeColors(for: button)
-            bitmap.drawShape(tool.shapeKind!, in: PixelRect(a, b), outline: colors.outline, fill: colors.fill,
-                             lineWidth: settings.lineWidth)
+            if settings.smoothEdges {
+                bitmap.drawSmoothShape(tool.shapeKind!, in: PixelRect(a, b), outline: colors.outline, fill: colors.fill,
+                                       lineWidth: settings.lineWidth)
+            } else {
+                bitmap.drawShape(tool.shapeKind!, in: PixelRect(a, b), outline: colors.outline, fill: colors.fill,
+                                 lineWidth: settings.lineWidth)
+            }
         case .fill, .pickColor:
             break
         }

@@ -42,7 +42,7 @@ final class ToolTests: XCTestCase {
 
     func testFillWithSecondaryUsesBackgroundColour() {
         var bitmap = Bitmap(width: 4, height: 4)
-        var settings = ToolSettings()
+        var settings = ToolSettings.pixelSharp
         settings.background = blue
         _ = Stroke(tool: .fill, button: .secondary, settings: settings, at: p(1, 1), on: &bitmap)
         XCTAssertEqual(count(blue, in: bitmap), 16)
@@ -59,7 +59,7 @@ final class ToolTests: XCTestCase {
 
     func testLinePreviewReplacesPreviousPreview() {
         var bitmap = Bitmap(width: 10, height: 10)
-        var settings = ToolSettings()
+        var settings = ToolSettings.pixelSharp
         settings.lineWidth = 1
         var stroke = Stroke(tool: .line, button: .primary, settings: settings, at: p(0, 0), on: &bitmap)
         stroke.move(to: p(9, 0), on: &bitmap)
@@ -84,7 +84,7 @@ final class ToolTests: XCTestCase {
 
     func testWideLineIsWide() {
         var bitmap = Bitmap(width: 20, height: 20)
-        var settings = ToolSettings()
+        var settings = ToolSettings.pixelSharp
         settings.lineWidth = 3
         var stroke = Stroke(tool: .line, button: .primary, settings: settings, at: p(2, 10), on: &bitmap)
         stroke.move(to: p(17, 10), on: &bitmap)
@@ -94,7 +94,7 @@ final class ToolTests: XCTestCase {
 
     func testPencilSizesAreSquare() {
         var bitmap = Bitmap(width: 10, height: 10)
-        var settings = ToolSettings()
+        var settings = ToolSettings.pixelSharp
         settings.pencilSize = 3
         _ = Stroke(tool: .pencil, button: .primary, settings: settings, at: p(5, 5), on: &bitmap)
         XCTAssertEqual(count(.black, in: bitmap), 9)
@@ -103,7 +103,7 @@ final class ToolTests: XCTestCase {
 
     func testBrushIsRoundAndFollowsTheDrag() {
         var bitmap = Bitmap(width: 30, height: 30)
-        var settings = ToolSettings()
+        var settings = ToolSettings.pixelSharp
         settings.lineWidth = 5
         var stroke = Stroke(tool: .brush, button: .primary, settings: settings, at: p(5, 15), on: &bitmap)
         stroke.move(to: p(15, 15), on: &bitmap)
@@ -114,7 +114,7 @@ final class ToolTests: XCTestCase {
     }
 
     func testSizesFollowTheTool() {
-        var settings = ToolSettings()
+        var settings = ToolSettings.pixelSharp
         XCTAssertEqual(ToolSettings.sizes(for: .pencil), [1, 2, 3, 4])
         XCTAssertEqual(ToolSettings.sizes(for: .ellipse), [1, 3, 5, 8])
         XCTAssertTrue(ToolSettings.sizes(for: .fill).isEmpty)
@@ -127,7 +127,7 @@ final class ToolTests: XCTestCase {
 
     func testEraserPaintsBackgroundSquare() {
         var bitmap = Bitmap(width: 20, height: 20, fill: red)
-        var settings = ToolSettings()
+        var settings = ToolSettings.pixelSharp
         settings.eraserSize = 4
         _ = Stroke(tool: .eraser, button: .primary, settings: settings, at: p(10, 10), on: &bitmap)
         XCTAssertEqual(count(.white, in: bitmap), 16)
@@ -138,7 +138,7 @@ final class ToolTests: XCTestCase {
     func testColourEraserOnlyRemovesForeground() {
         var bitmap = Bitmap(width: 4, height: 4, fill: red)
         bitmap.setPixel(p(1, 1), to: .black)
-        var settings = ToolSettings()
+        var settings = ToolSettings.pixelSharp
         settings.eraserSize = 4
         _ = Stroke(tool: .eraser, button: .secondary, settings: settings, at: p(2, 2), on: &bitmap)
         XCTAssertEqual(bitmap[p(1, 1)], .white)

@@ -44,6 +44,8 @@ struct CanvasScrollView: NSViewRepresentable {
         canvas.stroke.paint = paint
         canvas.stroke.undoManager = undoManager
         canvas.status = status
+        // Zoomed out, smoothing averages pixels so thin lines don't break up.
+        canvas.layer?.minificationFilter = paint.settings.smoothEdges ? .linear : .nearest
         if abs(scrollView.magnification - zoom) > 0.001 {
             scrollView.magnification = zoom
         }

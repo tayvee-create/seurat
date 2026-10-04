@@ -13,6 +13,20 @@ final class PaintState: ObservableObject {
     @Published private(set) var customColors: [Color32] = []
 
     static let customColorLimit = 10
+    private static let smoothEdgesKey = "smoothEdges"
+
+    init() {
+        settings.smoothEdges = UserDefaults.standard.object(forKey: Self.smoothEdgesKey) as? Bool ?? true
+    }
+
+    /// The View tab's Smooth edges setting, remembered between launches.
+    var smoothEdges: Bool {
+        get { settings.smoothEdges }
+        set {
+            settings.smoothEdges = newValue
+            UserDefaults.standard.set(newValue, forKey: Self.smoothEdgesKey)
+        }
+    }
 
     /// The colour picker is a one-shot tool: after picking you're back in the tool
     /// you were using before.
