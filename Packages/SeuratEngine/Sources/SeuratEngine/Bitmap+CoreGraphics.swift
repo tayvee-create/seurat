@@ -82,11 +82,11 @@ extension Bitmap {
     }
 
     /// The picture as an image file of `type`: PNG, BMP, JPEG, GIF, TIFF or HEIC.
-    /// JPEG is saved at high quality; GIF is reduced to 256 colours by ImageIO.
+    /// JPEG and HEIC are saved at high quality; GIF is reduced to 256 colours by ImageIO.
     public func encoded(as type: UTType) -> Data? {
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil) else { return nil }
-        let options: [CFString: Any] = type.conforms(to: .jpeg) ? [kCGImageDestinationLossyCompressionQuality: 0.92] : [:]
+        let options: [CFString: Any] = type.conforms(to: .jpeg) || type.conforms(to: .heic) ? [kCGImageDestinationLossyCompressionQuality: 0.92] : [:]
         CGImageDestinationAddImage(destination, makeCGImage(), options as CFDictionary)
         return CGImageDestinationFinalize(destination) ? data as Data : nil
     }

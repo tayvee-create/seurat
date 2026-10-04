@@ -18,14 +18,16 @@ final class FileFormatTests: XCTestCase {
         }
     }
 
-    func testJPEGIsCloseAndOpaque() throws {
-        let data = try XCTUnwrap(picture().encoded(as: .jpeg))
-        let decoded = try XCTUnwrap(Bitmap(imageData: data))
-        XCTAssertEqual(decoded.width, 40)
-        // Lossy, so check the middle of a block is close to the original colour.
-        let red = try XCTUnwrap(decoded[PixelPoint(x: 8, y: 7)])
-        XCTAssertEqual(Double(red.red), 237, accuracy: 12)
-        XCTAssertEqual(Double(red.green), 28, accuracy: 12)
+    func testLossyFormatsAreCloseAndOpaque() throws {
+        for type in [UTType.jpeg, .heic] {
+            let data = try XCTUnwrap(picture().encoded(as: type), "\(type)")
+            let decoded = try XCTUnwrap(Bitmap(imageData: data))
+            XCTAssertEqual(decoded.width, 40)
+            // Lossy, so check the middle of a block is close to the original colour.
+            let red = try XCTUnwrap(decoded[PixelPoint(x: 8, y: 7)])
+            XCTAssertEqual(Double(red.red), 237, accuracy: 12, "\(type)")
+            XCTAssertEqual(Double(red.green), 28, accuracy: 12, "\(type)")
+        }
     }
 
     func testFilesStartWithTheirFormatsSignature() throws {

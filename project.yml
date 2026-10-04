@@ -31,15 +31,32 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.graphics-design
         NSHumanReadableCopyright: "Copyright © 2026 Huw Rowlands."
+        # One entry per format: the Mac Save dialog lists these names, PNG first.
         CFBundleDocumentTypes:
-          - CFBundleTypeName: Image
+          - CFBundleTypeName: PNG image
             CFBundleTypeRole: Editor
             LSHandlerRank: Alternate
-            LSItemContentTypes: [public.png, public.jpeg, com.compuserve.gif]
-          - CFBundleTypeName: Other Image
-            CFBundleTypeRole: Viewer
+            LSItemContentTypes: [public.png]
+          - CFBundleTypeName: JPEG image
+            CFBundleTypeRole: Editor
             LSHandlerRank: Alternate
-            LSItemContentTypes: [com.microsoft.bmp, public.tiff, public.heic]
+            LSItemContentTypes: [public.jpeg]
+          - CFBundleTypeName: GIF image
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.compuserve.gif]
+          - CFBundleTypeName: BMP image
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.microsoft.bmp]
+          - CFBundleTypeName: TIFF image
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.tiff]
+          - CFBundleTypeName: HEIC image
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.heic]
         # iPad
         UISupportsDocumentBrowser: true
         LSSupportsOpeningDocumentsInPlace: true
