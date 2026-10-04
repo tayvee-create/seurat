@@ -89,30 +89,6 @@ extension ShapeKind {
         }
     }
 
-    /// Whether the centre of pixel (x, y) lies inside this shape drawn in `rect`.
-    func contains(x: Int, y: Int, in rect: PixelRect) -> Bool {
-        guard x >= rect.minX, x <= rect.maxX, y >= rect.minY, y <= rect.maxY else { return false }
-        let px = Double(x) + 0.5, py = Double(y) + 0.5
-        let left = Double(rect.minX), right = Double(rect.maxX + 1)
-        let top = Double(rect.minY), bottom = Double(rect.maxY + 1)
-        switch self {
-        case .rectangle:
-            return true
-        case .ellipse:
-            let rx = (right - left) / 2, ry = (bottom - top) / 2
-            let dx = (px - (left + rx)) / rx, dy = (py - (top + ry)) / ry
-            return dx * dx + dy * dy <= 1
-        case .roundedRectangle:
-            let r = min(Self.cornerRadius, (right - left) / 2, (bottom - top) / 2)
-            // Distance from the pixel to the inner rectangle the corners are centred on.
-            let dx = max(left + r - px, 0, px - (right - r))
-            let dy = max(top + r - py, 0, py - (bottom - r))
-            return dx * dx + dy * dy <= r * r
-        default:
-            return Self.polygon(vertices(in: rect.edges)!, contains: CGPoint(x: px, y: py))
-        }
-    }
-
     /// Even-odd point-in-polygon test.
     static func polygon(_ vertices: [CGPoint], contains point: CGPoint) -> Bool {
         var inside = false
@@ -129,6 +105,46 @@ extension ShapeKind {
     }
 }
 
+/// Answers "is this pixel's centre inside the shape?" for one shape in one box,
+/// with the box edges and polygon corners worked out once up front.
+struct ShapeTester {
+    private let kind: ShapeKind
+    private let rect: PixelRect
+    private let left, right, top, bottom: Double
+    private let cornerRadius: Double
+    private let vertices: [CGPoint]?
+
+    init(_ kind: ShapeKind, in rect: PixelRect) {
+        self.kind = kind
+        self.rect = rect
+        left = Double(rect.minX); right = Double(rect.maxX + 1)
+        top = Double(rect.minY); bottom = Double(rect.maxY + 1)
+        cornerRadius = min(ShapeKind.cornerRadius, (right - left) / 2, (bottom - top) / 2)
+        vertices = kind == .rectangle ? nil : kind.vertices(in: rect.edges)
+    }
+
+    func contains(x: Int, y: Int) -> Bool {
+        guard x >= rect.minX, x <= rect.maxX, y >= rect.minY, y <= rect.maxY else { return false }
+        let px = Double(x) + 0.5, py = Double(y) + 0.5
+        switch kind {
+        case .rectangle:
+            return true
+        case .ellipse:
+            let rx = (right - left) / 2, ry = (bottom - top) / 2
+            let dx = (px - (left + rx)) / rx, dy = (py - (top + ry)) / ry
+            return dx * dx + dy * dy <= 1
+        case .roundedRectangle:
+            // Distance from the pixel to the inner rectangle the corners are centred on.
+            let r = cornerRadius
+            let dx = max(left + r - px, 0, px - (right - r))
+            let dy = max(top + r - py, 0, py - (bottom - r))
+            return dx * dx + dy * dy <= r * r
+        default:
+            return ShapeKind.polygon(vertices!, contains: CGPoint(x: px, y: py))
+        }
+    }
+}
+
 extension Bitmap {
     /// Draws a shape in `rect`. Thick outlines grow inwards so the shape never spills
     /// outside the dragged rectangle. Pass nil to skip outline or fill.
@@ -137,13 +153,29 @@ extension Bitmap {
         let x0 = max(rect.minX, 0), x1 = min(rect.maxX, width - 1)
         let y0 = max(rect.minY, 0), y1 = min(rect.maxY, height - 1)
         guard x0 <= x1, y0 <= y1 else { return }
+
+        // Test every pixel once, over the visible part of the box plus a line-width
+        // margin, so the outline check below is just lookups.
+        let tester = ShapeTester(kind, in: rect)
+        let mx0 = max(x0 - w, rect.minX), mx1 = min(x1 + w, rect.maxX)
+        let my0 = max(y0 - w, rect.minY), my1 = min(y1 + w, rect.maxY)
+        let maskWidth = mx1 - mx0 + 1
+        var mask = [Bool](repeating: false, count: maskWidth * (my1 - my0 + 1))
+        for y in my0...my1 {
+            for x in mx0...mx1 {
+                mask[(y - my0) * maskWidth + x - mx0] = tester.contains(x: x, y: y)
+            }
+        }
+        func inside(_ x: Int, _ y: Int) -> Bool {
+            x >= mx0 && x <= mx1 && y >= my0 && y <= my1 && mask[(y - my0) * maskWidth + x - mx0]
+        }
+
         for y in y0...y1 {
-            for x in x0...x1 where kind.contains(x: x, y: y, in: rect) {
+            for x in x0...x1 where inside(x, y) {
                 // Interior if the pixels a line-width away in all four directions are
                 // inside too. This gives an outline `w` thick that is always closed,
                 // even on very flat ellipses and pointed arrows.
-                let isInterior = kind.contains(x: x - w, y: y, in: rect) && kind.contains(x: x + w, y: y, in: rect)
-                    && kind.contains(x: x, y: y - w, in: rect) && kind.contains(x: x, y: y + w, in: rect)
+                let isInterior = inside(x - w, y) && inside(x + w, y) && inside(x, y - w) && inside(x, y + w)
                 if let color = isInterior ? fill : (outline ?? fill) {
                     pixels[y * width + x] = color.argb
                 }

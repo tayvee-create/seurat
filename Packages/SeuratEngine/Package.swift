@@ -10,7 +10,12 @@ let package = Package(
         .library(name: "SeuratEngine", targets: ["SeuratEngine"]),
     ],
     targets: [
-        .target(name: "SeuratEngine"),
+        .target(
+            name: "SeuratEngine",
+            // Pixel loops are 10-50x slower unoptimised, which makes Debug builds of
+            // the app feel laggy, so the engine is always built optimised.
+            swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]
+        ),
         .testTarget(name: "SeuratEngineTests", dependencies: ["SeuratEngine"]),
     ]
 )
