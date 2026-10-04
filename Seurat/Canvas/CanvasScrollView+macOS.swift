@@ -87,6 +87,7 @@ final class MacCanvasView: NSView {
     weak var status: StatusModel?
     private var overlay: SelectionOverlay!
     private var documentObserver: AnyCancellable?
+    private var textView: NSTextView?
 
     init(editor: CanvasEditor) {
         self.editor = editor
@@ -96,6 +97,7 @@ final class MacCanvasView: NSView {
         layer?.minificationFilter = .nearest
         overlay = SelectionOverlay(in: layer!)
         editor.onOverlayChange = { [weak self] in self?.updateOverlay() }
+        editor.onTextBoxChange = { [weak self] in self?.updateTextView() }
         editor.visibleOrigin = { [weak self] in
             guard let self else { return PixelPoint(x: 0, y: 0) }
             let origin = visibleRect.origin
@@ -235,11 +237,67 @@ final class MacCanvasView: NSView {
     // The standard Edit menu items reach these through the responder chain, so text
     // fields elsewhere keep their own Cut, Copy and Paste.
 
+    // MARK: Text box
+
+    /// Shows, restyles or removes the text view the Text tool types into. It sits in
+    /// picture coordinates, so it zooms and scrolls with the picture.
+    func updateTextView() {
+        guard let rect = editor.textBoxRect, let box = editor.textBox else {
+            if textView != nil {
+                textView?.removeFromSuperview()
+                textView = nil
+                window?.makeFirstResponder(self)
+            }
+            return
+        }
+        let view = textView ?? makeTextView()
+        let settings = editor.paint.settings
+        let attributes = TextBoxStyle.attributes(for: settings)
+        view.font = attributes[.font] as? NSFont
+        view.textColor = attributes[.foregroundColor] as? NSColor
+        view.typingAttributes = attributes
+        view.textStorage?.setAttributes(attributes, range: NSRange(location: 0, length: view.textStorage?.length ?? 0))
+        view.drawsBackground = settings.textOpaque
+        view.backgroundColor = NSColor(cgColor: settings.background.cgColor) ?? .white
+        view.insertionPointColor = NSColor(cgColor: settings.foreground.cgColor) ?? .black
+        if view.string != box.text { view.string = box.text }
+        view.frame = rect.edges
+    }
+
+    private func makeTextView() -> NSTextView {
+        let view = NSTextView(frame: .zero)
+        view.isRichText = false
+        view.allowsUndo = true
+        view.textContainerInset = .zero
+        view.textContainer?.lineFragmentPadding = 0
+        view.textContainer?.widthTracksTextView = true
+        view.isVerticallyResizable = false
+        view.isHorizontallyResizable = false
+        view.delegate = self
+        addSubview(view)
+        textView = view
+        window?.makeFirstResponder(view)
+        return view
+    }
+
     @objc func cut(_ sender: Any?) { editor.cut() }
     @objc func copy(_ sender: Any?) { editor.copy() }
     @objc func paste(_ sender: Any?) { editor.pasteFromClipboard() }
     @objc func delete(_ sender: Any?) { editor.deleteLive() }
     override func selectAll(_ sender: Any?) { editor.selectAll() }
+}
+
+extension MacCanvasView: NSTextViewDelegate {
+    func textDidChange(_ notification: Notification) {
+        editor.updateText(textView?.string ?? "")
+    }
+
+    /// Escape stamps the text onto the picture.
+    func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        guard selector == #selector(NSResponder.cancelOperation(_:)) else { return false }
+        editor.commitText()
+        return true
+    }
 }
 
 extension MacCanvasView: NSMenuItemValidation {

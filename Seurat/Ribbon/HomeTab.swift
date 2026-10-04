@@ -101,7 +101,7 @@ struct HomeTab: View {
                 GridRow {
                     toolButton(.pencil, icon: .pencil)
                     toolButton(.fill, icon: .fill)
-                    RibbonSmallButton(title: "Text", showsTitle: false, isEnabled: false, action: {}) { RibbonIcon(kind: .text) }
+                    toolButton(.text, icon: .text)
                 }
                 GridRow {
                     toolButton(.eraser, icon: .eraser)

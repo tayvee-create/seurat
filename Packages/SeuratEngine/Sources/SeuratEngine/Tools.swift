@@ -1,7 +1,7 @@
 /// The drawing tools.
 public enum Tool: String, CaseIterable, Sendable {
     case select, freeFormSelect
-    case pencil, fill, eraser, pickColor, brush
+    case pencil, fill, eraser, pickColor, brush, text
     case line, curve, ellipse, rectangle, roundedRectangle, polygon
     case triangle, rightTriangle, diamond, pentagon, hexagon
     case rightArrow, leftArrow, upArrow, downArrow
@@ -22,6 +22,7 @@ public enum Tool: String, CaseIterable, Sendable {
         case .eraser: "Eraser"
         case .pickColor: "Colour Picker"
         case .brush: "Brush"
+        case .text: "Text"
         case .line: "Line"
         case .curve: "Curve"
         case .ellipse: "Oval"
@@ -102,6 +103,9 @@ public struct ToolSettings: Equatable, Sendable {
     public var smoothEdges = true
     /// Selections and pastes treat Colour 2 as see-through when stamped.
     public var transparentSelection = false
+    /// The Text tool's font, and whether its box is filled with Colour 2.
+    public var textStyle = TextStyle()
+    public var textOpaque = false
 
     public init() {}
 
@@ -121,7 +125,7 @@ public struct ToolSettings: Equatable, Sendable {
         switch tool {
         case .pencil: pencilSizes
         case .eraser: eraserSizes
-        case .fill, .pickColor, .select, .freeFormSelect: []
+        case .fill, .pickColor, .select, .freeFormSelect, .text: []
         default: lineWidths
         }
     }
@@ -131,7 +135,7 @@ public struct ToolSettings: Equatable, Sendable {
         switch tool {
         case .pencil: pencilSize
         case .eraser: eraserSize
-        case .fill, .pickColor, .select, .freeFormSelect: nil
+        case .fill, .pickColor, .select, .freeFormSelect, .text: nil
         default: lineWidth
         }
     }
@@ -140,7 +144,7 @@ public struct ToolSettings: Equatable, Sendable {
         switch tool {
         case .pencil: pencilSize = size
         case .eraser: eraserSize = size
-        case .fill, .pickColor, .select, .freeFormSelect: break
+        case .fill, .pickColor, .select, .freeFormSelect, .text: break
         default: lineWidth = size
         }
     }
@@ -171,7 +175,7 @@ public struct Stroke {
     }
 
     public init(tool: Tool, button: PointerButton, settings: ToolSettings, at point: PixelPoint, on bitmap: inout Bitmap) {
-        precondition(!tool.isShape && !tool.isSelection, "Shapes and selections have their own sessions")
+        precondition(!tool.isShape && !tool.isSelection && tool != .text, "Shapes, selections and text have their own sessions")
         self.tool = tool
         self.button = button
         self.settings = settings

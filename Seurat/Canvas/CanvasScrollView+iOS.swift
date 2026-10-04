@@ -81,6 +81,7 @@ final class TouchCanvasView: UIView {
     weak var status: StatusModel?
     private var overlay: SelectionOverlay!
     private var documentObserver: AnyCancellable?
+    private var textView: UITextView?
 
     init(editor: CanvasEditor) {
         self.editor = editor
@@ -90,6 +91,7 @@ final class TouchCanvasView: UIView {
         layer.minificationFilter = .nearest
         overlay = SelectionOverlay(in: layer)
         editor.onOverlayChange = { [weak self] in self?.updateOverlay() }
+        editor.onTextBoxChange = { [weak self] in self?.updateTextView() }
         editor.visibleOrigin = { [weak self] in
             guard let self, let scrollView else { return PixelPoint(x: 0, y: 0) }
             let origin = convert(scrollView.bounds.origin, from: scrollView)
@@ -195,6 +197,40 @@ final class TouchCanvasView: UIView {
         status?.colorUnderPointer = nil
     }
 
+    // MARK: Text box
+
+    /// Shows, restyles or removes the text view the Text tool types into. It sits in
+    /// picture coordinates, so it zooms and scrolls with the picture.
+    func updateTextView() {
+        guard let rect = editor.textBoxRect, let box = editor.textBox else {
+            textView?.removeFromSuperview()
+            textView = nil
+            return
+        }
+        let view = textView ?? makeTextView()
+        let settings = editor.paint.settings
+        let attributes = TextBoxStyle.attributes(for: settings)
+        view.typingAttributes = attributes
+        if view.text != box.text { view.text = box.text }
+        view.textStorage.setAttributes(attributes, range: NSRange(location: 0, length: view.textStorage.length))
+        view.backgroundColor = settings.textOpaque ? UIColor(cgColor: settings.background.cgColor) : .clear
+        view.tintColor = UIColor(cgColor: settings.foreground.cgColor)
+        view.frame = rect.edges
+    }
+
+    private func makeTextView() -> UITextView {
+        let view = UITextView(frame: .zero)
+        view.isScrollEnabled = false
+        view.textContainerInset = .zero
+        view.textContainer.lineFragmentPadding = 0
+        view.autocorrectionType = .no
+        view.delegate = self
+        addSubview(view)
+        textView = view
+        view.becomeFirstResponder()
+        return view
+    }
+
     // MARK: Keyboard and Edit menu
 
     override var canBecomeFirstResponder: Bool { true }
@@ -226,6 +262,12 @@ final class TouchCanvasView: UIView {
         case #selector(selectAll(_:)): true
         default: super.canPerformAction(action, withSender: sender)
         }
+    }
+}
+
+extension TouchCanvasView: UITextViewDelegate {
+    func textViewDidChange(_ textView: UITextView) {
+        editor.updateText(textView.text)
     }
 }
 

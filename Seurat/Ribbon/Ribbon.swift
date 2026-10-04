@@ -1,3 +1,4 @@
+import SeuratEngine
 import Combine
 import SwiftUI
 
@@ -5,7 +6,12 @@ import SwiftUI
 /// Mac and in the document title menu on iPad, so the ribbon only has Home and View.
 struct Ribbon: View {
     enum Tab: String, CaseIterable {
-        case home = "Home", view = "View"
+        case home = "Home", view = "View", text = "Text"
+    }
+
+    /// Text only appears while the Text tool is in use, as in Paint.
+    private var tabs: [Tab] {
+        paint.tool == .text ? [.home, .view, .text] : [.home, .view]
     }
 
     @ObservedObject var paint: PaintState
@@ -26,6 +32,7 @@ struct Ribbon: View {
                     case .home:
                         HomeTab(paint: paint, editor: editor, showsResizeDialog: $showsResizeDialog, importsImage: $importsImage)
                     case .view: ViewTab(paint: paint, zoom: $zoom, showsStatusBar: $showsStatusBar)
+                    case .text: TextTab(paint: paint)
                     }
                 }
                 .frame(height: 96)
@@ -34,11 +41,15 @@ struct Ribbon: View {
             .background(RibbonStyle.background)
             Rectangle().fill(RibbonStyle.separator).frame(height: 1)
         }
+        // Picking the Text tool brings up its tab; leaving it goes back to Home.
+        .onChange(of: paint.tool) { _, tool in
+            if tool == .text { tab = .text } else if tab == .text { tab = .home }
+        }
     }
 
     private var tabStrip: some View {
         HStack(alignment: .bottom, spacing: 0) {
-            ForEach(Tab.allCases, id: \.self) { item in
+            ForEach(tabs, id: \.self) { item in
                 Button { tab = item } label: {
                     Text(item.rawValue)
                         .font(.system(size: 13))
@@ -141,5 +152,67 @@ struct ViewTab: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The Text tab: font, size and style for the Text tool, and whether its box is
+/// filled with Colour 2.
+struct TextTab: View {
+    @ObservedObject var paint: PaintState
+
+    private static let families: [String] = {
+        #if os(macOS)
+        NSFontManager.shared.availableFontFamilies
+        #else
+        UIFont.familyNames.sorted()
+        #endif
+    }()
+
+    var body: some View {
+        HStack(spacing: 0) {
+            RibbonGroup(title: "Font") {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        Picker("Font", selection: $paint.settings.textStyle.fontFamily) {
+                            ForEach(Self.families, id: \.self) { Text($0).tag($0) }
+                        }
+                        .labelsHidden()
+                        .frame(width: 170)
+                        Picker("Size", selection: $paint.settings.textStyle.size) {
+                            ForEach(TextStyle.sizes, id: \.self) { Text("\(Int($0))").tag($0) }
+                        }
+                        .labelsHidden()
+                        .frame(width: 70)
+                    }
+                    .pickerStyle(.menu)
+                    HStack(spacing: 2) {
+                        styleToggle("Bold", systemImage: "bold", isOn: $paint.settings.textStyle.bold)
+                        styleToggle("Italic", systemImage: "italic", isOn: $paint.settings.textStyle.italic)
+                        styleToggle("Underline", systemImage: "underline", isOn: $paint.settings.textStyle.underline)
+                        styleToggle("Strikethrough", systemImage: "strikethrough", isOn: $paint.settings.textStyle.strikethrough)
+                    }
+                }
+                .frame(maxHeight: .infinity, alignment: .top)
+                .padding(.top, 4)
+            }
+            RibbonGroup(title: "Background") {
+                VStack(alignment: .leading, spacing: 2) {
+                    RibbonSmallButton(title: "Opaque", systemImage: "square.fill", isSelected: paint.settings.textOpaque) {
+                        paint.settings.textOpaque = true
+                    }
+                    RibbonSmallButton(title: "Transparent", systemImage: "square.dashed", isSelected: !paint.settings.textOpaque) {
+                        paint.settings.textOpaque = false
+                    }
+                }
+                .frame(maxHeight: .infinity, alignment: .top)
+                .padding(.top, 4)
+            }
+        }
+    }
+
+    private func styleToggle(_ title: String, systemImage: String, isOn: Binding<Bool>) -> some View {
+        RibbonSmallButton(title: title, systemImage: systemImage, showsTitle: false, isSelected: isOn.wrappedValue) {
+            isOn.wrappedValue.toggle()
+        }
     }
 }

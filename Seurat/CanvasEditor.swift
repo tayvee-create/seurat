@@ -21,6 +21,8 @@ final class CanvasEditor: ObservableObject {
     weak var status: StatusModel?
     /// Called whenever the live shape's or selection's outline and handles change.
     var onOverlayChange: (() -> Void)?
+    /// Called when the text box appears, moves, changes or goes away.
+    var onTextBoxChange: (() -> Void)?
     /// The top-left of the visible part of the picture, where Paste puts things.
     var visibleOrigin: () -> PixelPoint = { PixelPoint(x: 0, y: 0) }
 
@@ -39,6 +41,12 @@ final class CanvasEditor: ObservableObject {
     /// recorded once it first changes the picture; moving and restyling it afterwards
     /// are part of the same step, so ⌘Z takes the whole thing away.
     private var liveUndoRegistered = false
+
+    /// The Text tool's box while text is being typed, and the box being dragged out.
+    private(set) var textBox: TextBox? {
+        didSet { onTextBoxChange?(); liveChanged() }
+    }
+    private var textDrag: (start: PixelPoint, rect: PixelRect)?
     private var paintObservers: [AnyCancellable] = []
     private var undoObservers: [AnyCancellable] = []
 
@@ -51,6 +59,11 @@ final class CanvasEditor: ObservableObject {
     /// `clickCount` is 2 for a double-click (it closes a polygon). `tolerance` is how
     /// many image pixels a press may miss a handle by, which depends on zoom.
     func begin(at point: PixelPoint, button: PointerButton, clickCount: Int = 1, tolerance: Double = 3) {
+        // Clicks inside the text box go to the text view, so this is a click outside.
+        if textBox != nil {
+            commitText()
+            return
+        }
         if var session = shapeSession {
             if session.press(at: point, clickCount: clickCount, tolerance: tolerance) == .handled {
                 shapeSession = session
@@ -68,6 +81,11 @@ final class CanvasEditor: ObservableObject {
         }
         guard stroke == nil else { return }
         let tool = paint.tool, settings = paint.settings
+        if tool == .text {
+            textDrag = (point, PixelRect(point, point))
+            onOverlayChange?()
+            return
+        }
         if tool.isSelection {
             selectionSession = SelectionSession(mode: tool == .select ? .rectangle : .freeForm, at: point,
                                                 original: document.bitmap, fillColor: settings.background)
@@ -87,6 +105,11 @@ final class CanvasEditor: ObservableObject {
     }
 
     func move(to point: PixelPoint, constrained: Bool) {
+        if let drag = textDrag {
+            textDrag = (drag.start, PixelRect(drag.start, point))
+            onOverlayChange?()
+            return
+        }
         if var session = shapeSession {
             guard session.isDragging else { return }
             session.drag(to: point, constrained: constrained)
@@ -108,6 +131,14 @@ final class CanvasEditor: ObservableObject {
     }
 
     func end() {
+        if let drag = textDrag {
+            textDrag = nil
+            // A click makes a box wide enough for a few words.
+            let rect = drag.rect.width < 8 && drag.rect.height < 8
+                ? PixelRect(origin: drag.start, width: 200, height: 1) : drag.rect
+            textBox = TextBox(origin: PixelPoint(x: rect.minX, y: rect.minY), width: rect.width, minHeight: rect.height)
+            return
+        }
         if var session = shapeSession {
             let wasCreating = session.phase == .drawing
             session.release()
@@ -170,12 +201,13 @@ final class CanvasEditor: ObservableObject {
 
     // MARK: Live shape or selection
 
-    var hasLiveItem: Bool { shapeSession != nil || selectionSession != nil }
+    var hasLiveItem: Bool { shapeSession != nil || selectionSession != nil || textBox != nil }
 
     /// Stamps the live shape or selection onto the picture: it's already drawn there,
     /// so this just ends editing. Clicking elsewhere, switching tool, Return and
     /// Escape all do this.
     func commitLive() {
+        commitText()
         guard hasLiveItem else { return }
         if shapeSession != nil || selectionSession?.isModified == true {
             registerLiveUndo()
@@ -235,6 +267,12 @@ final class CanvasEditor: ObservableObject {
         if let session = selectionSession {
             return (session.marquee, session.handles, session.lassoPath)
         }
+        if let drag = textDrag {
+            return (drag.rect.edges, [], [])
+        }
+        if let rect = textBoxRect {
+            return (rect.edges.insetBy(dx: -1, dy: -1), [], [])
+        }
         return (nil, [], [])
     }
 
@@ -249,6 +287,36 @@ final class CanvasEditor: ObservableObject {
             status?.liveSize = nil
         }
         onOverlayChange?()
+    }
+
+    // MARK: Text
+
+    /// The text box as it now stands: as wide as it was dragged, and tall enough
+    /// for its text (or as tall as it was dragged, if that's taller).
+    var textBoxRect: PixelRect? {
+        guard let box = textBox else { return nil }
+        let height = max(box.minHeight, paint.settings.textStyle.height(of: box.text, width: box.width))
+        return PixelRect(origin: box.origin, width: box.width, height: height)
+    }
+
+    /// The text view reports each change of text here.
+    func updateText(_ text: String) {
+        guard textBox != nil, textBox?.text != text else { return }
+        textBox?.text = text
+    }
+
+    /// Stamps the typed text onto the picture as one undo step, and ends typing.
+    func commitText() {
+        guard let rect = textBoxRect, let box = textBox else { return }
+        let settings = paint.settings
+        textBox = nil
+        guard !box.text.isEmpty || settings.textOpaque else { return }
+        let before = document.bitmap
+        document.edit { bitmap in
+            bitmap.drawText(box.text, in: rect, style: settings.textStyle, color: settings.foreground,
+                            background: settings.textOpaque ? settings.background : nil, smooth: settings.smoothEdges)
+        }
+        document.registerUndo(restoring: before, actionName: "Text", undoManager: undoManager)
     }
 
     // MARK: Clipboard
@@ -335,6 +403,7 @@ final class CanvasEditor: ObservableObject {
             // Picking another tool commits the live shape or selection.
             paint.$tool.sink { [weak self] tool in
                 guard let self else { return }
+                if tool != .text { commitText() }
                 if let session = shapeSession, tool != session.tool { commitLive() }
                 if let session = selectionSession, tool != (session.mode == .rectangle ? .select : .freeFormSelect) { commitLive() }
             },
@@ -342,6 +411,8 @@ final class CanvasEditor: ObservableObject {
             // @Published sends the new value before storing it, so pass it on.
             paint.$settings.sink { [weak self] settings in
                 self?.renderLive(with: settings)
+                // The text view restyles itself once the new settings are stored.
+                if self?.textBox != nil { DispatchQueue.main.async { self?.onTextBoxChange?() } }
             },
         ]
     }
@@ -357,6 +428,14 @@ final class CanvasEditor: ObservableObject {
             }
         }
     }
+}
+
+/// The Text tool's box: where it is, how wide, and what's been typed.
+struct TextBox: Equatable {
+    var origin: PixelPoint
+    var width: Int
+    var minHeight: Int
+    var text = ""
 }
 
 struct PixelSize: Equatable {

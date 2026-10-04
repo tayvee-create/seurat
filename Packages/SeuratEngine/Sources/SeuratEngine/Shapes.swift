@@ -22,7 +22,7 @@ public struct PixelRect: Equatable, Sendable {
 
     /// The rectangle in pixel-edge coordinates: from the left edge of the first
     /// pixel to the right edge of the last.
-    var edges: CGRect {
+    public var edges: CGRect {
         CGRect(x: minX, y: minY, width: width, height: height)
     }
 }
