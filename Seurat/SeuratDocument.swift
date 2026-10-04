@@ -5,7 +5,20 @@ import UniformTypeIdentifiers
 /// One open picture. Holds the bitmap and turns edits into undo steps; SwiftUI's
 /// DocumentGroup handles opening, saving, autosave and the dirty state.
 final class SeuratDocument: ReferenceFileDocument {
-    static let newPictureSize = (width: 640, height: 480)
+    static let defaultPictureSize = (width: 640, height: 480)
+
+    /// The size new pictures start at: the one last set in Image Properties.
+    static var newPictureSize: (width: Int, height: Int) {
+        get {
+            let defaults = UserDefaults.standard
+            let width = defaults.integer(forKey: "newPictureWidth"), height = defaults.integer(forKey: "newPictureHeight")
+            return width > 0 && height > 0 ? (width, height) : defaultPictureSize
+        }
+        set {
+            UserDefaults.standard.set(newValue.width, forKey: "newPictureWidth")
+            UserDefaults.standard.set(newValue.height, forKey: "newPictureHeight")
+        }
+    }
 
     /// PNG first: new pictures are saved as PNG unless another format is picked.
     static var readableContentTypes: [UTType] { [.png, .jpeg, .gif, .bmp, .tiff, .heic] }
@@ -16,7 +29,8 @@ final class SeuratDocument: ReferenceFileDocument {
     private(set) var bitmap: Bitmap
 
     init() {
-        bitmap = Bitmap(width: Self.newPictureSize.width, height: Self.newPictureSize.height)
+        let size = Self.newPictureSize
+        bitmap = Bitmap(width: size.width, height: size.height)
     }
 
     required init(configuration: ReadConfiguration) throws {

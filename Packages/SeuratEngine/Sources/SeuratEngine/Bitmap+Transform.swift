@@ -98,6 +98,18 @@ extension Bitmap {
         return out
     }
 
+    /// The picture on a canvas of a new size, anchored at the top-left as in Paint:
+    /// shrinking cuts off the right and bottom, growing adds `fill` there.
+    public func withCanvasSize(width newWidth: Int, height newHeight: Int, fill: Color32) -> Bitmap {
+        var out = Bitmap(width: max(newWidth, 1), height: max(newHeight, 1), fill: fill)
+        let rows = min(height, out.height), columns = min(width, out.width)
+        for y in 0..<rows {
+            out.pixels.replaceSubrange(y * out.width ..< y * out.width + columns,
+                                       with: pixels[y * width ..< y * width + columns])
+        }
+        return out
+    }
+
     /// See-through pixels replaced by `color`, so the result is fully opaque.
     public func flattened(onto color: Color32) -> Bitmap {
         var out = self

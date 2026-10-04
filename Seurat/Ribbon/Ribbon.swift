@@ -17,10 +17,12 @@ struct Ribbon: View {
     @ObservedObject var paint: PaintState
     let editor: CanvasEditor
     @Binding var zoom: CGFloat
-    @Binding var showsStatusBar: Bool
+    let view: ViewOptions
     @Binding var showsResizeDialog: Bool
     @Binding var importsImage: Bool
     let undoManager: UndoManager?
+    let picture: SharedPicture
+    let actions: PictureActions
     @State private var tab = Tab.home
 
     var body: some View {
@@ -31,7 +33,7 @@ struct Ribbon: View {
                     switch tab {
                     case .home:
                         HomeTab(paint: paint, editor: editor, showsResizeDialog: $showsResizeDialog, importsImage: $importsImage)
-                    case .view: ViewTab(paint: paint, zoom: $zoom, showsStatusBar: $showsStatusBar)
+                    case .view: ViewTab(paint: paint, zoom: $zoom, options: view)
                     case .text: TextTab(paint: paint)
                     }
                 }
@@ -69,7 +71,7 @@ struct Ribbon: View {
                 .buttonStyle(.plain)
             }
             Spacer()
-            QuickAccessBar(undoManager: undoManager)
+            QuickAccessBar(undoManager: undoManager, picture: picture, actions: actions)
         }
         .padding(.leading, 6)
         .padding(.top, 2)
@@ -81,6 +83,8 @@ struct Ribbon: View {
 /// nothing to undo or redo. ⌘Z still goes through the system's Edit menu.
 struct QuickAccessBar: View {
     let undoManager: UndoManager?
+    let picture: SharedPicture
+    let actions: PictureActions
     /// Bumped whenever the undo stack changes, since UndoManager isn't observable.
     @State private var revision = 0
 
@@ -90,6 +94,20 @@ struct QuickAccessBar: View {
                               isEnabled: undoManager?.canUndo == true, tint: .accentColor) { undoManager?.undo() }
             RibbonSmallButton(title: "Redo", systemImage: "arrow.uturn.forward", showsTitle: false,
                               isEnabled: undoManager?.canRedo == true, tint: .accentColor) { undoManager?.redo() }
+            Divider().frame(height: 16).padding(.horizontal, 4)
+            RibbonSmallButton(title: "Image Properties", systemImage: "info.circle", showsTitle: false, tint: .accentColor,
+                              action: actions.showProperties)
+            RibbonSmallButton(title: "Print", systemImage: "printer", showsTitle: false, tint: .accentColor,
+                              action: actions.print)
+            ShareLink(item: picture, preview: SharePreview(picture.name)) {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.system(size: 14))
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 24, height: 22)
+                    .ribbonHighlight()
+            }
+            .buttonStyle(.plain)
+            .help("Share")
         }
         .id(revision)
         .padding(.trailing, 8)
@@ -107,7 +125,7 @@ struct QuickAccessBar: View {
 struct ViewTab: View {
     @ObservedObject var paint: PaintState
     @Binding var zoom: CGFloat
-    @Binding var showsStatusBar: Bool
+    let options: ViewOptions
 
     var body: some View {
         HStack(spacing: 0) {
@@ -126,10 +144,20 @@ struct ViewTab: View {
             }
             RibbonGroup(title: "Show or hide") {
                 VStack(alignment: .leading, spacing: 4) {
-                    checkbox("Status bar", isOn: $showsStatusBar)
+                    checkbox("Rulers", isOn: options.$rulers)
+                    checkbox("Gridlines", isOn: options.$gridlines)
+                    checkbox("Status bar", isOn: options.$statusBar)
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
                 .padding(.top, 4)
+            }
+            RibbonGroup(title: "Display") {
+                RibbonLargeButton(title: "Full\nscreen", action: { options.fullScreen = true }) {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        .font(.system(size: 22))
+                        .foregroundStyle(Color.accentColor)
+                }
+                .help("Show just the picture. Press Esc to come back.")
             }
             RibbonGroup(title: "Drawing") {
                 VStack(alignment: .leading, spacing: 4) {

@@ -12,10 +12,11 @@ struct SeuratApp: App {
 
     var body: some Scene {
         DocumentGroup(newDocument: { SeuratDocument() }) { file in
-            ContentView(document: file.document)
+            ContentView(document: file.document, fileURL: file.fileURL)
         }
         .commands {
             ZoomCommands()
+            FileCommands()
         }
         #if os(macOS)
         .defaultSize(width: 1280, height: 820)

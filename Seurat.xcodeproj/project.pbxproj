@@ -9,12 +9,14 @@
 /* Begin PBXBuildFile section */
 		0A6F7A4B143E8DD064261CAE /* CanvasTiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 413C2822C12449D6506A861E /* CanvasTiles.swift */; };
 		0B054A1C99F070AEDBA3F30C /* ColorsGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = E82B3E89028B025FA304565F /* ColorsGroup.swift */; };
+		1EE6EF232A64F15E3071B2D0 /* ImagePropertiesDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8826D3CB9D1FEA75628A0C3E /* ImagePropertiesDialog.swift */; };
 		2D59113120EEBB3BE7E1A9D8 /* CanvasScrollView+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE49898B7559380A9D29F633 /* CanvasScrollView+iOS.swift */; };
 		35236A279D5AE4AB0FE1E53F /* StatusBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5232E569D8EAA9C597A3A27 /* StatusBar.swift */; };
 		3BA8DF58EAB5212E90BE8990 /* SeuratApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28FBA289940C39370A878B57 /* SeuratApp.swift */; };
 		64080E11DE4CF72F8D61A58D /* SeuratEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 09EC63C80E629173F7D2716C /* SeuratEngine */; };
 		645A59E12A05C5A6B9E564E2 /* ResizeSkewDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61C8EEA5B0FF4C34BD37FAF6 /* ResizeSkewDialog.swift */; };
 		6837B75C2916AD78159C08BF /* TextBoxStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD495D22AB5B47B4E8F60740 /* TextBoxStyle.swift */; };
+		6F7F3A54EBFB746431D661B8 /* PrintAndShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8FBA7F23701F413967707E5 /* PrintAndShare.swift */; };
 		741745A170FB568B1360F4AD /* RibbonControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C288B75029669556C84A2C /* RibbonControls.swift */; };
 		7493D3912861D2C837ED832B /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DD72ED86E2380E49FC00594 /* ContentView.swift */; };
 		82AC3B6822574B4C2C9D0E1E /* PaintState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6238E7120AE8902A3A4348B1 /* PaintState.swift */; };
@@ -43,9 +45,11 @@
 		6238E7120AE8902A3A4348B1 /* PaintState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaintState.swift; sourceTree = "<group>"; };
 		77CB0B05CC11B7B80BA0C1CB /* CanvasEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasEditor.swift; sourceTree = "<group>"; };
 		7EC2BA99CD5A6DFAE819227F /* BrushGallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrushGallery.swift; sourceTree = "<group>"; };
+		8826D3CB9D1FEA75628A0C3E /* ImagePropertiesDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImagePropertiesDialog.swift; sourceTree = "<group>"; };
 		883CBC799C44A31586EF6FFE /* SeuratDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeuratDocument.swift; sourceTree = "<group>"; };
 		946AFC2DBCB2FCB7EC63861B /* SeuratEngine */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SeuratEngine; path = Packages/SeuratEngine; sourceTree = SOURCE_ROOT; };
 		A4D9F64DF7DA0A8DEDED82F0 /* HomeTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeTab.swift; sourceTree = "<group>"; };
+		A8FBA7F23701F413967707E5 /* PrintAndShare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrintAndShare.swift; sourceTree = "<group>"; };
 		BE49898B7559380A9D29F633 /* CanvasScrollView+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CanvasScrollView+iOS.swift"; sourceTree = "<group>"; };
 		C60CEFC1B577076767667B15 /* CanvasScrollView+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CanvasScrollView+macOS.swift"; sourceTree = "<group>"; };
 		CBD1B6841188841D20B9448A /* EditColorsDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditColorsDialog.swift; sourceTree = "<group>"; };
@@ -89,6 +93,7 @@
 				E82B3E89028B025FA304565F /* ColorsGroup.swift */,
 				CBD1B6841188841D20B9448A /* EditColorsDialog.swift */,
 				A4D9F64DF7DA0A8DEDED82F0 /* HomeTab.swift */,
+				8826D3CB9D1FEA75628A0C3E /* ImagePropertiesDialog.swift */,
 				61C8EEA5B0FF4C34BD37FAF6 /* ResizeSkewDialog.swift */,
 				D50CC2815BC4098008BF343C /* Ribbon.swift */,
 				D1C288B75029669556C84A2C /* RibbonControls.swift */,
@@ -115,6 +120,7 @@
 				1DD72ED86E2380E49FC00594 /* ContentView.swift */,
 				0C3F3E3E9FA7B78A5B8CF5BD /* Info.plist */,
 				6238E7120AE8902A3A4348B1 /* PaintState.swift */,
+				A8FBA7F23701F413967707E5 /* PrintAndShare.swift */,
 				28FBA289940C39370A878B57 /* SeuratApp.swift */,
 				883CBC799C44A31586EF6FFE /* SeuratDocument.swift */,
 				F5232E569D8EAA9C597A3A27 /* StatusBar.swift */,
@@ -222,7 +228,9 @@
 				7493D3912861D2C837ED832B /* ContentView.swift in Sources */,
 				ED3602F2279F634347A66C2C /* EditColorsDialog.swift in Sources */,
 				EF375BCA3E681962CB5AEC7B /* HomeTab.swift in Sources */,
+				1EE6EF232A64F15E3071B2D0 /* ImagePropertiesDialog.swift in Sources */,
 				82AC3B6822574B4C2C9D0E1E /* PaintState.swift in Sources */,
+				6F7F3A54EBFB746431D661B8 /* PrintAndShare.swift in Sources */,
 				645A59E12A05C5A6B9E564E2 /* ResizeSkewDialog.swift in Sources */,
 				9AACDE7A8987020DD7F46B92 /* Ribbon.swift in Sources */,
 				741745A170FB568B1360F4AD /* RibbonControls.swift in Sources */,

@@ -13,6 +13,11 @@ final class SelectionOverlay {
     /// on any colour.
     private let cursorLight = CAShapeLayer()
     private let cursorDark = CAShapeLayer()
+    /// The canvas size handles just outside the picture's right and bottom edges.
+    private let canvasHandles = CAShapeLayer()
+    /// Gridlines over the picture (View › Gridlines).
+    private let grid = CAShapeLayer()
+    private var gridKey: (size: CGSize, step: Int)?
 
     /// Screen points.
     private static let handleSize: CGFloat = 7
@@ -37,6 +42,16 @@ final class SelectionOverlay {
         }
         cursorLight.strokeColor = CGColor(gray: 1, alpha: 0.9)
         cursorDark.strokeColor = CGColor(gray: 0.1, alpha: 0.9)
+        for layer in [canvasHandles, grid] {
+            layer.actions = ["path": NSNull(), "lineWidth": NSNull(), "contentsScale": NSNull()]
+            parent.addSublayer(layer)
+        }
+        canvasHandles.zPosition = 1
+        canvasHandles.fillColor = CGColor(gray: 1, alpha: 1)
+        canvasHandles.strokeColor = CGColor(gray: 0.35, alpha: 1)
+        grid.zPosition = 0.5
+        grid.fillColor = nil
+        grid.strokeColor = CGColor(gray: 0.5, alpha: 0.45)
         handleSquares.fillColor = CGColor(gray: 1, alpha: 1)
         handleSquares.strokeColor = CGColor(gray: 0.25, alpha: 1)
     }
@@ -77,6 +92,62 @@ final class SelectionOverlay {
         CATransaction.commit()
     }
 
+    /// Shows the canvas size handles for a picture of `size`, or hides them.
+    func updateCanvasHandles(size: CGSize?, zoom: CGFloat, screenScale: CGFloat) {
+        let zoom = max(zoom, 0.01)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        if let size {
+            let side = Self.canvasHandleSize / zoom, offset = side / 2 + 0.5 / zoom
+            let squares = CGMutablePath()
+            for centre in [CGPoint(x: size.width + offset, y: size.height / 2),
+                           CGPoint(x: size.width / 2, y: size.height + offset),
+                           CGPoint(x: size.width + offset, y: size.height + offset)] {
+                squares.addRect(CGRect(x: centre.x - side / 2, y: centre.y - side / 2, width: side, height: side))
+            }
+            canvasHandles.path = squares
+        } else {
+            canvasHandles.path = nil
+        }
+        canvasHandles.lineWidth = 1 / zoom
+        if let bounds = canvasHandles.superlayer?.bounds { canvasHandles.frame = bounds }
+        canvasHandles.contentsScale = screenScale * max(zoom, 1)
+        CATransaction.commit()
+    }
+
+    /// Screen points: small enough to fit in the margin around the picture.
+    private static let canvasHandleSize: CGFloat = 5
+
+    /// Draws gridlines over a picture of `size` (nil hides them): a line between
+    /// every pixel when zoomed right in, and fewer, evenly spaced ones further out.
+    func updateGrid(size: CGSize?, zoom: CGFloat, screenScale: CGFloat) {
+        let zoom = max(zoom, 0.01)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        grid.lineWidth = 1 / zoom
+        grid.contentsScale = screenScale * max(zoom, 1)
+        if let bounds = grid.superlayer?.bounds { grid.frame = bounds }
+        guard let size else {
+            grid.path = nil
+            gridKey = nil
+            return
+        }
+        let step = GridSpacing.step(forZoom: zoom)
+        if let key = gridKey, key.size == size, key.step == step { return }
+        gridKey = (size, step)
+        let path = CGMutablePath()
+        for x in stride(from: step, to: Int(size.width), by: step) {
+            path.move(to: CGPoint(x: x, y: 0))
+            path.addLine(to: CGPoint(x: CGFloat(x), y: size.height))
+        }
+        for y in stride(from: step, to: Int(size.height), by: step) {
+            path.move(to: CGPoint(x: 0, y: y))
+            path.addLine(to: CGPoint(x: size.width, y: CGFloat(y)))
+        }
+        grid.path = path
+    }
+
     /// Shows `outline` (in image coordinates) as the pointer preview, or hides it.
     func updateCursor(_ outline: CGPath?, zoom: CGFloat, screenScale: CGFloat) {
         let zoom = max(zoom, 0.01)
@@ -91,5 +162,20 @@ final class SelectionOverlay {
             layer.contentsScale = screenScale * max(zoom, 1)
         }
         CATransaction.commit()
+    }
+}
+
+/// How far apart gridlines and ruler ticks are, in image pixels, at a zoom.
+enum GridSpacing {
+    private static let steps = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]
+
+    /// Gridlines at least 8 screen points apart.
+    static func step(forZoom zoom: CGFloat) -> Int {
+        steps.first { CGFloat($0) * zoom >= 8 } ?? steps.last!
+    }
+
+    /// Ruler ticks at least `minimum` screen points apart.
+    static func step(forZoom zoom: CGFloat, minimum: CGFloat) -> Int {
+        steps.first { CGFloat($0) * zoom >= minimum } ?? steps.last!
     }
 }

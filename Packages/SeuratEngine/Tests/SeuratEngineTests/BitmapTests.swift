@@ -56,4 +56,23 @@ final class BitmapTests: XCTestCase {
         XCTAssertEqual(bitmap[PixelPoint(x: 0, y: 0)], .white)
         XCTAssertEqual(bitmap[PixelPoint(x: 1, y: 0)], .black)
     }
+
+    func testCanvasSizeKeepsTopLeftAndFillsNewArea() {
+        var bitmap = Bitmap(width: 4, height: 3)
+        bitmap.setPixel(PixelPoint(x: 0, y: 0), to: .black)
+        bitmap.setPixel(PixelPoint(x: 3, y: 2), to: .black)
+
+        let grown = bitmap.withCanvasSize(width: 6, height: 5, fill: Color32(red: 255, green: 0, blue: 0))
+        XCTAssertEqual(grown.width, 6)
+        XCTAssertEqual(grown.height, 5)
+        XCTAssertEqual(grown[PixelPoint(x: 0, y: 0)], .black)
+        XCTAssertEqual(grown[PixelPoint(x: 3, y: 2)], .black)
+        XCTAssertEqual(grown[PixelPoint(x: 1, y: 1)], .white)
+        XCTAssertEqual(grown[PixelPoint(x: 5, y: 4)], Color32(red: 255, green: 0, blue: 0))
+        XCTAssertEqual(grown[PixelPoint(x: 4, y: 0)], Color32(red: 255, green: 0, blue: 0))
+
+        let shrunk = bitmap.withCanvasSize(width: 2, height: 2, fill: .white)
+        XCTAssertEqual(shrunk.width, 2)
+        XCTAssertEqual(shrunk[PixelPoint(x: 0, y: 0)], .black)
+    }
 }

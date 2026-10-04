@@ -13,6 +13,8 @@ struct CanvasScrollView: NSViewRepresentable {
     let status: StatusModel
     @Binding var zoom: CGFloat
     let undoManager: UndoManager?
+    let showsGrid: Bool
+    let showsRulers: Bool
 
     func makeCoordinator() -> Coordinator {
         Coordinator(zoom: $zoom)
@@ -31,6 +33,16 @@ struct CanvasScrollView: NSViewRepresentable {
         scrollView.contentInsets = NSEdgeInsets(top: CanvasStyle.margin, left: CanvasStyle.margin,
                                                 bottom: CanvasStyle.margin, right: CanvasStyle.margin)
         scrollView.documentView = MacCanvasView(editor: editor)
+        // Rulers measure in picture pixels.
+        NSRulerView.registerUnit(withName: Self.pixelUnit, abbreviation: "px", unitToPointsConversionFactor: 1,
+                                 stepUpCycle: [10], stepDownCycle: [0.5, 0.2])
+        scrollView.hasHorizontalRuler = true
+        scrollView.hasVerticalRuler = true
+        for ruler in [scrollView.horizontalRulerView, scrollView.verticalRulerView] {
+            ruler?.measurementUnits = Self.pixelUnit
+            ruler?.reservedThicknessForMarkers = 0
+            ruler?.reservedThicknessForAccessoryView = 0
+        }
 
         context.coordinator.observe(scrollView)
         // The Magnifier: one zoom step in or out, keeping the clicked point in view.
@@ -54,6 +66,8 @@ struct CanvasScrollView: NSViewRepresentable {
         editor.undoManager = undoManager
         editor.status = status
         canvas.status = status
+        canvas.showsGrid = showsGrid
+        if scrollView.rulersVisible != showsRulers { scrollView.rulersVisible = showsRulers }
         // Zoomed out, smoothing averages pixels so thin lines don't break up.
         canvas.tiles.minificationFilter = paint.settings.smoothEdges ? .linear : .nearest
         if abs(scrollView.magnification - zoom) > 0.001 {
@@ -61,6 +75,8 @@ struct CanvasScrollView: NSViewRepresentable {
         }
         canvas.updateOverlay()
     }
+
+    private static let pixelUnit = NSRulerView.UnitName("Pixels")
 
     final class Coordinator {
         var zoom: Binding<CGFloat>
@@ -90,6 +106,15 @@ struct CanvasScrollView: NSViewRepresentable {
 /// rather than AppKit's default bottom-left.
 private final class TopLeftClipView: NSClipView {
     override var isFlipped: Bool { true }
+
+    /// The canvas size handles sit just outside the picture, so send presses there
+    /// to the canvas too.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        if let canvas = documentView as? MacCanvasView, canvas.hasCanvasHandle(at: canvas.convert(point, from: superview)) {
+            return canvas
+        }
+        return super.hitTest(point)
+    }
 }
 
 final class MacCanvasView: NSView {
@@ -99,6 +124,9 @@ final class MacCanvasView: NSView {
     private(set) var tiles: CanvasTiles!
     private var documentObserver: AnyCancellable?
     private var textView: NSTextView?
+    var showsGrid = false {
+        didSet { if showsGrid != oldValue { updateOverlay() } }
+    }
 
     init(editor: CanvasEditor) {
         self.editor = editor
@@ -135,8 +163,16 @@ final class MacCanvasView: NSView {
     /// Redraws the outline and handles of the live shape or selection.
     func updateOverlay() {
         let overlayShape = editor.overlayGeometry
+        let screenScale = window?.backingScaleFactor ?? 2
         overlay.update(box: overlayShape.box, handles: overlayShape.handles, path: overlayShape.path, zoom: zoom,
-                       screenScale: window?.backingScaleFactor ?? 2)
+                       screenScale: screenScale)
+        overlay.updateCanvasHandles(size: bounds.size, zoom: zoom, screenScale: screenScale)
+        overlay.updateGrid(size: showsGrid ? bounds.size : nil, zoom: zoom, screenScale: screenScale)
+    }
+
+    /// Whether `point`, in canvas coordinates, is on a canvas size handle.
+    func hasCanvasHandle(at point: NSPoint) -> Bool {
+        editor.canvasHandle(at: PixelPoint(point), tolerance: 5 / zoom) != nil
     }
 
     /// AppKit calls this once per frame at most, after the change has landed.
@@ -148,7 +184,10 @@ final class MacCanvasView: NSView {
     func matchBitmapSize() {
         let bitmap = editor.document.bitmap
         let size = CGSize(width: bitmap.width, height: bitmap.height)
-        if frame.size != size { setFrameSize(size) }
+        if frame.size != size {
+            setFrameSize(size)
+            updateOverlay()
+        }
     }
 
     /// Takes keyboard focus when the window opens, so ⌘V works straight away.

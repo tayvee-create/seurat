@@ -13,6 +13,8 @@ struct CanvasScrollView: UIViewRepresentable {
     let status: StatusModel
     @Binding var zoom: CGFloat
     let undoManager: UndoManager?
+    let showsGrid: Bool
+    let showsRulers: Bool
 
     func makeCoordinator() -> Coordinator {
         Coordinator(zoom: $zoom)
@@ -34,6 +36,7 @@ struct CanvasScrollView: UIViewRepresentable {
         scrollView.addSubview(canvas)
         canvas.matchBitmapSize()
         context.coordinator.canvas = canvas
+        context.coordinator.addRulers(to: scrollView)
         // The Magnifier: one zoom step in or out, keeping the tapped point in view.
         editor.onZoom = { [weak scrollView, weak canvas] zoomIn, point in
             guard let scrollView, let canvas else { return }
@@ -55,6 +58,8 @@ struct CanvasScrollView: UIViewRepresentable {
         editor.undoManager = undoManager
         editor.status = status
         canvas.status = status
+        canvas.showsGrid = showsGrid
+        context.coordinator.showRulers(showsRulers, in: scrollView)
         // Zoomed out, smoothing averages pixels so thin lines don't break up.
         canvas.tiles.minificationFilter = paint.settings.smoothEdges ? .linear : .nearest
         canvas.matchBitmapSize()
@@ -83,6 +88,47 @@ struct CanvasScrollView: UIViewRepresentable {
         /// Keeps the selection handles the same size on screen while pinching.
         func scrollViewDidZoom(_ scrollView: UIScrollView) {
             canvas?.updateOverlay()
+            layOutRulers(in: scrollView)
+        }
+
+        func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            layOutRulers(in: scrollView)
+        }
+
+        // MARK: Rulers
+
+        private let horizontalRuler = RulerView(axis: .horizontal)
+        private let verticalRuler = RulerView(axis: .vertical)
+
+        func addRulers(to scrollView: UIScrollView) {
+            for ruler in [horizontalRuler, verticalRuler] {
+                ruler.isHidden = true
+                ruler.layer.zPosition = 10
+                scrollView.addSubview(ruler)
+            }
+        }
+
+        /// Shows or hides the rulers, making room for them above and left of the picture.
+        func showRulers(_ shows: Bool, in scrollView: UIScrollView) {
+            guard horizontalRuler.isHidden == shows else { return }
+            horizontalRuler.isHidden = !shows
+            verticalRuler.isHidden = !shows
+            let extra = shows ? RulerView.thickness : 0, margin = CanvasStyle.margin
+            scrollView.contentInset = UIEdgeInsets(top: margin + extra, left: margin + extra, bottom: margin, right: margin)
+            scrollView.scrollIndicatorInsets = UIEdgeInsets(top: extra, left: extra, bottom: 0, right: 0)
+            layOutRulers(in: scrollView)
+        }
+
+        /// Rulers stay pinned to the top and left edges as the picture scrolls under them.
+        private func layOutRulers(in scrollView: UIScrollView) {
+            guard !horizontalRuler.isHidden else { return }
+            let bounds = scrollView.bounds, thickness = RulerView.thickness
+            horizontalRuler.frame = CGRect(x: bounds.minX, y: bounds.minY, width: bounds.width, height: thickness)
+            verticalRuler.frame = CGRect(x: bounds.minX, y: bounds.minY + thickness, width: thickness, height: bounds.height - thickness)
+            let zoom = scrollView.zoomScale
+            // The picture pixel at each ruler's leading edge.
+            horizontalRuler.update(start: bounds.minX / zoom, zoom: zoom)
+            verticalRuler.update(start: (bounds.minY + thickness) / zoom, zoom: zoom)
         }
     }
 }
@@ -94,6 +140,9 @@ final class TouchCanvasView: UIView {
     private(set) var tiles: CanvasTiles!
     private var documentObserver: AnyCancellable?
     private var textView: UITextView?
+    var showsGrid = false {
+        didSet { if showsGrid != oldValue { updateOverlay() } }
+    }
 
     init(editor: CanvasEditor) {
         self.editor = editor
@@ -139,8 +188,18 @@ final class TouchCanvasView: UIView {
     /// Redraws the outline and handles of the live shape or selection.
     func updateOverlay() {
         let overlayShape = editor.overlayGeometry
+        let screenScale = window?.screen.scale ?? 2
         overlay.update(box: overlayShape.box, handles: overlayShape.handles, path: overlayShape.path, zoom: zoom,
-                       screenScale: window?.screen.scale ?? 2)
+                       screenScale: screenScale)
+        overlay.updateCanvasHandles(size: bounds.size, zoom: zoom, screenScale: screenScale)
+        overlay.updateGrid(size: showsGrid ? bounds.size : nil, zoom: zoom, screenScale: screenScale)
+    }
+
+    /// The canvas size handles sit just outside the picture, so touches there
+    /// belong to the canvas too.
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        if super.point(inside: point, with: event) { return true }
+        return editor.canvasHandle(at: PixelPoint(point), tolerance: 12 / zoom) != nil
     }
 
     /// Core Animation calls this once per frame at most, after the change has landed.
@@ -329,6 +388,76 @@ extension TouchCanvasView: UIPencilInteractionDelegate {
 extension TouchCanvasView: UITextViewDelegate {
     func textViewDidChange(_ textView: UITextView) {
         editor.updateText(textView.text)
+    }
+}
+
+/// A ruler along the top or left of the picture, marked in picture pixels.
+final class RulerView: UIView {
+    enum Axis { case horizontal, vertical }
+
+    static let thickness: CGFloat = 18
+    private let axis: Axis
+    private var start: CGFloat = 0
+    private var zoom: CGFloat = 1
+
+    init(axis: Axis) {
+        self.axis = axis
+        super.init(frame: .zero)
+        backgroundColor = UIColor(RibbonStyle.background)
+        isUserInteractionEnabled = false
+        contentMode = .redraw
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not used")
+    }
+
+    func update(start: CGFloat, zoom: CGFloat) {
+        guard start != self.start || zoom != self.zoom else { return }
+        self.start = start
+        self.zoom = zoom
+        setNeedsDisplay()
+    }
+
+    override func draw(_ rect: CGRect) {
+        guard let context = UIGraphicsGetCurrentContext() else { return }
+        let length = axis == .horizontal ? bounds.width : bounds.height
+        let tick = GridSpacing.step(forZoom: zoom, minimum: 6)
+        let label = GridSpacing.step(forZoom: zoom, minimum: 50)
+        let attributes: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 8), .foregroundColor: UIColor.secondaryLabel]
+        context.setStrokeColor(UIColor.secondaryLabel.cgColor)
+        context.setLineWidth(1 / (window?.screen.scale ?? 2))
+        let first = Int((start / CGFloat(tick)).rounded(.down)) * tick
+        let last = Int(((start + length / zoom) / CGFloat(tick)).rounded(.up)) * tick
+        var labels: [(String, CGFloat)] = []
+        for value in stride(from: max(first, 0), through: last, by: tick) {
+            let position = (CGFloat(value) - start) * zoom
+            let isLabelled = value % label == 0
+            if isLabelled { labels.append(("\(value)", position)) }
+            let size = isLabelled ? Self.thickness : (value % (tick * 5) == 0 ? 7 : 4)
+            if axis == .horizontal {
+                context.move(to: CGPoint(x: position, y: Self.thickness - size))
+                context.addLine(to: CGPoint(x: position, y: Self.thickness))
+            } else {
+                context.move(to: CGPoint(x: Self.thickness - size, y: position))
+                context.addLine(to: CGPoint(x: Self.thickness, y: position))
+            }
+        }
+        context.strokePath()
+        for (text, position) in labels {
+            let point = axis == .horizontal ? CGPoint(x: position + 2, y: 1) : CGPoint(x: 1, y: position + 1)
+            NSAttributedString(string: text, attributes: attributes).draw(at: point)
+        }
+        // A hairline between ruler and picture.
+        context.setStrokeColor(UIColor.separator.cgColor)
+        if axis == .horizontal {
+            context.move(to: CGPoint(x: 0, y: bounds.maxY))
+            context.addLine(to: CGPoint(x: bounds.maxX, y: bounds.maxY))
+        } else {
+            context.move(to: CGPoint(x: bounds.maxX, y: 0))
+            context.addLine(to: CGPoint(x: bounds.maxX, y: bounds.maxY))
+        }
+        context.strokePath()
     }
 }
 

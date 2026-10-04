@@ -1,36 +1,74 @@
 import SeuratEngine
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ContentView: View {
     /// Not observed here: the canvas and status bar watch the document themselves,
     /// so a stroke doesn't re-evaluate the ribbon.
     let document: SeuratDocument
+    /// Where the picture is saved, if it has been: for its name and Image Properties.
+    let fileURL: URL?
     @StateObject private var editor: CanvasEditor
     @Environment(\.undoManager) private var undoManager
     @StateObject private var paint = PaintState()
     @StateObject private var status = StatusModel()
     @State private var zoom: CGFloat = 1
     @AppStorage("showsStatusBar") private var showsStatusBar = true
+    @AppStorage("showsGridlines") private var showsGridlines = false
+    @AppStorage("showsRulers") private var showsRulers = false
+    @State private var isFullScreen = false
     @State private var showsResizeDialog = false
+    @State private var showsProperties = false
     @State private var importsImage = false
+    #if os(macOS)
+    @State private var fullScreenWindow = FullScreenWindow()
+    #endif
 
-    init(document: SeuratDocument) {
+    init(document: SeuratDocument, fileURL: URL?) {
         self.document = document
+        self.fileURL = fileURL
         _editor = StateObject(wrappedValue: CanvasEditor(document: document))
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            Ribbon(paint: paint, editor: editor, zoom: $zoom, showsStatusBar: $showsStatusBar,
-                   showsResizeDialog: $showsResizeDialog, importsImage: $importsImage, undoManager: undoManager)
-            CanvasScrollView(editor: editor, paint: paint, status: status, zoom: $zoom, undoManager: undoManager)
-            if showsStatusBar {
+            if !isFullScreen {
+                Ribbon(paint: paint, editor: editor, zoom: $zoom,
+                       view: ViewOptions(statusBar: $showsStatusBar, gridlines: $showsGridlines, rulers: $showsRulers,
+                                         fullScreen: $isFullScreen),
+                       showsResizeDialog: $showsResizeDialog, importsImage: $importsImage, undoManager: undoManager,
+                       picture: SharedPicture(document: document, name: pictureName), actions: actions)
+            }
+            CanvasScrollView(editor: editor, paint: paint, status: status, zoom: $zoom, undoManager: undoManager,
+                             showsGrid: showsGridlines, showsRulers: showsRulers && !isFullScreen)
+                .onDrop(of: [.image, .fileURL], isTargeted: nil, perform: drop)
+            if showsStatusBar && !isFullScreen {
                 StatusBar(document: document, status: status, paint: paint, zoom: $zoom)
             }
         }
+        .overlay(alignment: .topTrailing) {
+            if isFullScreen {
+                Button("Exit Full Screen") { isFullScreen = false }
+                    .keyboardShortcut(.cancelAction)
+                    .padding(10)
+            }
+        }
+        .onChange(of: isFullScreen) { _, isFullScreen in
+            #if os(macOS)
+            fullScreenWindow.set(isFullScreen) { self.isFullScreen = false }
+            #endif
+        }
+        #if os(iOS)
+        .toolbar(isFullScreen ? .hidden : .automatic, for: .navigationBar)
+        .statusBarHidden(isFullScreen)
+        #endif
         .focusedSceneValue(\.zoom, $zoom)
+        .focusedSceneValue(\.pictureActions, actions)
         .sheet(isPresented: $showsResizeDialog) {
             ResizeSkewDialog(editor: editor) { showsResizeDialog = false }
+        }
+        .sheet(isPresented: $showsProperties) {
+            ImagePropertiesDialog(editor: editor, fileURL: fileURL) { showsProperties = false }
         }
         // Paste from: an image file dropped in as a floating selection.
         .fileImporter(isPresented: $importsImage, allowedContentTypes: [.image]) { result in
@@ -45,12 +83,84 @@ struct ContentView: View {
         .frame(minWidth: 720, minHeight: 480)
         #endif
     }
+
+    private var pictureName: String {
+        fileURL?.deletingPathExtension().lastPathComponent ?? "Untitled"
+    }
+
+    private var actions: PictureActions {
+        PictureActions(print: { [document, pictureName] in PicturePrinter.print(document.bitmap, name: pictureName) },
+                       showProperties: { showsProperties = true })
+    }
+
+    /// An image dragged in from Finder, Photos or another app is pasted as a floating
+    /// selection, ready to move into place.
+    private func drop(_ providers: [NSItemProvider]) -> Bool {
+        guard let provider = providers.first else { return false }
+        let editor = editor
+        func paste(_ data: Data?) {
+            guard let data, let image = Bitmap(imageData: data) else { return }
+            DispatchQueue.main.async { editor.paste(image, actionName: "Drop") }
+        }
+        if let type = provider.registeredTypeIdentifiers.first(where: { UTType($0)?.conforms(to: .image) == true }) {
+            provider.loadDataRepresentation(forTypeIdentifier: type) { data, _ in paste(data) }
+            return true
+        }
+        if provider.canLoadObject(ofClass: URL.self) {
+            _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                guard let url else { return }
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                paste(try? Data(contentsOf: url))
+            }
+            return true
+        }
+        return false
+    }
 }
+
+/// The View tab's show-or-hide options.
+struct ViewOptions {
+    @Binding var statusBar: Bool
+    @Binding var gridlines: Bool
+    @Binding var rulers: Bool
+    @Binding var fullScreen: Bool
+}
+
+#if os(macOS)
+/// Full screen shows just the picture: the window goes full screen too, unless it
+/// already was, and leaving the Mac's full screen leaves ours.
+final class FullScreenWindow {
+    private weak var window: NSWindow?
+    private var enteredWindowFullScreen = false
+    private var observer: NSObjectProtocol?
+
+    func set(_ isFullScreen: Bool, onExit: @escaping () -> Void) {
+        if isFullScreen {
+            guard let window = NSApp.keyWindow else { return }
+            self.window = window
+            if !window.styleMask.contains(.fullScreen) {
+                enteredWindowFullScreen = true
+                window.toggleFullScreen(nil)
+            }
+            observer = NotificationCenter.default.addObserver(forName: NSWindow.didExitFullScreenNotification,
+                                                              object: window, queue: .main) { _ in onExit() }
+        } else {
+            if let observer { NotificationCenter.default.removeObserver(observer) }
+            observer = nil
+            if enteredWindowFullScreen, let window, window.styleMask.contains(.fullScreen) {
+                window.toggleFullScreen(nil)
+            }
+            enteredWindowFullScreen = false
+        }
+    }
+}
+#endif
 
 /// The zoom steps used by the buttons, menu commands and status bar slider.
 /// Pinch-to-zoom can land between them; the buttons always snap back onto a step.
 enum Zoom {
-    static let levels: [CGFloat] = [0.125, 0.25, 0.5, 1, 2, 3, 4, 5, 6, 7, 8]
+    static let levels: [CGFloat] = [0.125, 0.25, 0.5, 1, 2, 3, 4, 5, 6, 7, 8, 10]
 
     static func next(above zoom: CGFloat) -> CGFloat {
         levels.first { $0 > zoom + 0.001 } ?? levels.last!

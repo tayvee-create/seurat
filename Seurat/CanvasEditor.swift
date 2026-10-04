@@ -52,6 +52,8 @@ final class CanvasEditor: ObservableObject {
         didSet { onTextBoxChange?(); liveChanged() }
     }
     private var textDrag: (start: PixelPoint, rect: PixelRect)?
+    /// A canvas edge handle being dragged, and the size it would make the picture.
+    private var canvasDrag: (handle: CanvasHandle, size: PixelSize)?
     private var paintObservers: [AnyCancellable] = []
     private var undoObservers: [AnyCancellable] = []
 
@@ -68,6 +70,11 @@ final class CanvasEditor: ObservableObject {
         // Clicks inside the text box go to the text view, so this is a click outside.
         if textBox != nil {
             commitText()
+            return
+        }
+        if let handle = canvasHandle(at: point, tolerance: tolerance) {
+            commitLive()
+            canvasDrag = (handle, PixelSize(width: document.bitmap.width, height: document.bitmap.height))
             return
         }
         if var session = shapeSession {
@@ -117,6 +124,15 @@ final class CanvasEditor: ObservableObject {
     }
 
     func move(to point: PixelPoint, constrained: Bool, pressure: Double = 1) {
+        if let drag = canvasDrag {
+            let bitmap = document.bitmap
+            let size = PixelSize(width: drag.handle.movesRight ? min(max(point.x, 1), Self.maximumSide) : bitmap.width,
+                                 height: drag.handle.movesBottom ? min(max(point.y, 1), Self.maximumSide) : bitmap.height)
+            canvasDrag = (drag.handle, size)
+            status?.liveSize = size
+            onOverlayChange?()
+            return
+        }
         if let drag = textDrag {
             textDrag = (drag.start, PixelRect(drag.start, point))
             onOverlayChange?()
@@ -144,6 +160,13 @@ final class CanvasEditor: ObservableObject {
     }
 
     func end() {
+        if let drag = canvasDrag {
+            canvasDrag = nil
+            status?.liveSize = nil
+            onOverlayChange?()
+            setCanvasSize(drag.size)
+            return
+        }
         if let drag = textDrag {
             textDrag = nil
             // A click makes a box wide enough for a few words.
@@ -187,6 +210,12 @@ final class CanvasEditor: ObservableObject {
 
     /// Abandons the current drag, e.g. when a second finger turns a touch into a pan.
     func cancel() {
+        if canvasDrag != nil {
+            canvasDrag = nil
+            status?.liveSize = nil
+            onOverlayChange?()
+            return
+        }
         if var session = shapeSession {
             if session.phase == .drawing {
                 discardLive()
@@ -293,6 +322,9 @@ final class CanvasEditor: ObservableObject {
         if let drag = textDrag {
             return (drag.rect.edges, [], [])
         }
+        if let drag = canvasDrag {
+            return (CGRect(x: 0, y: 0, width: drag.size.width, height: drag.size.height), [], [])
+        }
         if let rect = textBoxRect {
             return (rect.edges.insetBy(dx: -1, dy: -1), [], [])
         }
@@ -310,6 +342,36 @@ final class CanvasEditor: ObservableObject {
             status?.liveSize = nil
         }
         onOverlayChange?()
+    }
+
+    // MARK: Canvas size
+
+    /// The largest width or height the canvas can be given.
+    static let maximumSide = 20_000
+
+    /// The handle on the canvas's right edge, bottom edge or corner within
+    /// `tolerance` pixels of `point`. They sit just outside the picture, as in Paint,
+    /// so a press inside the picture never grabs one.
+    func canvasHandle(at point: PixelPoint, tolerance: Double) -> CanvasHandle? {
+        let bitmap = document.bitmap
+        guard !bitmap.contains(point), shapeSession == nil || !(shapeSession!.isDragging) else { return nil }
+        let reach = max(tolerance, 1) + 1
+        func near(_ value: Int, _ target: Double) -> Bool { abs(Double(value) + 0.5 - target) <= reach }
+        let right = near(point.x, Double(bitmap.width) + reach / 2)
+        let bottom = near(point.y, Double(bitmap.height) + reach / 2)
+        if right && bottom { return .corner }
+        if right && near(point.y, Double(bitmap.height) / 2) { return .right }
+        if bottom && near(point.x, Double(bitmap.width) / 2) { return .bottom }
+        return nil
+    }
+
+    /// Crops or extends the canvas from the top-left; new space is Colour 2.
+    func setCanvasSize(_ size: PixelSize) {
+        commitLive()
+        let bitmap = document.bitmap
+        guard size.width != bitmap.width || size.height != bitmap.height else { return }
+        replacePicture(with: bitmap.withCanvasSize(width: size.width, height: size.height, fill: paint.settings.background),
+                       actionName: "Canvas Size")
     }
 
     // MARK: Pointer preview
@@ -482,6 +544,14 @@ struct TextBox: Equatable {
     var width: Int
     var minHeight: Int
     var text = ""
+}
+
+/// The handles for dragging the canvas bigger or smaller.
+enum CanvasHandle {
+    case right, bottom, corner
+
+    var movesRight: Bool { self != .bottom }
+    var movesBottom: Bool { self != .right }
 }
 
 struct PixelSize: Equatable {
