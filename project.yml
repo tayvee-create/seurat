@@ -35,11 +35,11 @@ targets:
           - CFBundleTypeName: Image
             CFBundleTypeRole: Editor
             LSHandlerRank: Alternate
-            LSItemContentTypes: [public.png, public.jpeg, com.microsoft.bmp, com.compuserve.gif, public.tiff]
-          - CFBundleTypeName: HEIC Image
+            LSItemContentTypes: [public.png, public.jpeg, com.compuserve.gif]
+          - CFBundleTypeName: Other Image
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
-            LSItemContentTypes: [public.heic]
+            LSItemContentTypes: [com.microsoft.bmp, public.tiff, public.heic]
         # iPad
         UISupportsDocumentBrowser: true
         LSSupportsOpeningDocumentsInPlace: true

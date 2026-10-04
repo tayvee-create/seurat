@@ -7,9 +7,9 @@ import UniformTypeIdentifiers
 final class SeuratDocument: ReferenceFileDocument {
     static let newPictureSize = (width: 640, height: 480)
 
-    /// PNG first: new pictures are saved as PNG unless another format is picked.
+    /// Opens most image formats, but saves only PNG (the default), JPEG and GIF.
     static var readableContentTypes: [UTType] { [.png, .jpeg, .bmp, .gif, .tiff, .heic] }
-    static var writableContentTypes: [UTType] { [.png, .jpeg, .bmp, .gif, .tiff] }
+    static var writableContentTypes: [UTType] { [.png, .jpeg, .gif] }
 
     /// Not @Published: tools mutate it in place through `edit` so a stroke doesn't
     /// copy the whole image on every mouse movement.
