@@ -22,11 +22,11 @@ struct HomeTab: View {
         RibbonGroup(title: "Clipboard") {
             HStack(alignment: .top, spacing: 2) {
                 RibbonLargeButton(title: "Paste", isEnabled: false, showsMenuIndicator: true, action: {}) {
-                    Image(systemName: "doc.on.clipboard").font(.system(size: 24))
+                    RibbonIcon(kind: .paste)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    RibbonSmallButton(title: "Cut", systemImage: "scissors", isEnabled: false, action: {})
-                    RibbonSmallButton(title: "Copy", systemImage: "doc.on.doc", isEnabled: false, action: {})
+                    RibbonSmallButton(title: "Cut", isEnabled: false, action: {}) { RibbonIcon(kind: .cut) }
+                    RibbonSmallButton(title: "Copy", isEnabled: false, action: {}) { RibbonIcon(kind: .copy) }
                 }
             }
         }
@@ -36,12 +36,12 @@ struct HomeTab: View {
         RibbonGroup(title: "Image") {
             HStack(alignment: .top, spacing: 2) {
                 RibbonLargeButton(title: "Select", isEnabled: false, showsMenuIndicator: true, action: {}) {
-                    Image(systemName: "rectangle.dashed").font(.system(size: 26))
+                    RibbonIcon(kind: .select)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    RibbonSmallButton(title: "Crop", systemImage: "crop", isEnabled: false, action: {})
-                    RibbonSmallButton(title: "Resize", systemImage: "arrow.up.left.and.arrow.down.right", isEnabled: false, action: {})
-                    RibbonSmallButton(title: "Rotate", systemImage: "rotate.right", isEnabled: false, action: {})
+                    RibbonSmallButton(title: "Crop", isEnabled: false, action: {}) { RibbonIcon(kind: .crop) }
+                    RibbonSmallButton(title: "Resize", isEnabled: false, action: {}) { RibbonIcon(kind: .resize) }
+                    RibbonSmallButton(title: "Rotate", isEnabled: false, action: {}) { RibbonIcon(kind: .rotate) }
                 }
             }
         }
@@ -53,12 +53,12 @@ struct HomeTab: View {
                 GridRow {
                     toolButton(.pencil, icon: .pencil)
                     toolButton(.fill, icon: .fill)
-                    RibbonSmallButton(title: "Text", showsTitle: false, isEnabled: false, action: {}) { ToolIcon(kind: .text) }
+                    RibbonSmallButton(title: "Text", showsTitle: false, isEnabled: false, action: {}) { RibbonIcon(kind: .text) }
                 }
                 GridRow {
                     toolButton(.eraser, icon: .eraser)
                     toolButton(.pickColor, icon: .colorPicker)
-                    RibbonSmallButton(title: "Magnifier", showsTitle: false, isEnabled: false, action: {}) { ToolIcon(kind: .magnifier) }
+                    RibbonSmallButton(title: "Magnifier", showsTitle: false, isEnabled: false, action: {}) { RibbonIcon(kind: .magnifier) }
                 }
             }
         }
@@ -67,18 +67,16 @@ struct HomeTab: View {
     private var brushes: some View {
         RibbonGroup(title: "") {
             RibbonLargeButton(title: "Brushes", isSelected: paint.tool == .brush, action: { paint.select(.brush) }) {
-                Image(systemName: "paintbrush.pointed.fill")
-                    .font(.system(size: 26))
-                    .foregroundStyle(.orange)
+                RibbonIcon(kind: .brushes)
             }
         }
     }
 
-    private func toolButton(_ tool: Tool, icon: ToolIcon.Kind) -> some View {
+    private func toolButton(_ tool: Tool, icon: RibbonIcon.Kind) -> some View {
         RibbonSmallButton(title: tool.name, showsTitle: false, isSelected: paint.tool == tool) {
             paint.select(tool)
         } icon: {
-            ToolIcon(kind: icon)
+            RibbonIcon(kind: icon)
         }
     }
 }
@@ -111,16 +109,16 @@ private struct ShapesGroup: View {
                 .overlay(Rectangle().strokeBorder(RibbonStyle.separator))
 
                 VStack(alignment: .leading, spacing: 2) {
-                    optionMenu(title: "Outline", systemImage: "pencil.line", isOn: $paint.settings.shapeOutline,
+                    optionMenu(title: "Outline", icon: .outline, isOn: $paint.settings.shapeOutline,
                                offLabel: "No outline", isEnabled: paint.tool.shapeKind != nil)
-                    optionMenu(title: "Fill", systemImage: "drop.halffull", isOn: $paint.settings.shapeFill,
+                    optionMenu(title: "Fill", icon: .shapeFill, isOn: $paint.settings.shapeFill,
                                offLabel: "No fill", isEnabled: paint.tool.shapeKind != nil)
                 }
             }
         }
     }
 
-    private func optionMenu(title: String, systemImage: String, isOn: Binding<Bool>, offLabel: String, isEnabled: Bool) -> some View {
+    private func optionMenu(title: String, icon: RibbonIcon.Kind, isOn: Binding<Bool>, offLabel: String, isEnabled: Bool) -> some View {
         Menu {
             Picker(title, selection: isOn) {
                 Text(offLabel).tag(false)
@@ -130,7 +128,7 @@ private struct ShapesGroup: View {
             .labelsHidden()
         } label: {
             HStack(spacing: 4) {
-                Image(systemName: systemImage).frame(width: 20, height: 20)
+                RibbonIcon(kind: icon).frame(width: 20, height: 20)
                 Text(title).font(.system(size: 12))
                 Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold))
             }

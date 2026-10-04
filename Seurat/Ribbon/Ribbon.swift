@@ -99,13 +99,13 @@ struct ViewTab: View {
             RibbonGroup(title: "Zoom") {
                 HStack(alignment: .top, spacing: 2) {
                     RibbonLargeButton(title: "Zoom\nin", isEnabled: zoom < Zoom.levels.last!, action: { zoom = Zoom.next(above: zoom) }) {
-                        Image(systemName: "plus.magnifyingglass").font(.system(size: 24))
+                        RibbonIcon(kind: .zoomIn)
                     }
                     RibbonLargeButton(title: "Zoom\nout", isEnabled: zoom > Zoom.levels.first!, action: { zoom = Zoom.previous(below: zoom) }) {
-                        Image(systemName: "minus.magnifyingglass").font(.system(size: 24))
+                        RibbonIcon(kind: .zoomOut)
                     }
                     RibbonLargeButton(title: "100\n%", action: { zoom = 1 }) {
-                        Image(systemName: "1.magnifyingglass").font(.system(size: 24))
+                        RibbonIcon(kind: .actualSize)
                     }
                 }
             }

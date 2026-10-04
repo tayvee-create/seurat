@@ -86,11 +86,7 @@ struct EditColorsButton: View {
 
     var body: some View {
         RibbonLargeButton(title: "Edit\ncolours", action: { isPresented = true }) {
-            RoundedRectangle(cornerRadius: 3)
-                .fill(AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red], center: .center))
-                .overlay(RoundedRectangle(cornerRadius: 3).fill(LinearGradient(colors: [.white.opacity(0.7), .clear, .black.opacity(0.4)],
-                                                                               startPoint: .top, endPoint: .bottom)))
-                .frame(width: 28, height: 28)
+            RibbonIcon(kind: .editColors)
         }
         #if os(macOS)
         .sheet(isPresented: $isPresented) {
