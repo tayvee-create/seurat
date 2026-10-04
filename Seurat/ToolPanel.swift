@@ -50,14 +50,24 @@ struct ToolPanel: View {
     }
 }
 
-/// The options box under the tools: line widths for Line, sizes for Eraser.
+/// The options box under the tools: fill modes for shapes, line widths for Line
+/// and shapes, sizes for Eraser.
 private struct ToolOptions: View {
     @ObservedObject var paint: PaintState
 
     var body: some View {
         VStack(spacing: 2) {
-            switch paint.tool {
-            case .line:
+            if paint.tool.shapeKind != nil {
+                ForEach(FillMode.allCases, id: \.self) { style in
+                    option(isSelected: paint.settings.fillMode == style, label: style.name) {
+                        paint.settings.fillMode = style
+                    } content: {
+                        FillModeSwatch(style: style)
+                    }
+                }
+                Divider().padding(.vertical, 4)
+            }
+            if paint.tool.usesLineWidth {
                 ForEach(ToolSettings.lineWidths, id: \.self) { width in
                     option(isSelected: paint.settings.lineWidth == width, label: "\(width) px line") {
                         paint.settings.lineWidth = width
@@ -65,7 +75,8 @@ private struct ToolOptions: View {
                         Rectangle().frame(width: 40, height: CGFloat(width))
                     }
                 }
-            case .eraser:
+            }
+            if paint.tool == .eraser {
                 ForEach(ToolSettings.eraserSizes, id: \.self) { size in
                     option(isSelected: paint.settings.eraserSize == size, label: "\(size) px eraser") {
                         paint.settings.eraserSize = size
@@ -73,8 +84,6 @@ private struct ToolOptions: View {
                         Rectangle().frame(width: CGFloat(size), height: CGFloat(size))
                     }
                 }
-            default:
-                EmptyView()
             }
         }
         .frame(width: 64)
@@ -102,6 +111,36 @@ extension Tool {
         case .pickColor: "eyedropper"
         case .pencil: "pencil"
         case .line: "line.diagonal"
+        case .rectangle: "rectangle"
+        case .ellipse: "oval"
+        case .roundedRectangle: "app"
+        }
+    }
+}
+
+extension FillMode {
+    var name: String {
+        switch self {
+        case .outline: "Outline"
+        case .outlineAndFill: "Outline and fill"
+        case .fill: "Fill"
+        }
+    }
+}
+
+/// The little rectangles Paint uses to show each fill style.
+private struct FillModeSwatch: View {
+    let style: FillMode
+
+    var body: some View {
+        let shape = Rectangle()
+        switch style {
+        case .outline:
+            shape.stroke(lineWidth: 1).frame(width: 36, height: 10)
+        case .outlineAndFill:
+            shape.fill(.gray).overlay(shape.stroke(lineWidth: 1)).frame(width: 36, height: 10)
+        case .fill:
+            shape.fill(.gray).frame(width: 36, height: 10)
         }
     }
 }

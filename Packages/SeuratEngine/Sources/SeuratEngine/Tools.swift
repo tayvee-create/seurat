@@ -1,6 +1,6 @@
 /// The drawing tools, in the order they appear in the tool box.
 public enum Tool: String, CaseIterable, Sendable {
-    case eraser, fill, pickColor, pencil, line
+    case eraser, fill, pickColor, pencil, line, rectangle, ellipse, roundedRectangle
 
     public var name: String {
         switch self {
@@ -9,7 +9,24 @@ public enum Tool: String, CaseIterable, Sendable {
         case .pickColor: "Pick Colour"
         case .pencil: "Pencil"
         case .line: "Line"
+        case .rectangle: "Rectangle"
+        case .ellipse: "Ellipse"
+        case .roundedRectangle: "Rounded Rectangle"
         }
+    }
+
+    public var shapeKind: ShapeKind? {
+        switch self {
+        case .rectangle: .rectangle
+        case .ellipse: .ellipse
+        case .roundedRectangle: .roundedRectangle
+        default: nil
+        }
+    }
+
+    /// Line and the shapes share one line width, as in Paint.
+    public var usesLineWidth: Bool {
+        self == .line || shapeKind != nil
     }
 }
 
@@ -26,13 +43,26 @@ public struct ToolSettings: Equatable, Sendable {
 
     public var foreground = Color32.black
     public var background = Color32.white
+    /// Shared by Line and the shapes.
     public var lineWidth = 1
     public var eraserSize = 8
+    public var fillMode = FillMode.outline
 
     public init() {}
 
     public func color(for button: PointerButton) -> Color32 {
         button == .primary ? foreground : background
+    }
+
+    /// Outline and fill colours for a shape, or nil where that part isn't drawn.
+    public func shapeColors(for button: PointerButton) -> (outline: Color32?, fill: Color32?) {
+        let main = color(for: button)
+        let other = color(for: button == .primary ? .secondary : .primary)
+        switch fillMode {
+        case .outline: return (main, nil)
+        case .outlineAndFill: return (main, other)
+        case .fill: return (nil, main)
+        }
     }
 }
 
@@ -57,10 +87,10 @@ public struct Stroke {
         self.settings = settings
         start = point
         last = point
-        original = tool == .line ? bitmap : nil
+        original = tool.usesLineWidth ? bitmap : nil
 
         switch tool {
-        case .pencil, .eraser, .line:
+        case .pencil, .eraser, .line, .rectangle, .ellipse, .roundedRectangle:
             draw(from: point, to: point, on: &bitmap)
         case .fill:
             bitmap.floodFill(from: point, with: settings.color(for: button))
@@ -69,7 +99,8 @@ public struct Stroke {
         }
     }
 
-    /// `constrained` is Shift held down: lines snap to horizontal, vertical or 45°.
+    /// `constrained` is Shift held down: lines snap to horizontal, vertical or 45°,
+    /// and shapes become squares and circles.
     public mutating func move(to point: PixelPoint, constrained: Bool = false, on bitmap: inout Bitmap) {
         switch tool {
         case .pencil, .eraser:
@@ -78,6 +109,9 @@ public struct Stroke {
         case .line:
             bitmap = original!
             draw(from: start, to: constrained ? Self.snap(point, from: start) : point, on: &bitmap)
+        case .rectangle, .ellipse, .roundedRectangle:
+            bitmap = original!
+            draw(from: start, to: constrained ? Self.square(point, from: start) : point, on: &bitmap)
         case .fill:
             break
         case .pickColor:
@@ -106,9 +140,20 @@ public struct Stroke {
                     }
                 }
             }
+        case .rectangle, .ellipse, .roundedRectangle:
+            let colors = settings.shapeColors(for: button)
+            bitmap.drawShape(tool.shapeKind!, in: PixelRect(a, b), outline: colors.outline, fill: colors.fill,
+                             lineWidth: settings.lineWidth)
         case .fill, .pickColor:
             break
         }
+    }
+
+    /// Moves `point` so the rectangle from `origin` is square, keeping the longer side.
+    static func square(_ point: PixelPoint, from origin: PixelPoint) -> PixelPoint {
+        let dx = point.x - origin.x, dy = point.y - origin.y
+        let side = max(abs(dx), abs(dy))
+        return PixelPoint(x: origin.x + (dx < 0 ? -side : side), y: origin.y + (dy < 0 ? -side : side))
     }
 
     /// Snaps `point` to the nearest horizontal, vertical or 45° line through `origin`.
