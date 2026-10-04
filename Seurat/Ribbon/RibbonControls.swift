@@ -185,3 +185,49 @@ extension RibbonSmallButton where Icon == AnyView {
         }
     }
 }
+
+/// A tall button split in two, as in Paint: the icon does the main action and the
+/// caption with its arrow opens a menu of choices (Paste, Select, Brushes).
+struct RibbonSplitButton<Icon: View, Items: View>: View {
+    let title: String
+    var isSelected = false
+    let action: () -> Void
+    @ViewBuilder let icon: Icon
+    @ViewBuilder let items: Items
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Button(action: action) {
+                icon.frame(width: 32, height: 32)
+                    .padding(.horizontal, 5)
+                    .padding(.top, 3)
+                    .padding(.bottom, 1)
+                    .frame(minWidth: 44)
+                    .ribbonHighlight()
+            }
+            .buttonStyle(.plain)
+            .help(title)
+            Menu {
+                items
+            } label: {
+                VStack(spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 12))
+                        .fixedSize()
+                    Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold))
+                }
+                .foregroundStyle(Color.primary)
+                .padding(.horizontal, 5)
+                .padding(.bottom, 3)
+                .frame(minWidth: 44)
+                .ribbonHighlight()
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .fixedSize()
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .ribbonHighlight(isSelected: isSelected)
+    }
+}

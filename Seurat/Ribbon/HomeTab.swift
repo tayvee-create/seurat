@@ -22,13 +22,11 @@ struct HomeTab: View {
     private var clipboard: some View {
         RibbonGroup(title: "Clipboard") {
             HStack(alignment: .top, spacing: 2) {
-                ribbonMenu {
+                RibbonSplitButton(title: "Paste", action: editor.pasteFromClipboard) {
+                    RibbonIcon(kind: .paste)
+                } items: {
                     Button("Paste") { editor.pasteFromClipboard() }
                     Button("Paste from…") { importsImage = true }
-                } label: {
-                    RibbonLargeButton(title: "Paste", showsMenuIndicator: true, action: {}) { RibbonIcon(kind: .paste) }.label
-                } primaryAction: {
-                    editor.pasteFromClipboard()
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     RibbonSmallButton(title: "Cut", isEnabled: editor.hasSelection, action: editor.cut) { RibbonIcon(kind: .cut) }
@@ -41,7 +39,11 @@ struct HomeTab: View {
     private var image: some View {
         RibbonGroup(title: "Image") {
             HStack(alignment: .top, spacing: 2) {
-                ribbonMenu {
+                RibbonSplitButton(title: "Select", isSelected: paint.tool.isSelection) {
+                    paint.select(paint.tool == .freeFormSelect ? .freeFormSelect : .select)
+                } icon: {
+                    RibbonIcon(kind: .select)
+                } items: {
                     Section("Selection shapes") {
                         Button("Rectangular selection") { paint.select(.select) }
                         Button("Free-form selection") { paint.select(.freeFormSelect) }
@@ -52,13 +54,6 @@ struct HomeTab: View {
                             .disabled(!editor.hasSelection)
                         Toggle("Transparent selection", isOn: $paint.settings.transparentSelection)
                     }
-                } label: {
-                    RibbonLargeButton(title: "Select", isSelected: paint.tool.isSelection, showsMenuIndicator: true, action: {}) {
-                        RibbonIcon(kind: .select)
-                    }
-                    .label
-                } primaryAction: {
-                    paint.select(paint.tool == .freeFormSelect ? .freeFormSelect : .select)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     RibbonSmallButton(title: "Crop", isEnabled: editor.hasSelection, action: editor.crop) { RibbonIcon(kind: .crop) }
@@ -78,17 +73,9 @@ struct HomeTab: View {
         }
     }
 
-    /// A ribbon button that opens a menu; with `primaryAction`, clicking the button
-    /// itself does that instead and the menu opens from a long press or its arrow.
-    private func ribbonMenu<Items: View, Label: View>(@ViewBuilder items: () -> Items, @ViewBuilder label: () -> Label,
-                                                       primaryAction: (() -> Void)? = nil) -> some View {
-        Group {
-            if let primaryAction {
-                Menu(content: items, label: label, primaryAction: primaryAction)
-            } else {
-                Menu(content: items, label: label)
-            }
-        }
+    /// A ribbon button that opens a menu.
+    private func ribbonMenu<Items: View, Label: View>(@ViewBuilder items: () -> Items, @ViewBuilder label: () -> Label) -> some View {
+        Menu(content: items, label: label)
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
@@ -115,19 +102,15 @@ struct HomeTab: View {
     /// Click to paint with the current brush; the menu picks a different brush type.
     private var brushes: some View {
         RibbonGroup(title: "") {
-            ribbonMenu {
-                Picker("Brush", selection: Binding(get: { paint.settings.brushKind }, set: paint.selectBrush)) {
-                    ForEach(BrushKind.allCases, id: \.self) { Text($0.name).tag($0) }
-                }
-                .pickerStyle(.inline)
-            } label: {
-                RibbonLargeButton(title: "Brushes", isSelected: paint.tool == .brush, showsMenuIndicator: true, action: {}) {
-                    RibbonIcon(kind: .brushes)
-                }
-                .label
-                .help(paint.settings.brushKind.name)
-            } primaryAction: {
+            RibbonSplitButton(title: "Brushes", isSelected: paint.tool == .brush) {
                 paint.select(.brush)
+            } icon: {
+                RibbonIcon(kind: .brushes)
+            } items: {
+                ForEach(BrushKind.allCases, id: \.self) { kind in
+                    Toggle(kind.name, isOn: Binding(get: { paint.tool == .brush && paint.settings.brushKind == kind },
+                                                    set: { _ in paint.selectBrush(kind) }))
+                }
             }
         }
     }
