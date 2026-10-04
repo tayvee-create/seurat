@@ -17,6 +17,7 @@
 		741745A170FB568B1360F4AD /* RibbonControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C288B75029669556C84A2C /* RibbonControls.swift */; };
 		7493D3912861D2C837ED832B /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DD72ED86E2380E49FC00594 /* ContentView.swift */; };
 		82AC3B6822574B4C2C9D0E1E /* PaintState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6238E7120AE8902A3A4348B1 /* PaintState.swift */; };
+		872AA7AC733D6FA7B371681A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DB2DD69DCA2B7E0E6F9B13F2 /* Assets.xcassets */; };
 		90828C8E0B15F9693B04F27A /* SeuratDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 883CBC799C44A31586EF6FFE /* SeuratDocument.swift */; };
 		9AACDE7A8987020DD7F46B92 /* Ribbon.swift in Sources */ = {isa = PBXBuildFile; fileRef = D50CC2815BC4098008BF343C /* Ribbon.swift */; };
 		9C70C6F4FEC622F760485D38 /* RibbonIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C34EE4D255EC00D1D97AA17 /* RibbonIcons.swift */; };
@@ -47,6 +48,7 @@
 		CF5D6D2512444CC72FC17C13 /* SelectionOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionOverlay.swift; sourceTree = "<group>"; };
 		D1C288B75029669556C84A2C /* RibbonControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RibbonControls.swift; sourceTree = "<group>"; };
 		D50CC2815BC4098008BF343C /* Ribbon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ribbon.swift; sourceTree = "<group>"; };
+		DB2DD69DCA2B7E0E6F9B13F2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		E82B3E89028B025FA304565F /* ColorsGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorsGroup.swift; sourceTree = "<group>"; };
 		F5232E569D8EAA9C597A3A27 /* StatusBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBar.swift; sourceTree = "<group>"; };
 		FD495D22AB5B47B4E8F60740 /* TextBoxStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextBoxStyle.swift; sourceTree = "<group>"; };
@@ -101,6 +103,7 @@
 		A0185793D23ED7CBC984B78E /* Seurat */ = {
 			isa = PBXGroup;
 			children = (
+				DB2DD69DCA2B7E0E6F9B13F2 /* Assets.xcassets */,
 				77CB0B05CC11B7B80BA0C1CB /* CanvasEditor.swift */,
 				23837A1CB7C137BB74364F4B /* Clipboard.swift */,
 				1DD72ED86E2380E49FC00594 /* ContentView.swift */,
@@ -139,6 +142,7 @@
 			buildConfigurationList = 514AA94928663D7750C61B7B /* Build configuration list for PBXNativeTarget "Seurat" */;
 			buildPhases = (
 				66277F36CB10E72155157032 /* Sources */,
+				23A67F4180BFC74470899C9E /* Resources */,
 				A68E5CC41D639C52351B528E /* Frameworks */,
 			);
 			buildRules = (
@@ -185,6 +189,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		23A67F4180BFC74470899C9E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				872AA7AC733D6FA7B371681A /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		66277F36CB10E72155157032 /* Sources */ = {
