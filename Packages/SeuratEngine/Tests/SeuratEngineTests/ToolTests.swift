@@ -101,12 +101,12 @@ final class ToolTests: XCTestCase {
     func testBrushIsRoundAndFollowsTheDrag() {
         var bitmap = Bitmap(width: 30, height: 30)
         var settings = ToolSettings.pixelSharp
-        settings.lineWidth = 5
+        settings.lineWidth = 8
         var stroke = Stroke(tool: .brush, button: .primary, settings: settings, at: p(5, 15), on: &bitmap)
         stroke.move(to: p(15, 15), on: &bitmap)
         stroke.move(to: p(15, 25), on: &bitmap)
         XCTAssertEqual(bitmap[p(10, 13)], .black, "brush keeps earlier parts of the stroke")
-        XCTAssertEqual(bitmap[p(3, 13)], .white, "round pen has no square corners")
+        XCTAssertEqual(bitmap[p(1, 11)], .white, "round pen has no square corners")
         XCTAssertEqual(bitmap[p(15, 25)], .black)
     }
 

@@ -33,11 +33,31 @@ final class PaintState: ObservableObject {
     /// you were using before.
     private var toolBeforePicking: Tool = .pencil
 
+    /// The tool in use before the current one, for Apple Pencil's "switch to previous tool".
+    private var previousTool: Tool = .pencil
+
     func select(_ newTool: Tool) {
         if newTool == .pickColor, tool != .pickColor {
             toolBeforePicking = tool
         }
+        if newTool != tool { previousTool = tool }
         tool = newTool
+    }
+
+    /// Apple Pencil double-tap or squeeze set to "switch to eraser": eraser and back.
+    func toggleEraser() {
+        select(tool == .eraser ? previousTool : .eraser)
+    }
+
+    /// Apple Pencil double-tap or squeeze set to "switch to previous tool".
+    func switchToPreviousTool() {
+        select(previousTool)
+    }
+
+    /// Picks a brush type and the Brushes tool together.
+    func selectBrush(_ kind: BrushKind) {
+        settings.brushKind = kind
+        select(.brush)
     }
 
     func applyPicked(_ color: Color32, for button: PointerButton) {

@@ -86,7 +86,7 @@ extension Bitmap {
     }
 
     /// Runs `body` with a Core Graphics context over the pixels, y pointing down.
-    private mutating func withGraphicsContext(antialiased: Bool = true, _ body: (CGContext) -> Void) {
+    mutating func withGraphicsContext(antialiased: Bool = true, _ body: (CGContext) -> Void) {
         let width = width, height = height
         pixels.withUnsafeMutableBytes { buffer in
             guard let context = CGContext(data: buffer.baseAddress, width: width, height: height,
@@ -101,7 +101,7 @@ extension Bitmap {
 }
 
 extension PixelPoint {
-    var centre: CGPoint {
+    public var centre: CGPoint {
         CGPoint(x: Double(x) + 0.5, y: Double(y) + 0.5)
     }
 }

@@ -135,6 +135,10 @@ struct ViewTab: View {
                 VStack(alignment: .leading, spacing: 4) {
                     checkbox("Smooth edges", isOn: $paint.smoothEdges)
                         .help("Anti-aliased brush, lines and shapes. Turn off for a pixel-sharp retro look.")
+                    #if os(iOS)
+                    checkbox("Pencil pressure", isOn: $paint.settings.pressureSensitive)
+                        .help("Press lightly with Apple Pencil for thinner brush strokes.")
+                    #endif
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
                 .padding(.top, 4)

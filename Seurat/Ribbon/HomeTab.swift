@@ -106,16 +106,28 @@ struct HomeTab: View {
                 GridRow {
                     toolButton(.eraser, icon: .eraser)
                     toolButton(.pickColor, icon: .colorPicker)
-                    RibbonSmallButton(title: "Magnifier", showsTitle: false, isEnabled: false, action: {}) { RibbonIcon(kind: .magnifier) }
+                    toolButton(.magnifier, icon: .magnifier)
                 }
             }
         }
     }
 
+    /// Click to paint with the current brush; the menu picks a different brush type.
     private var brushes: some View {
         RibbonGroup(title: "") {
-            RibbonLargeButton(title: "Brushes", isSelected: paint.tool == .brush, action: { paint.select(.brush) }) {
-                RibbonIcon(kind: .brushes)
+            ribbonMenu {
+                Picker("Brush", selection: Binding(get: { paint.settings.brushKind }, set: paint.selectBrush)) {
+                    ForEach(BrushKind.allCases, id: \.self) { Text($0.name).tag($0) }
+                }
+                .pickerStyle(.inline)
+            } label: {
+                RibbonLargeButton(title: "Brushes", isSelected: paint.tool == .brush, showsMenuIndicator: true, action: {}) {
+                    RibbonIcon(kind: .brushes)
+                }
+                .label
+                .help(paint.settings.brushKind.name)
+            } primaryAction: {
+                paint.select(.brush)
             }
         }
     }

@@ -34,6 +34,17 @@ struct CanvasScrollView: UIViewRepresentable {
         scrollView.addSubview(canvas)
         canvas.matchBitmapSize()
         context.coordinator.canvas = canvas
+        // The Magnifier: one zoom step in or out, keeping the tapped point in view.
+        editor.onZoom = { [weak scrollView, weak canvas] zoomIn, point in
+            guard let scrollView, let canvas else { return }
+            let current = scrollView.zoomScale
+            let target = zoomIn ? Zoom.next(above: current) : Zoom.previous(below: current)
+            let size = CGSize(width: scrollView.bounds.width / target, height: scrollView.bounds.height / target)
+            let centre = point.centre
+            scrollView.zoom(to: CGRect(x: centre.x - size.width / 2, y: centre.y - size.height / 2,
+                                       width: size.width, height: size.height), animated: true)
+            canvas.updateOverlay()
+        }
         return scrollView
     }
 
@@ -106,6 +117,10 @@ final class TouchCanvasView: UIView {
         }
         // A trackpad pointer or a hovering Apple Pencil shows its position too.
         addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered(_:))))
+        // Apple Pencil double-tap and squeeze.
+        let pencil = UIPencilInteraction()
+        pencil.delegate = self
+        addInteraction(pencil)
         layer.setNeedsDisplay()
     }
 
@@ -152,6 +167,7 @@ final class TouchCanvasView: UIView {
         default:
             status?.cursor = nil
             status?.colorUnderPointer = nil
+            overlay.updateCursor(nil, zoom: zoom, screenScale: window?.screen.scale ?? 2)
         }
     }
 
@@ -161,33 +177,51 @@ final class TouchCanvasView: UIView {
         let bitmap = editor.document.bitmap
         status?.cursor = bitmap.contains(point) ? point : nil
         status?.colorUnderPointer = editor.paint.tool == .pickColor ? bitmap[point] : nil
+        overlay.updateCursor(editor.previewOutline(at: point), zoom: zoom, screenScale: window?.screen.scale ?? 2)
     }
+
+    /// Apple Pencil force, where 1 is an ordinary press; fingers always press fully.
+    private func pressure(of touch: UITouch) -> Double {
+        touch.type == .pencil ? Double(touch.force) : 1
+    }
+
+    /// With the iPad's "Only Draw with Apple Pencil" setting on, fingers don't draw.
+    private func ignoresFinger(_ touch: UITouch) -> Bool {
+        guard touch.type == .direct else { return false }
+        if #available(iOS 17.5, *) { return UIPencilInteraction.prefersPencilOnlyDrawing }
+        return false
+    }
+
+    private var ignoringTouch = false
 
     // MARK: Touches
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = touches.first else { return }
+        ignoringTouch = ignoresFinger(touch)
+        guard !ignoringTouch else { return }
         // A right click from a mouse or trackpad draws with Colour 2.
         let button: PointerButton = event?.buttonMask.contains(.secondary) == true ? .secondary : .primary
         let point = PixelPoint(touch.location(in: self))
         becomeFirstResponder()
         // Fingers need more room to grab a handle than a pointer or Apple Pencil.
         let reach: CGFloat = touch.type == .direct ? 12 : 6
-        editor.begin(at: point, button: button, clickCount: touch.tapCount, tolerance: reach / zoom)
+        editor.begin(at: point, button: button, clickCount: touch.tapCount, tolerance: reach / zoom, pressure: pressure(of: touch))
         reportCursor(point)
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let touch = touches.first else { return }
+        guard let touch = touches.first, !ignoringTouch else { return }
         let constrained = event?.modifierFlags.contains(.shift) == true
         // Apple Pencil reports up to 240 Hz; coalesced touches keep fast strokes smooth.
         for sample in event?.coalescedTouches(for: touch) ?? [touch] {
-            editor.move(to: PixelPoint(sample.location(in: self)), constrained: constrained)
+            editor.move(to: PixelPoint(sample.location(in: self)), constrained: constrained, pressure: pressure(of: sample))
         }
         reportCursor(PixelPoint(touch.location(in: self)))
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard !ignoringTouch else { return }
         editor.end()
         status?.colorUnderPointer = nil
     }
@@ -261,6 +295,33 @@ final class TouchCanvasView: UIView {
         case #selector(paste(_:)): Clipboard.hasImage
         case #selector(selectAll(_:)): true
         default: super.canPerformAction(action, withSender: sender)
+        }
+    }
+}
+
+extension TouchCanvasView: UIPencilInteractionDelegate {
+    @available(iOS 17.5, *)
+    func pencilInteraction(_ interaction: UIPencilInteraction, didReceiveTap tap: UIPencilInteraction.Tap) {
+        perform(UIPencilInteraction.preferredTapAction)
+    }
+
+    @available(iOS 17.5, *)
+    func pencilInteraction(_ interaction: UIPencilInteraction, didReceiveSqueeze squeeze: UIPencilInteraction.Squeeze) {
+        guard squeeze.phase == .ended else { return }
+        perform(UIPencilInteraction.preferredSqueezeAction)
+    }
+
+    /// Before iPadOS 17.5 only double-tap is reported.
+    func pencilInteractionDidTap(_ interaction: UIPencilInteraction) {
+        perform(UIPencilInteraction.preferredTapAction)
+    }
+
+    /// Follows what the user chose for Apple Pencil in Settings.
+    private func perform(_ action: UIPencilPreferredAction) {
+        switch action {
+        case .switchEraser: editor.paint.toggleEraser()
+        case .switchPrevious: editor.paint.switchToPreviousTool()
+        default: break
         }
     }
 }

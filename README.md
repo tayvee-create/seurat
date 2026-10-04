@@ -25,6 +25,6 @@ xcodebuild -scheme Seurat -destination 'platform=iOS Simulator,name=iPad Pro 13-
 5. **Smooth drawing** — anti-aliased shapes and brush, with a pixel-sharp setting ✅
 6. **Core shapes, editable after drawing** — curve, polygon, triangles, diamond, pentagon, hexagon, arrows; outline/fill solid or none ✅
 7. **Selection & Image** — rectangle/free-form select, transparent selection, clipboard, crop, resize/skew, rotate/flip, text ✅
-8. Brushes & Apple Pencil — brush types, magnifier, pressure, double-tap/squeeze, hover, gestures
+8. **Brushes & Apple Pencil** — brush types, magnifier, pressure, double-tap/squeeze, hover, gestures ✅
 9. Beta & App Store launch
 10. Remaining shapes & extras — stars, callouts, heart, lightning; textured outline/fill; rulers; full screen; wallpaper

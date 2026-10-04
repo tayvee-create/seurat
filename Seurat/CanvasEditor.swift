@@ -1,4 +1,5 @@
 import Combine
+import CoreGraphics
 import Foundation
 import SeuratEngine
 
@@ -23,6 +24,8 @@ final class CanvasEditor: ObservableObject {
     var onOverlayChange: (() -> Void)?
     /// Called when the text box appears, moves, changes or goes away.
     var onTextBoxChange: (() -> Void)?
+    /// Zooms one step in (or out) keeping `point` in view: the Magnifier.
+    var onZoom: ((_ zoomIn: Bool, _ point: PixelPoint) -> Void)?
     /// The top-left of the visible part of the picture, where Paste puts things.
     var visibleOrigin: () -> PixelPoint = { PixelPoint(x: 0, y: 0) }
 
@@ -58,7 +61,8 @@ final class CanvasEditor: ObservableObject {
 
     /// `clickCount` is 2 for a double-click (it closes a polygon). `tolerance` is how
     /// many image pixels a press may miss a handle by, which depends on zoom.
-    func begin(at point: PixelPoint, button: PointerButton, clickCount: Int = 1, tolerance: Double = 3) {
+    /// `pressure` is Apple Pencil force (1 for an ordinary press), used by brushes.
+    func begin(at point: PixelPoint, button: PointerButton, clickCount: Int = 1, tolerance: Double = 3, pressure: Double = 1) {
         // Clicks inside the text box go to the text view, so this is a click outside.
         if textBox != nil {
             commitText()
@@ -81,6 +85,11 @@ final class CanvasEditor: ObservableObject {
         }
         guard stroke == nil else { return }
         let tool = paint.tool, settings = paint.settings
+        if tool == .magnifier {
+            // Click to zoom in, right-click to zoom out, as in Paint.
+            onZoom?(button == .primary, point)
+            return
+        }
         if tool == .text {
             textDrag = (point, PixelRect(point, point))
             onOverlayChange?()
@@ -100,11 +109,11 @@ final class CanvasEditor: ObservableObject {
         }
         bitmapBeforeStroke = document.bitmap
         document.edit { bitmap in
-            stroke = Stroke(tool: tool, button: button, settings: settings, at: point, on: &bitmap)
+            stroke = Stroke(tool: tool, button: button, settings: settings, at: point, pressure: pressure, on: &bitmap)
         }
     }
 
-    func move(to point: PixelPoint, constrained: Bool) {
+    func move(to point: PixelPoint, constrained: Bool, pressure: Double = 1) {
         if let drag = textDrag {
             textDrag = (drag.start, PixelRect(drag.start, point))
             onOverlayChange?()
@@ -126,7 +135,7 @@ final class CanvasEditor: ObservableObject {
         }
         guard stroke != nil else { return }
         document.edit { bitmap in
-            stroke!.move(to: point, on: &bitmap)
+            stroke!.move(to: point, pressure: pressure, on: &bitmap)
         }
     }
 
@@ -287,6 +296,27 @@ final class CanvasEditor: ObservableObject {
             status?.liveSize = nil
         }
         onOverlayChange?()
+    }
+
+    // MARK: Pointer preview
+
+    /// The outline of what the current tool would paint at `point`, drawn under a
+    /// hovering pointer or Apple Pencil: a circle for brushes, a square for the
+    /// pencil and eraser. Nil for tools without a size.
+    func previewOutline(at point: PixelPoint) -> CGPath? {
+        let settings = paint.settings, c = point.centre
+        let side: Double
+        switch paint.tool {
+        case .brush:
+            let width = settings.brushKind.width(for: settings.lineWidth)
+            guard width >= 3 else { return nil }
+            return CGPath(ellipseIn: CGRect(x: c.x - width / 2, y: c.y - width / 2, width: width, height: width), transform: nil)
+        case .eraser: side = Double(settings.eraserSize)
+        case .pencil where settings.pencilSize > 1: side = Double(settings.pencilSize)
+        default: return nil
+        }
+        let origin = CGPoint(x: Double(point.x - Int(side) / 2), y: Double(point.y - Int(side) / 2))
+        return CGPath(rect: CGRect(origin: origin, size: CGSize(width: side, height: side)), transform: nil)
     }
 
     // MARK: Text

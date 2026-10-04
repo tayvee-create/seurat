@@ -33,6 +33,16 @@ struct CanvasScrollView: NSViewRepresentable {
         scrollView.documentView = MacCanvasView(editor: editor)
 
         context.coordinator.observe(scrollView)
+        // The Magnifier: one zoom step in or out, keeping the clicked point in view.
+        let coordinator = context.coordinator
+        editor.onZoom = { [weak scrollView] zoomIn, point in
+            guard let scrollView, let canvas = scrollView.documentView else { return }
+            let current = scrollView.magnification
+            let target = zoomIn ? Zoom.next(above: current) : Zoom.previous(below: current)
+            scrollView.setMagnification(target, centeredAt: scrollView.contentView.convert(point.centre, from: canvas))
+            coordinator.zoom.wrappedValue = target
+            (canvas as? MacCanvasView)?.updateOverlay()
+        }
         return scrollView
     }
 
@@ -168,6 +178,7 @@ final class MacCanvasView: NSView {
     override func mouseExited(with event: NSEvent) {
         status?.cursor = nil
         status?.colorUnderPointer = nil
+        overlay.updateCursor(nil, zoom: zoom, screenScale: window?.backingScaleFactor ?? 2)
     }
 
     /// Shows the pixel under the pointer in the status bar, or clears it off the
@@ -176,6 +187,12 @@ final class MacCanvasView: NSView {
         let bitmap = editor.document.bitmap
         status?.cursor = bitmap.contains(point) ? point : nil
         status?.colorUnderPointer = editor.paint.tool == .pickColor ? bitmap[point] : nil
+        overlay.updateCursor(editor.previewOutline(at: point), zoom: zoom, screenScale: window?.backingScaleFactor ?? 2)
+    }
+
+    /// Pen pressure from a graphics tablet; mice and trackpads always press fully.
+    private func pressure(for event: NSEvent) -> Double {
+        event.subtype == .tabletPoint ? Double(event.pressure) * 2 : 1
     }
 
     // MARK: Mouse
@@ -194,12 +211,13 @@ final class MacCanvasView: NSView {
     private func press(_ event: NSEvent, button: PointerButton) {
         window?.makeFirstResponder(self)
         // Handles are easy to grab: 5 screen points either way at any zoom.
-        editor.begin(at: pixel(for: event), button: button, clickCount: event.clickCount, tolerance: 5 / zoom)
+        editor.begin(at: pixel(for: event), button: button, clickCount: event.clickCount, tolerance: 5 / zoom,
+                     pressure: pressure(for: event))
     }
 
     override func mouseDragged(with event: NSEvent) {
         let point = pixel(for: event)
-        editor.move(to: point, constrained: event.modifierFlags.contains(.shift))
+        editor.move(to: point, constrained: event.modifierFlags.contains(.shift), pressure: pressure(for: event))
         reportCursor(point)
     }
 

@@ -1,7 +1,7 @@
 /// The drawing tools.
 public enum Tool: String, CaseIterable, Sendable {
     case select, freeFormSelect
-    case pencil, fill, eraser, pickColor, brush, text
+    case pencil, fill, eraser, pickColor, magnifier, brush, text
     case line, curve, ellipse, rectangle, roundedRectangle, polygon
     case triangle, rightTriangle, diamond, pentagon, hexagon
     case rightArrow, leftArrow, upArrow, downArrow
@@ -21,6 +21,7 @@ public enum Tool: String, CaseIterable, Sendable {
         case .fill: "Fill With Colour"
         case .eraser: "Eraser"
         case .pickColor: "Colour Picker"
+        case .magnifier: "Magnifier"
         case .brush: "Brush"
         case .text: "Text"
         case .line: "Line"
@@ -106,6 +107,10 @@ public struct ToolSettings: Equatable, Sendable {
     /// The Text tool's font, and whether its box is filled with Colour 2.
     public var textStyle = TextStyle()
     public var textOpaque = false
+    /// Which brush the Brushes button paints with.
+    public var brushKind = BrushKind.brush
+    /// Apple Pencil pressure narrows brush strokes when pressing lightly.
+    public var pressureSensitive = true
 
     public init() {}
 
@@ -125,7 +130,7 @@ public struct ToolSettings: Equatable, Sendable {
         switch tool {
         case .pencil: pencilSizes
         case .eraser: eraserSizes
-        case .fill, .pickColor, .select, .freeFormSelect, .text: []
+        case .fill, .pickColor, .magnifier, .select, .freeFormSelect, .text: []
         default: lineWidths
         }
     }
@@ -135,7 +140,7 @@ public struct ToolSettings: Equatable, Sendable {
         switch tool {
         case .pencil: pencilSize
         case .eraser: eraserSize
-        case .fill, .pickColor, .select, .freeFormSelect, .text: nil
+        case .fill, .pickColor, .magnifier, .select, .freeFormSelect, .text: nil
         default: lineWidth
         }
     }
@@ -144,7 +149,7 @@ public struct ToolSettings: Equatable, Sendable {
         switch tool {
         case .pencil: pencilSize = size
         case .eraser: eraserSize = size
-        case .fill, .pickColor, .select, .freeFormSelect, .text: break
+        case .fill, .pickColor, .magnifier, .select, .freeFormSelect, .text: break
         default: lineWidth = size
         }
     }
@@ -163,29 +168,25 @@ public struct Stroke {
     public private(set) var pickedColor: Color32?
 
     private var last: PixelPoint
-    /// The image before the stroke, for the smooth brush, which redraws its whole
-    /// path on every move.
-    private let original: Bitmap?
-    /// Every point of a smooth brush stroke. Drawing it piece by piece would double
-    /// up the soft edges where pieces overlap.
-    private var brushPoints: [PixelPoint] = []
+    /// The brushes keep their own record of the stroke (see BrushStroke).
+    private var brush: BrushStroke?
 
-    private var isSmoothBrush: Bool {
-        tool == .brush && settings.smoothEdges
-    }
-
-    public init(tool: Tool, button: PointerButton, settings: ToolSettings, at point: PixelPoint, on bitmap: inout Bitmap) {
-        precondition(!tool.isShape && !tool.isSelection && tool != .text, "Shapes, selections and text have their own sessions")
+    /// `pressure` is Apple Pencil force, 1 for normal; only brushes use it.
+    public init(tool: Tool, button: PointerButton, settings: ToolSettings, at point: PixelPoint, pressure: Double = 1,
+                on bitmap: inout Bitmap) {
+        precondition(!tool.isShape && !tool.isSelection && tool != .text && tool != .magnifier,
+                     "Shapes, selections, text and the magnifier are handled elsewhere")
         self.tool = tool
         self.button = button
         self.settings = settings
         last = point
-        original = tool == .brush && settings.smoothEdges ? bitmap : nil
 
         switch tool {
-        case .brush where isSmoothBrush:
-            brushPoints = [point]
-            bitmap.drawSmoothPath(through: brushPoints, color: settings.color(for: button), width: settings.lineWidth)
+        case .brush:
+            brush = BrushStroke(kind: settings.brushKind, color: settings.color(for: button), size: settings.lineWidth,
+                                smooth: settings.smoothEdges, pressureSensitive: settings.pressureSensitive,
+                                original: bitmap, start: point)
+            brush!.add(point, pressure: pressure, to: &bitmap)
         case .fill:
             bitmap.floodFill(from: point, with: settings.color(for: button))
         case .pickColor:
@@ -195,14 +196,11 @@ public struct Stroke {
         }
     }
 
-    public mutating func move(to point: PixelPoint, on bitmap: inout Bitmap) {
+    public mutating func move(to point: PixelPoint, pressure: Double = 1, on bitmap: inout Bitmap) {
         switch tool {
-        case .brush where isSmoothBrush:
-            guard point != last else { return }
-            brushPoints.append(point)
-            bitmap = original!
-            bitmap.drawSmoothPath(through: brushPoints, color: settings.color(for: button), width: settings.lineWidth)
-        case .pencil, .brush, .eraser:
+        case .brush:
+            brush?.add(point, pressure: pressure, to: &bitmap)
+        case .pencil, .eraser:
             guard point != last else { return }
             draw(from: last, to: point, on: &bitmap)
         case .pickColor:
@@ -217,8 +215,6 @@ public struct Stroke {
         switch tool {
         case .pencil:
             bitmap.drawLine(from: a, to: b, color: settings.color(for: button), width: settings.pencilSize, squarePen: true)
-        case .brush:
-            bitmap.drawLine(from: a, to: b, color: settings.color(for: button), width: settings.lineWidth)
         case .eraser:
             let size = settings.eraserSize
             Bitmap.forEachLinePoint(from: a, to: b) { p in
