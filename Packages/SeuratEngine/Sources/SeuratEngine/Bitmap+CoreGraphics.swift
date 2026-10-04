@@ -1,0 +1,51 @@
+import CoreGraphics
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+
+extension Bitmap {
+    static let bitmapInfo = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+    static let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
+
+    /// Decodes any image format ImageIO understands. Transparent areas are flattened
+    /// onto white, because a classic bitmap has no alpha channel.
+    public init?(imageData: Data) {
+        guard let source = CGImageSourceCreateWithData(imageData as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        self.init(cgImage: image)
+    }
+
+    public init?(cgImage image: CGImage) {
+        let width = image.width, height = image.height
+        guard width > 0, height > 0 else { return nil }
+        var pixels = [UInt32](repeating: Color32.white.argb, count: width * height)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: width, height: height,
+                                          bitsPerComponent: 8, bytesPerRow: width * 4,
+                                          space: Self.colorSpace, bitmapInfo: Self.bitmapInfo) else { return false }
+            context.interpolationQuality = .none
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return nil }
+        self.init(width: width, height: height)
+        self.pixels = pixels
+    }
+
+    /// A Core Graphics image of the current pixels, for display or encoding.
+    public func makeCGImage() -> CGImage {
+        let data = pixels.withUnsafeBytes { Data($0) }
+        return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+                       bytesPerRow: width * 4, space: Self.colorSpace,
+                       bitmapInfo: CGBitmapInfo(rawValue: Self.bitmapInfo),
+                       provider: CGDataProvider(data: data as CFData)!,
+                       decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
+    }
+
+    public func pngData() -> Data? {
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(destination, makeCGImage(), nil)
+        return CGImageDestinationFinalize(destination) ? data as Data : nil
+    }
+}

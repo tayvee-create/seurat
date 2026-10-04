@@ -1,0 +1,373 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		229433745EBF958E0087F3A5 /* StrokeController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EB95211132E527E646B8758 /* StrokeController.swift */; };
+		2D59113120EEBB3BE7E1A9D8 /* CanvasScrollView+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE49898B7559380A9D29F633 /* CanvasScrollView+iOS.swift */; };
+		3BA8DF58EAB5212E90BE8990 /* SeuratApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28FBA289940C39370A878B57 /* SeuratApp.swift */; };
+		64080E11DE4CF72F8D61A58D /* SeuratEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 09EC63C80E629173F7D2716C /* SeuratEngine */; };
+		7493D3912861D2C837ED832B /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DD72ED86E2380E49FC00594 /* ContentView.swift */; };
+		90828C8E0B15F9693B04F27A /* SeuratDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 883CBC799C44A31586EF6FFE /* SeuratDocument.swift */; };
+		BF954F8D4497E78BD485AF10 /* CanvasScrollView+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = C60CEFC1B577076767667B15 /* CanvasScrollView+macOS.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		0C3F3E3E9FA7B78A5B8CF5BD /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		0EB95211132E527E646B8758 /* StrokeController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StrokeController.swift; sourceTree = "<group>"; };
+		18E7BFB9ED5F11E701232841 /* Seurat.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Seurat.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1DD72ED86E2380E49FC00594 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		28FBA289940C39370A878B57 /* SeuratApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeuratApp.swift; sourceTree = "<group>"; };
+		883CBC799C44A31586EF6FFE /* SeuratDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeuratDocument.swift; sourceTree = "<group>"; };
+		946AFC2DBCB2FCB7EC63861B /* SeuratEngine */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SeuratEngine; path = Packages/SeuratEngine; sourceTree = SOURCE_ROOT; };
+		BE49898B7559380A9D29F633 /* CanvasScrollView+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CanvasScrollView+iOS.swift"; sourceTree = "<group>"; };
+		C60CEFC1B577076767667B15 /* CanvasScrollView+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CanvasScrollView+macOS.swift"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A68E5CC41D639C52351B528E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				64080E11DE4CF72F8D61A58D /* SeuratEngine in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		21DF4558C96467FB78707B24 /* Canvas */ = {
+			isa = PBXGroup;
+			children = (
+				BE49898B7559380A9D29F633 /* CanvasScrollView+iOS.swift */,
+				C60CEFC1B577076767667B15 /* CanvasScrollView+macOS.swift */,
+			);
+			path = Canvas;
+			sourceTree = "<group>";
+		};
+		3CDDA666AB99A61ED0378E72 = {
+			isa = PBXGroup;
+			children = (
+				C91D5FCA5CDD3C704DF1568E /* Packages */,
+				A0185793D23ED7CBC984B78E /* Seurat */,
+				EA904AA39B2FF5A02581A5E7 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A0185793D23ED7CBC984B78E /* Seurat */ = {
+			isa = PBXGroup;
+			children = (
+				1DD72ED86E2380E49FC00594 /* ContentView.swift */,
+				0C3F3E3E9FA7B78A5B8CF5BD /* Info.plist */,
+				28FBA289940C39370A878B57 /* SeuratApp.swift */,
+				883CBC799C44A31586EF6FFE /* SeuratDocument.swift */,
+				0EB95211132E527E646B8758 /* StrokeController.swift */,
+				21DF4558C96467FB78707B24 /* Canvas */,
+			);
+			path = Seurat;
+			sourceTree = "<group>";
+		};
+		C91D5FCA5CDD3C704DF1568E /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				946AFC2DBCB2FCB7EC63861B /* SeuratEngine */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		EA904AA39B2FF5A02581A5E7 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				18E7BFB9ED5F11E701232841 /* Seurat.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		84B0F69F3B7368CB7DA7FB90 /* Seurat */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 514AA94928663D7750C61B7B /* Build configuration list for PBXNativeTarget "Seurat" */;
+			buildPhases = (
+				66277F36CB10E72155157032 /* Sources */,
+				A68E5CC41D639C52351B528E /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Seurat;
+			packageProductDependencies = (
+				09EC63C80E629173F7D2716C /* SeuratEngine */,
+			);
+			productName = Seurat;
+			productReference = 18E7BFB9ED5F11E701232841 /* Seurat.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		5B79004CF503DA7C9A09E86D /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = CBB19A386BED46E63254E771 /* Build configuration list for PBXProject "Seurat" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 3CDDA666AB99A61ED0378E72;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				3EDFD096FCE922F73D9D1001 /* XCLocalSwiftPackageReference "Packages/SeuratEngine" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = EA904AA39B2FF5A02581A5E7 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				84B0F69F3B7368CB7DA7FB90 /* Seurat */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		66277F36CB10E72155157032 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2D59113120EEBB3BE7E1A9D8 /* CanvasScrollView+iOS.swift in Sources */,
+				BF954F8D4497E78BD485AF10 /* CanvasScrollView+macOS.swift in Sources */,
+				7493D3912861D2C837ED832B /* ContentView.swift in Sources */,
+				3BA8DF58EAB5212E90BE8990 /* SeuratApp.swift in Sources */,
+				90828C8E0B15F9693B04F27A /* SeuratDocument.swift in Sources */,
+				229433745EBF958E0087F3A5 /* StrokeController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		43A268001F6B79377A895AD6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				INFOPLIST_FILE = Seurat/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "io.github.tayvee-create.Seurat";
+				PRODUCT_NAME = Seurat;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Release;
+		};
+		6AE74B35FFE66DA37D67CBE0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				INFOPLIST_FILE = Seurat/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "io.github.tayvee-create.Seurat";
+				PRODUCT_NAME = Seurat;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Debug;
+		};
+		923884175FE80F40C5A70774 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		D6BC5396ACE8575F6937724A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		514AA94928663D7750C61B7B /* Build configuration list for PBXNativeTarget "Seurat" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6AE74B35FFE66DA37D67CBE0 /* Debug */,
+				43A268001F6B79377A895AD6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CBB19A386BED46E63254E771 /* Build configuration list for PBXProject "Seurat" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				923884175FE80F40C5A70774 /* Debug */,
+				D6BC5396ACE8575F6937724A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		3EDFD096FCE922F73D9D1001 /* XCLocalSwiftPackageReference "Packages/SeuratEngine" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/SeuratEngine;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		09EC63C80E629173F7D2716C /* SeuratEngine */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SeuratEngine;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 5B79004CF503DA7C9A09E86D /* Project object */;
+}

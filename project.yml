@@ -1,0 +1,56 @@
+name: Seurat
+options:
+  bundleIdPrefix: io.github.tayvee-create
+  deploymentTarget:
+    macOS: "14.0"
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  # The drawing engine is UI-free and shared by both platforms.
+  SeuratEngine:
+    path: Packages/SeuratEngine
+targets:
+  Seurat:
+    type: application
+    supportedDestinations: [macOS, iOS]
+    sources:
+      - Seurat
+    dependencies:
+      - package: SeuratEngine
+    info:
+      path: Seurat/Info.plist
+      properties:
+        CFBundleName: Seurat
+        CFBundleDisplayName: Seurat
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.graphics-design
+        NSHumanReadableCopyright: "Copyright © 2026 Huw Rowlands."
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: PNG Image
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.png]
+        # iPad
+        UISupportsDocumentBrowser: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.tayvee-create.Seurat
+        PRODUCT_NAME: Seurat
+        TARGETED_DEVICE_FAMILY: "2"
+        SUPPORTS_MACCATALYST: NO
+        ENABLE_APP_SANDBOX: YES
+        ENABLE_USER_SELECTED_FILES: readwrite
+        ENABLE_HARDENED_RUNTIME: YES
