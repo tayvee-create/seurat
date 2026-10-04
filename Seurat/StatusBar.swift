@@ -15,8 +15,9 @@ struct StatusBar: View {
                 Text(status.cursor.map { "\($0.x), \($0.y)px" } ?? "")
             }
             divider
-            // Selection size arrives with the selection tools in milestone 7.
-            item(systemImage: "rectangle.dashed", width: 130) { Text("") }
+            item(systemImage: "rectangle.dashed", width: 130) {
+                Text(status.liveSize.map { "\($0.width) × \($0.height)px" } ?? "")
+            }
             divider
             item(systemImage: "photo", width: 150) {
                 Text("\(document.bitmap.width) × \(document.bitmap.height)px")

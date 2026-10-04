@@ -1,5 +1,6 @@
 /// The drawing tools.
 public enum Tool: String, CaseIterable, Sendable {
+    case select, freeFormSelect
     case pencil, fill, eraser, pickColor, brush
     case line, curve, ellipse, rectangle, roundedRectangle, polygon
     case triangle, rightTriangle, diamond, pentagon, hexagon
@@ -14,6 +15,8 @@ public enum Tool: String, CaseIterable, Sendable {
 
     public var name: String {
         switch self {
+        case .select: "Select"
+        case .freeFormSelect: "Free-form Select"
         case .pencil: "Pencil"
         case .fill: "Fill With Colour"
         case .eraser: "Eraser"
@@ -61,6 +64,11 @@ public enum Tool: String, CaseIterable, Sendable {
         Self.shapes.contains(self)
     }
 
+    /// The selection tools, which make a SelectionSession.
+    public var isSelection: Bool {
+        self == .select || self == .freeFormSelect
+    }
+
     /// Shapes with an inside, which take the Outline and Fill options.
     public var isClosedShape: Bool {
         self == .polygon || shapeKind != nil
@@ -92,6 +100,8 @@ public struct ToolSettings: Equatable, Sendable {
     public var shapeFill = false
     /// Anti-aliased brush and shapes. Pencil, fill and eraser are always pixel-sharp.
     public var smoothEdges = true
+    /// Selections and pastes treat Colour 2 as see-through when stamped.
+    public var transparentSelection = false
 
     public init() {}
 
@@ -111,7 +121,7 @@ public struct ToolSettings: Equatable, Sendable {
         switch tool {
         case .pencil: pencilSizes
         case .eraser: eraserSizes
-        case .fill, .pickColor: []
+        case .fill, .pickColor, .select, .freeFormSelect: []
         default: lineWidths
         }
     }
@@ -121,7 +131,7 @@ public struct ToolSettings: Equatable, Sendable {
         switch tool {
         case .pencil: pencilSize
         case .eraser: eraserSize
-        case .fill, .pickColor: nil
+        case .fill, .pickColor, .select, .freeFormSelect: nil
         default: lineWidth
         }
     }
@@ -130,7 +140,7 @@ public struct ToolSettings: Equatable, Sendable {
         switch tool {
         case .pencil: pencilSize = size
         case .eraser: eraserSize = size
-        case .fill, .pickColor: break
+        case .fill, .pickColor, .select, .freeFormSelect: break
         default: lineWidth = size
         }
     }
@@ -161,7 +171,7 @@ public struct Stroke {
     }
 
     public init(tool: Tool, button: PointerButton, settings: ToolSettings, at point: PixelPoint, on bitmap: inout Bitmap) {
-        precondition(!tool.isShape, "Shapes are drawn with ShapeSession")
+        precondition(!tool.isShape && !tool.isSelection, "Shapes and selections have their own sessions")
         self.tool = tool
         self.button = button
         self.settings = settings

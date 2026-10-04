@@ -8,7 +8,7 @@ import SwiftUI
 /// magnification, so the canvas view itself always works in image pixels and the
 /// layer's nearest-neighbour filter keeps every pixel a crisp square.
 struct CanvasScrollView: NSViewRepresentable {
-    let document: SeuratDocument
+    let editor: CanvasEditor
     let paint: PaintState
     let status: StatusModel
     @Binding var zoom: CGFloat
@@ -30,7 +30,7 @@ struct CanvasScrollView: NSViewRepresentable {
         scrollView.automaticallyAdjustsContentInsets = false
         scrollView.contentInsets = NSEdgeInsets(top: CanvasStyle.margin, left: CanvasStyle.margin,
                                                 bottom: CanvasStyle.margin, right: CanvasStyle.margin)
-        scrollView.documentView = MacCanvasView(stroke: StrokeController(document: document, paint: paint))
+        scrollView.documentView = MacCanvasView(editor: editor)
 
         context.coordinator.observe(scrollView)
         return scrollView
@@ -39,10 +39,10 @@ struct CanvasScrollView: NSViewRepresentable {
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         context.coordinator.zoom = $zoom
         let canvas = scrollView.documentView as! MacCanvasView
-        canvas.show(document)
         canvas.matchBitmapSize()
-        canvas.stroke.paint = paint
-        canvas.stroke.undoManager = undoManager
+        editor.paint = paint
+        editor.undoManager = undoManager
+        editor.status = status
         canvas.status = status
         // Zoomed out, smoothing averages pixels so thin lines don't break up.
         canvas.layer?.minificationFilter = paint.settings.smoothEdges ? .linear : .nearest
@@ -83,29 +83,29 @@ private final class TopLeftClipView: NSClipView {
 }
 
 final class MacCanvasView: NSView {
-    let stroke: StrokeController
+    let editor: CanvasEditor
     weak var status: StatusModel?
     private var overlay: SelectionOverlay!
+    private var documentObserver: AnyCancellable?
 
-    init(stroke: StrokeController) {
-        self.stroke = stroke
+    init(editor: CanvasEditor) {
+        self.editor = editor
         super.init(frame: .zero)
         wantsLayer = true
         layer?.magnificationFilter = .nearest
         layer?.minificationFilter = .nearest
         overlay = SelectionOverlay(in: layer!)
-        stroke.onOverlayChange = { [weak self] in self?.updateOverlay() }
-    }
-
-    private var zoom: CGFloat {
-        enclosingScrollView?.magnification ?? 1
-    }
-
-    /// Redraws the live shape's selection box and handles.
-    func updateOverlay() {
-        let session = stroke.shapeSession
-        overlay.update(box: session?.selectionBox, handles: session?.handles ?? [], zoom: zoom,
-                       screenScale: window?.backingScaleFactor ?? 2)
+        editor.onOverlayChange = { [weak self] in self?.updateOverlay() }
+        editor.visibleOrigin = { [weak self] in
+            guard let self else { return PixelPoint(x: 0, y: 0) }
+            let origin = visibleRect.origin
+            return PixelPoint(x: max(Int(origin.x.rounded(.up)), 0), y: max(Int(origin.y.rounded(.up)), 0))
+        }
+        // Redraw whenever the picture changes (strokes, undo, paste, revert) rather
+        // than waiting for SwiftUI, which doesn't update a representable whose inputs
+        // haven't changed.
+        documentObserver = editor.document.objectWillChange.sink { [weak self] in self?.needsDisplay = true }
+        matchBitmapSize()
     }
 
     required init?(coder: NSCoder) {
@@ -115,28 +115,36 @@ final class MacCanvasView: NSView {
     override var isFlipped: Bool { true }
     override var wantsUpdateLayer: Bool { true }
 
-    private var documentObserver: AnyCancellable?
+    private var zoom: CGFloat {
+        enclosingScrollView?.magnification ?? 1
+    }
 
-    /// Redraws whenever the document changes — strokes, undo, redo or revert — rather
-    /// than waiting for SwiftUI, which doesn't update a representable whose inputs
-    /// haven't changed.
-    func show(_ document: SeuratDocument) {
-        guard documentObserver == nil || stroke.document !== document else { return }
-        stroke.document = document
-        documentObserver = document.objectWillChange.sink { [weak self] in self?.needsDisplay = true }
-        needsDisplay = true
+    /// Redraws the outline and handles of the live shape or selection.
+    func updateOverlay() {
+        let overlayShape = editor.overlayGeometry
+        overlay.update(box: overlayShape.box, handles: overlayShape.handles, path: overlayShape.path, zoom: zoom,
+                       screenScale: window?.backingScaleFactor ?? 2)
     }
 
     /// AppKit calls this once per frame at most, after the change has landed.
     override func updateLayer() {
         matchBitmapSize()
-        layer?.contents = stroke.document.bitmap.makeCGImage()
+        layer?.contents = editor.document.bitmap.makeCGImage()
     }
 
     func matchBitmapSize() {
-        let bitmap = stroke.document.bitmap
+        let bitmap = editor.document.bitmap
         let size = CGSize(width: bitmap.width, height: bitmap.height)
         if frame.size != size { setFrameSize(size) }
+    }
+
+    /// Takes keyboard focus when the window opens, so ⌘V works straight away.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let window, window.firstResponder === window else { return }
+            window.makeFirstResponder(self)
+        }
     }
 
     override func resetCursorRects() {
@@ -162,10 +170,12 @@ final class MacCanvasView: NSView {
     /// Shows the pixel under the pointer in the status bar, or clears it off the
     /// image. With the colour picker, also shows the colour there.
     private func reportCursor(_ point: PixelPoint) {
-        let bitmap = stroke.document.bitmap
+        let bitmap = editor.document.bitmap
         status?.cursor = bitmap.contains(point) ? point : nil
-        status?.colorUnderPointer = stroke.paint.tool == .pickColor ? bitmap[point] : nil
+        status?.colorUnderPointer = editor.paint.tool == .pickColor ? bitmap[point] : nil
     }
+
+    // MARK: Mouse
 
     // Right-drag and Control-drag draw with Colour 2.
 
@@ -181,25 +191,12 @@ final class MacCanvasView: NSView {
     private func press(_ event: NSEvent, button: PointerButton) {
         window?.makeFirstResponder(self)
         // Handles are easy to grab: 5 screen points either way at any zoom.
-        stroke.begin(at: pixel(for: event), button: button, clickCount: event.clickCount, tolerance: 5 / zoom)
-    }
-
-    // Return and Escape stamp a live shape onto the picture; Delete removes it.
-
-    override var acceptsFirstResponder: Bool { true }
-
-    override func keyDown(with event: NSEvent) {
-        guard stroke.shapeSession != nil else { return super.keyDown(with: event) }
-        switch event.keyCode {
-        case 36, 76, 53: stroke.commitShape()      // Return, Enter, Escape
-        case 51, 117: stroke.deleteShape()        // Delete, Forward Delete
-        default: super.keyDown(with: event)
-        }
+        editor.begin(at: pixel(for: event), button: button, clickCount: event.clickCount, tolerance: 5 / zoom)
     }
 
     override func mouseDragged(with event: NSEvent) {
         let point = pixel(for: event)
-        stroke.move(to: point, constrained: event.modifierFlags.contains(.shift))
+        editor.move(to: point, constrained: event.modifierFlags.contains(.shift))
         reportCursor(point)
     }
 
@@ -208,15 +205,51 @@ final class MacCanvasView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
-        stroke.end()
+        editor.end()
     }
 
     override func rightMouseUp(with event: NSEvent) {
-        stroke.end()
+        editor.end()
     }
 
     private func pixel(for event: NSEvent) -> PixelPoint {
         PixelPoint(convert(event.locationInWindow, from: nil))
+    }
+
+    // MARK: Keyboard and Edit menu
+
+    override var acceptsFirstResponder: Bool { true }
+
+    /// Return and Escape stamp a live shape or selection onto the picture; Delete
+    /// removes it.
+    override func keyDown(with event: NSEvent) {
+        guard editor.hasLiveItem else { return super.keyDown(with: event) }
+        switch event.keyCode {
+        case 36, 76, 53: editor.commitLive()      // Return, Enter, Escape
+        case 51, 117: editor.deleteLive()         // Delete, Forward Delete
+        default: super.keyDown(with: event)
+        }
+    }
+
+    // The standard Edit menu items reach these through the responder chain, so text
+    // fields elsewhere keep their own Cut, Copy and Paste.
+
+    @objc func cut(_ sender: Any?) { editor.cut() }
+    @objc func copy(_ sender: Any?) { editor.copy() }
+    @objc func paste(_ sender: Any?) { editor.pasteFromClipboard() }
+    @objc func delete(_ sender: Any?) { editor.deleteLive() }
+    override func selectAll(_ sender: Any?) { editor.selectAll() }
+}
+
+extension MacCanvasView: NSMenuItemValidation {
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        switch item.action {
+        case #selector(cut(_:)), #selector(copy(_:)): editor.hasSelection
+        case #selector(delete(_:)): editor.hasLiveItem
+        case #selector(paste(_:)): Clipboard.hasImage
+        case #selector(selectAll(_:)): true
+        default: true
+        }
     }
 }
 

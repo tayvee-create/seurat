@@ -4,16 +4,22 @@ struct ContentView: View {
     /// Not observed here: the canvas and status bar watch the document themselves,
     /// so a stroke doesn't re-evaluate the ribbon.
     let document: SeuratDocument
+    @StateObject private var editor: CanvasEditor
     @Environment(\.undoManager) private var undoManager
     @StateObject private var paint = PaintState()
     @StateObject private var status = StatusModel()
     @State private var zoom: CGFloat = 1
     @AppStorage("showsStatusBar") private var showsStatusBar = true
 
+    init(document: SeuratDocument) {
+        self.document = document
+        _editor = StateObject(wrappedValue: CanvasEditor(document: document))
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             Ribbon(paint: paint, zoom: $zoom, showsStatusBar: $showsStatusBar, undoManager: undoManager)
-            CanvasScrollView(document: document, paint: paint, status: status, zoom: $zoom, undoManager: undoManager)
+            CanvasScrollView(editor: editor, paint: paint, status: status, zoom: $zoom, undoManager: undoManager)
             if showsStatusBar {
                 StatusBar(document: document, status: status, paint: paint, zoom: $zoom)
             }

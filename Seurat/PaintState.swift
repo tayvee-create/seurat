@@ -77,4 +77,6 @@ final class StatusModel: ObservableObject {
     /// With the colour picker, the colour under the pointer, shown live in the
     /// status bar's colour readout.
     @Published var colorUnderPointer: Color32?
+    /// The size of the selection or shape being drawn or edited.
+    @Published var liveSize: PixelSize?
 }

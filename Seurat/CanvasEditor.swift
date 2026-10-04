@@ -1,0 +1,372 @@
+import Combine
+import Foundation
+import SeuratEngine
+
+/// Everything that edits the picture, for one window. Pointer input (mouse,
+/// trackpad, finger, Apple Pencil) arrives as pixel coordinates plus a button and
+/// the Shift state, so tools behave identically on every device; the ribbon, menus
+/// and keyboard shortcuts call the commands (copy, paste, crop, rotate…).
+///
+/// The tools themselves live in the engine: freehand tools run a Stroke; shapes run
+/// a ShapeSession and selections a SelectionSession, both of which stay live
+/// (movable, resizable) until they're committed.
+final class CanvasEditor: ObservableObject {
+    let document: SeuratDocument
+    var paint: PaintState! {
+        didSet { if paint !== oldValue { observePaint() } }
+    }
+    weak var undoManager: UndoManager? {
+        didSet { if undoManager !== oldValue { observeUndo() } }
+    }
+    weak var status: StatusModel?
+    /// Called whenever the live shape's or selection's outline and handles change.
+    var onOverlayChange: (() -> Void)?
+    /// The top-left of the visible part of the picture, where Paste puts things.
+    var visibleOrigin: () -> PixelPoint = { PixelPoint(x: 0, y: 0) }
+
+    /// Whether there's a selection for Cut, Copy, Crop and Delete to act on.
+    @Published private(set) var hasSelection = false
+
+    private var stroke: Stroke?
+    private var bitmapBeforeStroke: Bitmap?
+    private(set) var shapeSession: ShapeSession? {
+        didSet { liveChanged() }
+    }
+    private(set) var selectionSession: SelectionSession? {
+        didSet { liveChanged() }
+    }
+    /// Whether the live shape's or selection's undo step has been recorded yet. It's
+    /// recorded once it first changes the picture; moving and restyling it afterwards
+    /// are part of the same step, so ⌘Z takes the whole thing away.
+    private var liveUndoRegistered = false
+    private var paintObservers: [AnyCancellable] = []
+    private var undoObservers: [AnyCancellable] = []
+
+    init(document: SeuratDocument) {
+        self.document = document
+    }
+
+    // MARK: Pointer input
+
+    /// `clickCount` is 2 for a double-click (it closes a polygon). `tolerance` is how
+    /// many image pixels a press may miss a handle by, which depends on zoom.
+    func begin(at point: PixelPoint, button: PointerButton, clickCount: Int = 1, tolerance: Double = 3) {
+        if var session = shapeSession {
+            if session.press(at: point, clickCount: clickCount, tolerance: tolerance) == .handled {
+                shapeSession = session
+                renderLive()
+                return
+            }
+            commitLive()
+        }
+        if var session = selectionSession {
+            if session.press(at: point, tolerance: tolerance) == .handled {
+                selectionSession = session
+                return
+            }
+            commitLive()
+        }
+        guard stroke == nil else { return }
+        let tool = paint.tool, settings = paint.settings
+        if tool.isSelection {
+            selectionSession = SelectionSession(mode: tool == .select ? .rectangle : .freeForm, at: point,
+                                                original: document.bitmap, fillColor: settings.background)
+            liveUndoRegistered = false
+            return
+        }
+        if tool.isShape {
+            shapeSession = ShapeSession(tool: tool, button: button, at: point, original: document.bitmap)
+            liveUndoRegistered = false
+            renderLive()
+            return
+        }
+        bitmapBeforeStroke = document.bitmap
+        document.edit { bitmap in
+            stroke = Stroke(tool: tool, button: button, settings: settings, at: point, on: &bitmap)
+        }
+    }
+
+    func move(to point: PixelPoint, constrained: Bool) {
+        if var session = shapeSession {
+            guard session.isDragging else { return }
+            session.drag(to: point, constrained: constrained)
+            shapeSession = session
+            renderLive()
+            return
+        }
+        if var session = selectionSession {
+            guard session.isDragging else { return }
+            session.drag(to: point, constrained: constrained)
+            selectionSession = session
+            renderLive()
+            return
+        }
+        guard stroke != nil else { return }
+        document.edit { bitmap in
+            stroke!.move(to: point, on: &bitmap)
+        }
+    }
+
+    func end() {
+        if var session = shapeSession {
+            let wasCreating = session.phase == .drawing
+            session.release()
+            if wasCreating, session.isEmpty {
+                // A click without a drag: nothing to keep.
+                discardLive()
+                return
+            }
+            shapeSession = session
+            if session.phase == .editing { registerLiveUndo() }
+            return
+        }
+        if var session = selectionSession {
+            let wasDrawing = session.phase == .drawing
+            session.release()
+            if wasDrawing, session.isEmpty {
+                selectionSession = nil
+                return
+            }
+            selectionSession = session
+            if session.isModified { registerLiveUndo() }
+            return
+        }
+        guard let stroke, let before = bitmapBeforeStroke else { return }
+        if let picked = stroke.pickedColor {
+            paint.applyPicked(picked, for: stroke.button)
+        } else if before != document.bitmap {
+            document.registerUndo(restoring: before, actionName: stroke.tool.name, undoManager: undoManager)
+        }
+        self.stroke = nil
+        bitmapBeforeStroke = nil
+    }
+
+    /// Abandons the current drag, e.g. when a second finger turns a touch into a pan.
+    func cancel() {
+        if var session = shapeSession {
+            if session.phase == .drawing {
+                discardLive()
+            } else {
+                session.release()
+                shapeSession = session
+            }
+            return
+        }
+        if var session = selectionSession {
+            if session.phase == .drawing {
+                selectionSession = nil
+            } else {
+                session.release()
+                selectionSession = session
+            }
+            return
+        }
+        if let before = bitmapBeforeStroke {
+            document.edit { $0 = before }
+        }
+        stroke = nil
+        bitmapBeforeStroke = nil
+    }
+
+    // MARK: Live shape or selection
+
+    var hasLiveItem: Bool { shapeSession != nil || selectionSession != nil }
+
+    /// Stamps the live shape or selection onto the picture: it's already drawn there,
+    /// so this just ends editing. Clicking elsewhere, switching tool, Return and
+    /// Escape all do this.
+    func commitLive() {
+        guard hasLiveItem else { return }
+        if shapeSession != nil || selectionSession?.isModified == true {
+            registerLiveUndo()
+        }
+        shapeSession = nil
+        selectionSession = nil
+    }
+
+    /// Removes the live shape, or deletes the selected pixels (the Delete key).
+    func deleteLive() {
+        if shapeSession != nil {
+            discardLive()
+        } else if var session = selectionSession {
+            let result = session.deleted()
+            document.edit { $0 = result }
+            selectionSession = session
+            registerLiveUndo()
+            selectionSession = nil
+        }
+    }
+
+    private func discardLive() {
+        if let session = shapeSession {
+            document.edit { $0 = session.original }
+        }
+        shapeSession = nil
+    }
+
+    private func registerLiveUndo() {
+        guard !liveUndoRegistered else { return }
+        if let session = shapeSession {
+            document.registerUndo(restoring: session.original, actionName: session.tool.name, undoManager: undoManager)
+        } else if let session = selectionSession {
+            document.registerUndo(restoring: session.original, actionName: "Selection", undoManager: undoManager)
+        } else {
+            return
+        }
+        liveUndoRegistered = true
+    }
+
+    /// Redraws the picture with the live shape or selection as it now stands.
+    private func renderLive(with settings: ToolSettings? = nil) {
+        let settings = settings ?? paint.settings
+        if let session = shapeSession {
+            document.edit { $0 = session.rendered(with: settings) }
+        } else if let session = selectionSession, session.isModified {
+            document.edit { $0 = session.rendered(with: settings) }
+        }
+    }
+
+    /// What to draw over the canvas: the dashed box, handles, and a free-form outline
+    /// while it's being drawn.
+    var overlayGeometry: (box: CGRect?, handles: [CGPoint], path: [CGPoint]) {
+        if let session = shapeSession {
+            return (session.selectionBox, session.handles, [])
+        }
+        if let session = selectionSession {
+            return (session.marquee, session.handles, session.lassoPath)
+        }
+        return (nil, [], [])
+    }
+
+    private func liveChanged() {
+        let selected = selectionSession.map { !$0.isEmpty } ?? false
+        if hasSelection != selected { hasSelection = selected }
+        if let box = selectionSession?.marquee {
+            status?.liveSize = PixelSize(width: Int(box.width), height: Int(box.height))
+        } else if let box = shapeSession?.shape.bounds {
+            status?.liveSize = PixelSize(width: Int(box.width), height: Int(box.height))
+        } else {
+            status?.liveSize = nil
+        }
+        onOverlayChange?()
+    }
+
+    // MARK: Clipboard
+
+    func copy() {
+        guard let pixels = selectionSession?.selectedPixels(smooth: paint.settings.smoothEdges) else { return }
+        Clipboard.write(pixels)
+    }
+
+    func cut() {
+        copy()
+        deleteLive()
+    }
+
+    /// Pastes the clipboard's image, if it has one.
+    func pasteFromClipboard() {
+        guard let image = Clipboard.readImage() else { return }
+        paste(image)
+    }
+
+    /// Floats `image` at the top-left of the visible picture, growing the picture if
+    /// it doesn't fit, ready to be moved into place.
+    func paste(_ image: Bitmap, actionName: String = "Paste") {
+        commitLive()
+        paint.select(.select)
+        let session = SelectionSession.pasting(image, at: visibleOrigin(), onto: document.bitmap, fillColor: paint.settings.background)
+        selectionSession = session
+        liveUndoRegistered = false
+        renderLive()
+        document.registerUndo(restoring: session.original, actionName: actionName, undoManager: undoManager)
+        liveUndoRegistered = true
+    }
+
+    func selectAll() {
+        commitLive()
+        paint.select(.select)
+        selectionSession = .all(of: document.bitmap, fillColor: paint.settings.background)
+        liveUndoRegistered = false
+    }
+
+    // MARK: Image commands
+
+    /// Crops the picture to the selection.
+    func crop() {
+        guard let pixels = selectionSession?.selectedPixels(smooth: paint.settings.smoothEdges) else { return }
+        commitLive()
+        replacePicture(with: pixels, actionName: "Crop")
+    }
+
+    /// Applies `transform` to the selection if there is one, otherwise to the whole
+    /// picture (where any see-through corners, from skewing, become Colour 2).
+    func transform(_ actionName: String, _ transform: @escaping (Bitmap) -> Bitmap) {
+        let smooth = paint.settings.smoothEdges
+        if var session = selectionSession, !session.isEmpty {
+            session.transformContent(smooth: smooth, transform)
+            selectionSession = session
+            renderLive()
+            registerLiveUndo()
+            return
+        }
+        commitLive()
+        let background = paint.settings.background
+        replacePicture(with: transform(document.bitmap).flattened(onto: background), actionName: actionName)
+    }
+
+    /// The size Resize and Skew starts from: the selection's, or the picture's.
+    var transformTargetSize: PixelSize {
+        if hasSelection, let box = selectionSession?.marquee {
+            return PixelSize(width: Int(box.width), height: Int(box.height))
+        }
+        return PixelSize(width: document.bitmap.width, height: document.bitmap.height)
+    }
+
+    private func replacePicture(with picture: Bitmap, actionName: String) {
+        let before = document.bitmap
+        document.edit { $0 = picture }
+        document.registerUndo(restoring: before, actionName: actionName, undoManager: undoManager)
+    }
+
+    // MARK: Observing
+
+    private func observePaint() {
+        paintObservers = [
+            // Picking another tool commits the live shape or selection.
+            paint.$tool.sink { [weak self] tool in
+                guard let self else { return }
+                if let session = shapeSession, tool != session.tool { commitLive() }
+                if let session = selectionSession, tool != (session.mode == .rectangle ? .select : .freeFormSelect) { commitLive() }
+            },
+            // Colour, size, outline/fill, smoothing and transparency restyle it.
+            // @Published sends the new value before storing it, so pass it on.
+            paint.$settings.sink { [weak self] settings in
+                self?.renderLive(with: settings)
+            },
+        ]
+    }
+
+    private func observeUndo() {
+        let center = NotificationCenter.default
+        // Undo or redo replaces the picture, so whatever was live simply stops being live.
+        undoObservers = [Notification.Name.NSUndoManagerWillUndoChange, .NSUndoManagerWillRedoChange].map { name in
+            center.publisher(for: name, object: undoManager).sink { [weak self] _ in
+                guard let self, hasLiveItem else { return }
+                shapeSession = nil
+                selectionSession = nil
+            }
+        }
+    }
+}
+
+struct PixelSize: Equatable {
+    var width: Int
+    var height: Int
+}
+
+extension PixelPoint {
+    /// The pixel containing a point in canvas coordinates, where 1 point = 1 pixel.
+    init(_ point: CGPoint) {
+        self.init(x: Int(point.x.rounded(.down)), y: Int(point.y.rounded(.down)))
+    }
+}

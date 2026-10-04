@@ -7,13 +7,15 @@ final class SelectionOverlay {
     private let boxBackground = CAShapeLayer()
     private let boxDashes = CAShapeLayer()
     private let handleSquares = CAShapeLayer()
+    private let pathBackground = CAShapeLayer()
+    private let pathDashes = CAShapeLayer()
 
     /// Screen points.
     private static let handleSize: CGFloat = 7
     private static let dash: [CGFloat] = [4, 3]
 
     init(in parent: CALayer) {
-        for layer in [boxBackground, boxDashes, handleSquares] {
+        for layer in [boxBackground, boxDashes, pathBackground, pathDashes, handleSquares] {
             layer.fillColor = nil
             layer.zPosition = 1
             layer.actions = ["path": NSNull(), "lineWidth": NSNull(), "contentsScale": NSNull()]
@@ -21,11 +23,14 @@ final class SelectionOverlay {
         }
         boxBackground.strokeColor = CGColor(gray: 1, alpha: 1)
         boxDashes.strokeColor = CGColor(red: 0.1, green: 0.35, blue: 0.8, alpha: 1)
+        pathBackground.strokeColor = boxBackground.strokeColor
+        pathDashes.strokeColor = boxDashes.strokeColor
         handleSquares.fillColor = CGColor(gray: 1, alpha: 1)
         handleSquares.strokeColor = CGColor(gray: 0.25, alpha: 1)
     }
 
-    func update(box: CGRect?, handles: [CGPoint], zoom: CGFloat, screenScale: CGFloat) {
+    /// `path` is a free-form selection outline being drawn, through pixel centres.
+    func update(box: CGRect?, handles: [CGPoint], path: [CGPoint] = [], zoom: CGFloat, screenScale: CGFloat) {
         let zoom = max(zoom, 0.01)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -36,6 +41,14 @@ final class SelectionOverlay {
         boxDashes.lineWidth = 1 / zoom
         boxDashes.lineDashPattern = Self.dash.map { NSNumber(value: Double($0 / zoom)) }
 
+        let outline = CGMutablePath()
+        if path.count > 1 { outline.addLines(between: path) }
+        pathBackground.path = path.count > 1 ? outline : nil
+        pathDashes.path = pathBackground.path
+        pathBackground.lineWidth = 1 / zoom
+        pathDashes.lineWidth = 1 / zoom
+        pathDashes.lineDashPattern = boxDashes.lineDashPattern
+
         let size = Self.handleSize / zoom
         let squares = CGMutablePath()
         for point in handles {
@@ -45,7 +58,7 @@ final class SelectionOverlay {
         handleSquares.lineWidth = 1 / zoom
 
         // Render the vector paths at the zoomed resolution so they stay crisp.
-        for layer in [boxBackground, boxDashes, handleSquares] {
+        for layer in [boxBackground, boxDashes, pathBackground, pathDashes, handleSquares] {
             if let bounds = layer.superlayer?.bounds { layer.frame = bounds }
             layer.contentsScale = screenScale * max(zoom, 1)
         }
