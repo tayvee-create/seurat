@@ -1,37 +1,44 @@
 import SeuratEngine
 import Foundation
 
-/// Turns pointer input (mouse, finger or Apple Pencil) into drawing on the document.
-/// Both platform canvas views feed it pixel coordinates, so tool behaviour lives in
-/// one place. For now the only tool is a one-pixel pencil.
+/// The single input path for drawing. Mouse, trackpad, finger and Apple Pencil all
+/// arrive here as pixel coordinates plus a button and the Shift state, so tool
+/// behaviour is identical on every device. The tools themselves live in the engine.
 final class StrokeController {
     var document: SeuratDocument
+    var paint: PaintState
     weak var undoManager: UndoManager?
-    var color: Color32 = .black
 
-    private var lastPoint: PixelPoint?
+    private var stroke: Stroke?
     private var bitmapBeforeStroke: Bitmap?
 
-    init(document: SeuratDocument) {
+    init(document: SeuratDocument, paint: PaintState) {
         self.document = document
+        self.paint = paint
     }
 
-    func begin(at point: PixelPoint) {
+    func begin(at point: PixelPoint, button: PointerButton) {
+        guard stroke == nil else { return }
         bitmapBeforeStroke = document.bitmap
-        lastPoint = point
-        document.edit { $0.setPixel(point, to: color) }
+        let tool = paint.tool, settings = paint.settings
+        document.edit { bitmap in
+            stroke = Stroke(tool: tool, button: button, settings: settings, at: point, on: &bitmap)
+        }
     }
 
-    func move(to point: PixelPoint) {
-        guard let lastPoint, point != lastPoint else { return }
-        document.edit { $0.drawLine(from: lastPoint, to: point, color: color) }
-        self.lastPoint = point
+    func move(to point: PixelPoint, constrained: Bool) {
+        guard stroke != nil else { return }
+        document.edit { bitmap in
+            stroke!.move(to: point, constrained: constrained, on: &bitmap)
+        }
     }
 
     func end() {
-        guard let before = bitmapBeforeStroke else { return }
-        if before != document.bitmap {
-            document.registerUndo(restoring: before, actionName: "Pencil", undoManager: undoManager)
+        guard let stroke, let before = bitmapBeforeStroke else { return }
+        if let picked = stroke.pickedColor {
+            paint.applyPicked(picked, for: stroke.button)
+        } else if before != document.bitmap {
+            document.registerUndo(restoring: before, actionName: stroke.tool.name, undoManager: undoManager)
         }
         reset()
     }
@@ -45,7 +52,7 @@ final class StrokeController {
     }
 
     private func reset() {
-        lastPoint = nil
+        stroke = nil
         bitmapBeforeStroke = nil
     }
 }

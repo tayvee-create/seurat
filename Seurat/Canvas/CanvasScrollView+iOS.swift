@@ -1,4 +1,5 @@
 #if os(iOS)
+import Combine
 import SeuratEngine
 import SwiftUI
 import UIKit
@@ -8,6 +9,7 @@ import UIKit
 /// always works in image pixels and the nearest-neighbour filter keeps them crisp.
 struct CanvasScrollView: UIViewRepresentable {
     let document: SeuratDocument
+    let paint: PaintState
     @Binding var zoom: CGFloat
     let undoManager: UndoManager?
 
@@ -25,7 +27,7 @@ struct CanvasScrollView: UIViewRepresentable {
         scrollView.panGestureRecognizer.minimumNumberOfTouches = 2
         scrollView.backgroundColor = CanvasStyle.workspace
 
-        let canvas = TouchCanvasView(stroke: StrokeController(document: document))
+        let canvas = TouchCanvasView(stroke: StrokeController(document: document, paint: paint))
         scrollView.addSubview(canvas)
         context.coordinator.canvas = canvas
         return scrollView
@@ -34,7 +36,8 @@ struct CanvasScrollView: UIViewRepresentable {
     func updateUIView(_ scrollView: UIScrollView, context: Context) {
         context.coordinator.zoom = $zoom
         let canvas = context.coordinator.canvas!
-        canvas.stroke.document = document
+        canvas.show(document)
+        canvas.stroke.paint = paint
         canvas.stroke.undoManager = undoManager
 
         let bitmap = document.bitmap
@@ -44,7 +47,6 @@ struct CanvasScrollView: UIViewRepresentable {
             canvas.frame = CGRect(origin: .zero, size: size)
             scrollView.contentSize = size
         }
-        canvas.refresh()
         if abs(scrollView.zoomScale - zoom) > 0.001 {
             scrollView.setZoomScale(zoom, animated: true)
         }
@@ -83,20 +85,36 @@ final class TouchCanvasView: UIView {
         fatalError("init(coder:) is not used")
     }
 
-    func refresh() {
+    private var documentObserver: AnyCancellable?
+
+    /// Redraws whenever the document changes — strokes, undo, redo or revert — rather
+    /// than waiting for SwiftUI, which doesn't update a representable whose inputs
+    /// haven't changed.
+    func show(_ document: SeuratDocument) {
+        guard documentObserver == nil || stroke.document !== document else { return }
+        stroke.document = document
+        documentObserver = document.objectWillChange.sink { [weak self] in self?.layer.setNeedsDisplay() }
+        layer.setNeedsDisplay()
+    }
+
+    /// Core Animation calls this once per frame at most, after the change has landed.
+    override func display(_ layer: CALayer) {
         layer.contents = stroke.document.bitmap.makeCGImage()
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = touches.first else { return }
-        stroke.begin(at: PixelPoint(touch.location(in: self)))
+        // A right click from a mouse or trackpad draws with the background colour.
+        let button: PointerButton = event?.buttonMask.contains(.secondary) == true ? .secondary : .primary
+        stroke.begin(at: PixelPoint(touch.location(in: self)), button: button)
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = touches.first else { return }
+        let constrained = event?.modifierFlags.contains(.shift) == true
         // Apple Pencil reports up to 240 Hz; coalesced touches keep fast strokes smooth.
         for sample in event?.coalescedTouches(for: touch) ?? [touch] {
-            stroke.move(to: PixelPoint(sample.location(in: self)))
+            stroke.move(to: PixelPoint(sample.location(in: self)), constrained: constrained)
         }
     }
 

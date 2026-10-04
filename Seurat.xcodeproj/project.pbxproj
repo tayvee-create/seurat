@@ -10,8 +10,10 @@
 		229433745EBF958E0087F3A5 /* StrokeController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EB95211132E527E646B8758 /* StrokeController.swift */; };
 		2D59113120EEBB3BE7E1A9D8 /* CanvasScrollView+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE49898B7559380A9D29F633 /* CanvasScrollView+iOS.swift */; };
 		3BA8DF58EAB5212E90BE8990 /* SeuratApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28FBA289940C39370A878B57 /* SeuratApp.swift */; };
+		57DA28ED965F60E6E2EF2E55 /* ToolPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8151A235DBC54A2EF31A896D /* ToolPanel.swift */; };
 		64080E11DE4CF72F8D61A58D /* SeuratEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 09EC63C80E629173F7D2716C /* SeuratEngine */; };
 		7493D3912861D2C837ED832B /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DD72ED86E2380E49FC00594 /* ContentView.swift */; };
+		82AC3B6822574B4C2C9D0E1E /* PaintState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6238E7120AE8902A3A4348B1 /* PaintState.swift */; };
 		90828C8E0B15F9693B04F27A /* SeuratDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 883CBC799C44A31586EF6FFE /* SeuratDocument.swift */; };
 		BF954F8D4497E78BD485AF10 /* CanvasScrollView+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = C60CEFC1B577076767667B15 /* CanvasScrollView+macOS.swift */; };
 /* End PBXBuildFile section */
@@ -22,6 +24,8 @@
 		18E7BFB9ED5F11E701232841 /* Seurat.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Seurat.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		1DD72ED86E2380E49FC00594 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		28FBA289940C39370A878B57 /* SeuratApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeuratApp.swift; sourceTree = "<group>"; };
+		6238E7120AE8902A3A4348B1 /* PaintState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaintState.swift; sourceTree = "<group>"; };
+		8151A235DBC54A2EF31A896D /* ToolPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolPanel.swift; sourceTree = "<group>"; };
 		883CBC799C44A31586EF6FFE /* SeuratDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeuratDocument.swift; sourceTree = "<group>"; };
 		946AFC2DBCB2FCB7EC63861B /* SeuratEngine */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SeuratEngine; path = Packages/SeuratEngine; sourceTree = SOURCE_ROOT; };
 		BE49898B7559380A9D29F633 /* CanvasScrollView+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CanvasScrollView+iOS.swift"; sourceTree = "<group>"; };
@@ -63,9 +67,11 @@
 			children = (
 				1DD72ED86E2380E49FC00594 /* ContentView.swift */,
 				0C3F3E3E9FA7B78A5B8CF5BD /* Info.plist */,
+				6238E7120AE8902A3A4348B1 /* PaintState.swift */,
 				28FBA289940C39370A878B57 /* SeuratApp.swift */,
 				883CBC799C44A31586EF6FFE /* SeuratDocument.swift */,
 				0EB95211132E527E646B8758 /* StrokeController.swift */,
+				8151A235DBC54A2EF31A896D /* ToolPanel.swift */,
 				21DF4558C96467FB78707B24 /* Canvas */,
 			);
 			path = Seurat;
@@ -150,9 +156,11 @@
 				2D59113120EEBB3BE7E1A9D8 /* CanvasScrollView+iOS.swift in Sources */,
 				BF954F8D4497E78BD485AF10 /* CanvasScrollView+macOS.swift in Sources */,
 				7493D3912861D2C837ED832B /* ContentView.swift in Sources */,
+				82AC3B6822574B4C2C9D0E1E /* PaintState.swift in Sources */,
 				3BA8DF58EAB5212E90BE8990 /* SeuratApp.swift in Sources */,
 				90828C8E0B15F9693B04F27A /* SeuratDocument.swift in Sources */,
 				229433745EBF958E0087F3A5 /* StrokeController.swift in Sources */,
+				57DA28ED965F60E6E2EF2E55 /* ToolPanel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

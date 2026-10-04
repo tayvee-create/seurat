@@ -3,6 +3,20 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
+extension Color32 {
+    public var cgColor: CGColor {
+        CGColor(srgbRed: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255, alpha: 1)
+    }
+
+    /// The nearest opaque sRGB colour; alpha is ignored.
+    public init?(cgColor: CGColor) {
+        guard let srgb = cgColor.converted(to: Bitmap.colorSpace, intent: .defaultIntent, options: nil),
+              let c = srgb.components, c.count >= 3 else { return nil }
+        func byte(_ v: CGFloat) -> UInt8 { UInt8((min(max(v, 0), 1) * 255).rounded()) }
+        self.init(red: byte(c[0]), green: byte(c[1]), blue: byte(c[2]))
+    }
+}
+
 extension Bitmap {
     static let bitmapInfo = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
     static let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!

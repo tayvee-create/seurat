@@ -19,7 +19,7 @@ xcodebuild -scheme Seurat -destination 'platform=iOS Simulator,name=iPad Pro 13-
 ## Milestones
 
 1. **Foundations** — multiplatform document app, shared engine, crisp pixel zoom, PNG open/save ✅
-2. Core drawing — pencil, line, eraser, fill, pick colour, undo/redo; unified mouse/touch/Pencil input
+2. **Core drawing** — pencil, line, eraser, fill, pick colour, undo/redo; unified mouse/touch/Pencil input ✅
 3. Shapes — rectangle, ellipse, rounded rectangle; fill modes, line widths
 4. Look & feel — retro tool box, colour box, status bar, original icons (Mac + iPad layouts)
 5. Selection & clipboard

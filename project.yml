@@ -40,6 +40,8 @@ targets:
         UISupportsDocumentBrowser: true
         LSSupportsOpeningDocumentsInPlace: true
         UILaunchScreen: {}
+        # Lets a mouse or trackpad right-click reach the canvas as a secondary button.
+        UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations~ipad:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationPortraitUpsideDown

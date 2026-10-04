@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import Combine
 import SeuratEngine
 import SwiftUI
 
@@ -8,6 +9,7 @@ import SwiftUI
 /// layer's nearest-neighbour filter keeps every pixel a crisp square.
 struct CanvasScrollView: NSViewRepresentable {
     let document: SeuratDocument
+    let paint: PaintState
     @Binding var zoom: CGFloat
     let undoManager: UndoManager?
 
@@ -24,7 +26,7 @@ struct CanvasScrollView: NSViewRepresentable {
         scrollView.minMagnification = Zoom.levels.first!
         scrollView.maxMagnification = Zoom.levels.last!
         scrollView.backgroundColor = CanvasStyle.workspace
-        scrollView.documentView = MacCanvasView(stroke: StrokeController(document: document))
+        scrollView.documentView = MacCanvasView(stroke: StrokeController(document: document, paint: paint))
 
         context.coordinator.observe(scrollView)
         return scrollView
@@ -33,9 +35,10 @@ struct CanvasScrollView: NSViewRepresentable {
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         context.coordinator.zoom = $zoom
         let canvas = scrollView.documentView as! MacCanvasView
-        canvas.stroke.document = document
+        canvas.show(document)
+        canvas.matchBitmapSize()
+        canvas.stroke.paint = paint
         canvas.stroke.undoManager = undoManager
-        canvas.refresh()
         if abs(scrollView.magnification - zoom) > 0.001 {
             scrollView.magnification = zoom
         }
@@ -72,7 +75,6 @@ private final class TopLeftClipView: NSClipView {
 
 final class MacCanvasView: NSView {
     let stroke: StrokeController
-    private var image: CGImage?
 
     init(stroke: StrokeController) {
         self.stroke = stroke
@@ -89,31 +91,58 @@ final class MacCanvasView: NSView {
     override var isFlipped: Bool { true }
     override var wantsUpdateLayer: Bool { true }
 
-    func refresh() {
-        let bitmap = stroke.document.bitmap
-        let size = CGSize(width: bitmap.width, height: bitmap.height)
-        if frame.size != size { setFrameSize(size) }
-        image = bitmap.makeCGImage()
+    private var documentObserver: AnyCancellable?
+
+    /// Redraws whenever the document changes — strokes, undo, redo or revert — rather
+    /// than waiting for SwiftUI, which doesn't update a representable whose inputs
+    /// haven't changed.
+    func show(_ document: SeuratDocument) {
+        guard documentObserver == nil || stroke.document !== document else { return }
+        stroke.document = document
+        documentObserver = document.objectWillChange.sink { [weak self] in self?.needsDisplay = true }
         needsDisplay = true
     }
 
+    /// AppKit calls this once per frame at most, after the change has landed.
     override func updateLayer() {
-        layer?.contents = image
+        matchBitmapSize()
+        layer?.contents = stroke.document.bitmap.makeCGImage()
+    }
+
+    func matchBitmapSize() {
+        let bitmap = stroke.document.bitmap
+        let size = CGSize(width: bitmap.width, height: bitmap.height)
+        if frame.size != size { setFrameSize(size) }
     }
 
     override func resetCursorRects() {
         addCursorRect(bounds, cursor: .crosshair)
     }
 
+    // Right-drag and Control-drag draw with the background colour, as in Paint.
+
     override func mouseDown(with event: NSEvent) {
-        stroke.begin(at: pixel(for: event))
+        let button: PointerButton = event.modifierFlags.contains(.control) ? .secondary : .primary
+        stroke.begin(at: pixel(for: event), button: button)
+    }
+
+    override func rightMouseDown(with event: NSEvent) {
+        stroke.begin(at: pixel(for: event), button: .secondary)
     }
 
     override func mouseDragged(with event: NSEvent) {
-        stroke.move(to: pixel(for: event))
+        stroke.move(to: pixel(for: event), constrained: event.modifierFlags.contains(.shift))
+    }
+
+    override func rightMouseDragged(with event: NSEvent) {
+        mouseDragged(with: event)
     }
 
     override func mouseUp(with event: NSEvent) {
+        stroke.end()
+    }
+
+    override func rightMouseUp(with event: NSEvent) {
         stroke.end()
     }
 
