@@ -3,6 +3,9 @@ import SwiftUI
 
 struct HomeTab: View {
     @ObservedObject var paint: PaintState
+    @ObservedObject var editor: CanvasEditor
+    @Binding var showsResizeDialog: Bool
+    @Binding var importsImage: Bool
 
     var body: some View {
         HStack(spacing: 0) {
@@ -16,17 +19,20 @@ struct HomeTab: View {
         }
     }
 
-    // Clipboard and Image arrive with selection in milestone 7; shown disabled until then.
-
     private var clipboard: some View {
         RibbonGroup(title: "Clipboard") {
             HStack(alignment: .top, spacing: 2) {
-                RibbonLargeButton(title: "Paste", isEnabled: false, showsMenuIndicator: true, action: {}) {
-                    RibbonIcon(kind: .paste)
+                ribbonMenu {
+                    Button("Paste") { editor.pasteFromClipboard() }
+                    Button("Paste from…") { importsImage = true }
+                } label: {
+                    RibbonLargeButton(title: "Paste", showsMenuIndicator: true, action: {}) { RibbonIcon(kind: .paste) }.label
+                } primaryAction: {
+                    editor.pasteFromClipboard()
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    RibbonSmallButton(title: "Cut", isEnabled: false, action: {}) { RibbonIcon(kind: .cut) }
-                    RibbonSmallButton(title: "Copy", isEnabled: false, action: {}) { RibbonIcon(kind: .copy) }
+                    RibbonSmallButton(title: "Cut", isEnabled: editor.hasSelection, action: editor.cut) { RibbonIcon(kind: .cut) }
+                    RibbonSmallButton(title: "Copy", isEnabled: editor.hasSelection, action: editor.copy) { RibbonIcon(kind: .copy) }
                 }
             }
         }
@@ -35,16 +41,58 @@ struct HomeTab: View {
     private var image: some View {
         RibbonGroup(title: "Image") {
             HStack(alignment: .top, spacing: 2) {
-                RibbonLargeButton(title: "Select", isEnabled: false, showsMenuIndicator: true, action: {}) {
-                    RibbonIcon(kind: .select)
+                ribbonMenu {
+                    Section("Selection shapes") {
+                        Button("Rectangular selection") { paint.select(.select) }
+                        Button("Free-form selection") { paint.select(.freeFormSelect) }
+                    }
+                    Section("Selection options") {
+                        Button("Select all") { editor.selectAll() }
+                        Button("Delete") { editor.deleteLive() }
+                            .disabled(!editor.hasSelection)
+                        Toggle("Transparent selection", isOn: $paint.settings.transparentSelection)
+                    }
+                } label: {
+                    RibbonLargeButton(title: "Select", isSelected: paint.tool.isSelection, showsMenuIndicator: true, action: {}) {
+                        RibbonIcon(kind: .select)
+                    }
+                    .label
+                } primaryAction: {
+                    paint.select(paint.tool == .freeFormSelect ? .freeFormSelect : .select)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    RibbonSmallButton(title: "Crop", isEnabled: false, action: {}) { RibbonIcon(kind: .crop) }
-                    RibbonSmallButton(title: "Resize", isEnabled: false, action: {}) { RibbonIcon(kind: .resize) }
-                    RibbonSmallButton(title: "Rotate", isEnabled: false, action: {}) { RibbonIcon(kind: .rotate) }
+                    RibbonSmallButton(title: "Crop", isEnabled: editor.hasSelection, action: editor.crop) { RibbonIcon(kind: .crop) }
+                    RibbonSmallButton(title: "Resize", action: { showsResizeDialog = true }) { RibbonIcon(kind: .resize) }
+                    ribbonMenu {
+                        Button("Rotate right 90°") { editor.transform("Rotate") { $0.rotated(.right) } }
+                        Button("Rotate left 90°") { editor.transform("Rotate") { $0.rotated(.left) } }
+                        Button("Rotate 180°") { editor.transform("Rotate") { $0.rotated(.halfTurn) } }
+                        Divider()
+                        Button("Flip vertical") { editor.transform("Flip") { $0.flipped(horizontally: false) } }
+                        Button("Flip horizontal") { editor.transform("Flip") { $0.flipped(horizontally: true) } }
+                    } label: {
+                        RibbonSmallButtonLabel(title: "Rotate", showsMenuIndicator: true) { RibbonIcon(kind: .rotate) }
+                    }
                 }
             }
         }
+    }
+
+    /// A ribbon button that opens a menu; with `primaryAction`, clicking the button
+    /// itself does that instead and the menu opens from a long press or its arrow.
+    private func ribbonMenu<Items: View, Label: View>(@ViewBuilder items: () -> Items, @ViewBuilder label: () -> Label,
+                                                       primaryAction: (() -> Void)? = nil) -> some View {
+        Group {
+            if let primaryAction {
+                Menu(content: items, label: label, primaryAction: primaryAction)
+            } else {
+                Menu(content: items, label: label)
+            }
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
     }
 
     private var tools: some View {

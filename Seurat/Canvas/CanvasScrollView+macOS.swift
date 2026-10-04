@@ -106,6 +106,7 @@ final class MacCanvasView: NSView {
         // haven't changed.
         documentObserver = editor.document.objectWillChange.sink { [weak self] in self?.needsDisplay = true }
         matchBitmapSize()
+        needsDisplay = true
     }
 
     required init?(coder: NSCoder) {

@@ -104,6 +104,7 @@ final class TouchCanvasView: UIView {
         }
         // A trackpad pointer or a hovering Apple Pencil shows its position too.
         addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered(_:))))
+        layer.setNeedsDisplay()
     }
 
     required init?(coder: NSCoder) {

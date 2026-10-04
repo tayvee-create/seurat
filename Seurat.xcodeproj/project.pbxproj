@@ -12,6 +12,7 @@
 		35236A279D5AE4AB0FE1E53F /* StatusBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5232E569D8EAA9C597A3A27 /* StatusBar.swift */; };
 		3BA8DF58EAB5212E90BE8990 /* SeuratApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28FBA289940C39370A878B57 /* SeuratApp.swift */; };
 		64080E11DE4CF72F8D61A58D /* SeuratEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 09EC63C80E629173F7D2716C /* SeuratEngine */; };
+		645A59E12A05C5A6B9E564E2 /* ResizeSkewDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61C8EEA5B0FF4C34BD37FAF6 /* ResizeSkewDialog.swift */; };
 		741745A170FB568B1360F4AD /* RibbonControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C288B75029669556C84A2C /* RibbonControls.swift */; };
 		7493D3912861D2C837ED832B /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DD72ED86E2380E49FC00594 /* ContentView.swift */; };
 		82AC3B6822574B4C2C9D0E1E /* PaintState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6238E7120AE8902A3A4348B1 /* PaintState.swift */; };
@@ -33,6 +34,7 @@
 		23837A1CB7C137BB74364F4B /* Clipboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clipboard.swift; sourceTree = "<group>"; };
 		28FBA289940C39370A878B57 /* SeuratApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeuratApp.swift; sourceTree = "<group>"; };
 		4C34EE4D255EC00D1D97AA17 /* RibbonIcons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RibbonIcons.swift; sourceTree = "<group>"; };
+		61C8EEA5B0FF4C34BD37FAF6 /* ResizeSkewDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResizeSkewDialog.swift; sourceTree = "<group>"; };
 		6238E7120AE8902A3A4348B1 /* PaintState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaintState.swift; sourceTree = "<group>"; };
 		77CB0B05CC11B7B80BA0C1CB /* CanvasEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasEditor.swift; sourceTree = "<group>"; };
 		883CBC799C44A31586EF6FFE /* SeuratDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeuratDocument.swift; sourceTree = "<group>"; };
@@ -76,6 +78,7 @@
 				E82B3E89028B025FA304565F /* ColorsGroup.swift */,
 				CBD1B6841188841D20B9448A /* EditColorsDialog.swift */,
 				A4D9F64DF7DA0A8DEDED82F0 /* HomeTab.swift */,
+				61C8EEA5B0FF4C34BD37FAF6 /* ResizeSkewDialog.swift */,
 				D50CC2815BC4098008BF343C /* Ribbon.swift */,
 				D1C288B75029669556C84A2C /* RibbonControls.swift */,
 				4C34EE4D255EC00D1D97AA17 /* RibbonIcons.swift */,
@@ -194,6 +197,7 @@
 				ED3602F2279F634347A66C2C /* EditColorsDialog.swift in Sources */,
 				EF375BCA3E681962CB5AEC7B /* HomeTab.swift in Sources */,
 				82AC3B6822574B4C2C9D0E1E /* PaintState.swift in Sources */,
+				645A59E12A05C5A6B9E564E2 /* ResizeSkewDialog.swift in Sources */,
 				9AACDE7A8987020DD7F46B92 /* Ribbon.swift in Sources */,
 				741745A170FB568B1360F4AD /* RibbonControls.swift in Sources */,
 				9C70C6F4FEC622F760485D38 /* RibbonIcons.swift in Sources */,

@@ -156,6 +156,26 @@ struct RibbonSmallButton<Icon: View>: View {
     }
 }
 
+/// The look of a small ribbon button without the button, for menus.
+struct RibbonSmallButtonLabel<Icon: View>: View {
+    let title: String
+    var showsMenuIndicator = false
+    @ViewBuilder let icon: Icon
+
+    var body: some View {
+        HStack(spacing: 4) {
+            icon.frame(width: 20, height: 20)
+            Text(title).font(.system(size: 12)).fixedSize()
+            if showsMenuIndicator {
+                Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold))
+            }
+        }
+        .padding(.horizontal, 3)
+        .padding(.vertical, 1)
+        .ribbonHighlight()
+    }
+}
+
 extension RibbonSmallButton where Icon == AnyView {
     /// A small button with an SF Symbol icon.
     init(title: String, systemImage: String, showsTitle: Bool = true, isSelected: Bool = false,

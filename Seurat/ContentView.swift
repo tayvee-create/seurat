@@ -1,3 +1,4 @@
+import SeuratEngine
 import SwiftUI
 
 struct ContentView: View {
@@ -10,6 +11,8 @@ struct ContentView: View {
     @StateObject private var status = StatusModel()
     @State private var zoom: CGFloat = 1
     @AppStorage("showsStatusBar") private var showsStatusBar = true
+    @State private var showsResizeDialog = false
+    @State private var importsImage = false
 
     init(document: SeuratDocument) {
         self.document = document
@@ -18,13 +21,26 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Ribbon(paint: paint, zoom: $zoom, showsStatusBar: $showsStatusBar, undoManager: undoManager)
+            Ribbon(paint: paint, editor: editor, zoom: $zoom, showsStatusBar: $showsStatusBar,
+                   showsResizeDialog: $showsResizeDialog, importsImage: $importsImage, undoManager: undoManager)
             CanvasScrollView(editor: editor, paint: paint, status: status, zoom: $zoom, undoManager: undoManager)
             if showsStatusBar {
                 StatusBar(document: document, status: status, paint: paint, zoom: $zoom)
             }
         }
         .focusedSceneValue(\.zoom, $zoom)
+        .sheet(isPresented: $showsResizeDialog) {
+            ResizeSkewDialog(editor: editor) { showsResizeDialog = false }
+        }
+        // Paste from: an image file dropped in as a floating selection.
+        .fileImporter(isPresented: $importsImage, allowedContentTypes: [.image]) { result in
+            guard case .success(let url) = result else { return }
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            if let data = try? Data(contentsOf: url), let image = Bitmap(imageData: data) {
+                editor.paste(image, actionName: "Paste From")
+            }
+        }
         #if os(macOS)
         .frame(minWidth: 720, minHeight: 480)
         #endif

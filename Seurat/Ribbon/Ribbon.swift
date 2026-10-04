@@ -9,8 +9,11 @@ struct Ribbon: View {
     }
 
     @ObservedObject var paint: PaintState
+    let editor: CanvasEditor
     @Binding var zoom: CGFloat
     @Binding var showsStatusBar: Bool
+    @Binding var showsResizeDialog: Bool
+    @Binding var importsImage: Bool
     let undoManager: UndoManager?
     @State private var tab = Tab.home
 
@@ -20,7 +23,8 @@ struct Ribbon: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 Group {
                     switch tab {
-                    case .home: HomeTab(paint: paint)
+                    case .home:
+                        HomeTab(paint: paint, editor: editor, showsResizeDialog: $showsResizeDialog, importsImage: $importsImage)
                     case .view: ViewTab(paint: paint, zoom: $zoom, showsStatusBar: $showsStatusBar)
                     }
                 }

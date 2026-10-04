@@ -1,0 +1,163 @@
+import SeuratEngine
+import SwiftUI
+
+/// Resize and Skew: applies to the selection if there is one, otherwise to the
+/// whole picture.
+struct ResizeSkewDialog: View {
+    enum Unit: String, CaseIterable {
+        case percentage = "Percentage", pixels = "Pixels"
+    }
+
+    let editor: CanvasEditor
+    let dismiss: () -> Void
+    private let original: PixelSize
+
+    @State private var unit = Unit.percentage
+    @State private var horizontal = 100
+    @State private var vertical = 100
+    @State private var keepsAspectRatio = true
+    @State private var skewHorizontal = 0
+    @State private var skewVertical = 0
+
+    init(editor: CanvasEditor, dismiss: @escaping () -> Void) {
+        self.editor = editor
+        self.dismiss = dismiss
+        original = editor.transformTargetSize
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Resize and Skew").font(.headline)
+            Text(editor.hasSelection ? "Applies to the selection (\(original.width) × \(original.height)px)."
+                                     : "Applies to the whole picture (\(original.width) × \(original.height)px).")
+                .foregroundStyle(.secondary)
+
+            GroupBox("Resize") {
+                VStack(alignment: .leading, spacing: 8) {
+                    Picker("By", selection: unitBinding) {
+                        ForEach(Unit.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 6) {
+                        GridRow {
+                            Text("Horizontal:")
+                            NumberField(value: horizontalBinding)
+                            Text(unit == .percentage ? "%" : "px").foregroundStyle(.secondary)
+                        }
+                        GridRow {
+                            Text("Vertical:")
+                            NumberField(value: verticalBinding)
+                            Text(unit == .percentage ? "%" : "px").foregroundStyle(.secondary)
+                        }
+                    }
+                    Toggle("Maintain aspect ratio", isOn: $keepsAspectRatio)
+                }
+                .padding(4)
+            }
+
+            GroupBox("Skew (degrees)") {
+                Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 6) {
+                    GridRow {
+                        Text("Horizontal:")
+                        NumberField(value: clamped($skewHorizontal, -89...89))
+                        Text("°").foregroundStyle(.secondary)
+                    }
+                    GridRow {
+                        Text("Vertical:")
+                        NumberField(value: clamped($skewVertical, -89...89))
+                        Text("°").foregroundStyle(.secondary)
+                    }
+                }
+                .padding(4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel, action: dismiss)
+                    .keyboardShortcut(.cancelAction)
+                Button("OK", action: apply)
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .font(.system(size: 12))
+        .padding(16)
+        .frame(width: 300)
+    }
+
+    // MARK: Values
+
+    /// The new size in pixels, at least 1 × 1.
+    private var targetSize: PixelSize {
+        switch unit {
+        case .percentage:
+            PixelSize(width: max(Int((Double(original.width) * Double(horizontal) / 100).rounded()), 1),
+                      height: max(Int((Double(original.height) * Double(vertical) / 100).rounded()), 1))
+        case .pixels:
+            PixelSize(width: max(horizontal, 1), height: max(vertical, 1))
+        }
+    }
+
+    private func apply() {
+        let size = targetSize, skewH = Double(skewHorizontal), skewV = Double(skewVertical)
+        dismiss()
+        guard size != original || skewH != 0 || skewV != 0 else { return }
+        let smooth = editor.paint.settings.smoothEdges
+        editor.transform("Resize and Skew") { image in
+            image.resized(width: size.width, height: size.height, smooth: smooth)
+                .skewed(horizontal: skewH, vertical: skewV, smooth: smooth)
+        }
+    }
+
+    // MARK: Bindings
+
+    /// Switching between percentage and pixels converts the current values.
+    private var unitBinding: Binding<Unit> {
+        Binding {
+            unit
+        } set: { newUnit in
+            guard newUnit != unit else { return }
+            let size = targetSize
+            unit = newUnit
+            switch newUnit {
+            case .pixels:
+                horizontal = size.width
+                vertical = size.height
+            case .percentage:
+                horizontal = Int((Double(size.width) / Double(original.width) * 100).rounded())
+                vertical = Int((Double(size.height) / Double(original.height) * 100).rounded())
+            }
+        }
+    }
+
+    private var maximum: Int { unit == .percentage ? 1000 : 10_000 }
+
+    private var horizontalBinding: Binding<Int> {
+        Binding {
+            horizontal
+        } set: { value in
+            horizontal = min(max(value, 1), maximum)
+            if keepsAspectRatio {
+                vertical = unit == .percentage ? horizontal
+                    : max(Int((Double(horizontal) * Double(original.height) / Double(original.width)).rounded()), 1)
+            }
+        }
+    }
+
+    private var verticalBinding: Binding<Int> {
+        Binding {
+            vertical
+        } set: { value in
+            vertical = min(max(value, 1), maximum)
+            if keepsAspectRatio {
+                horizontal = unit == .percentage ? vertical
+                    : max(Int((Double(vertical) * Double(original.width) / Double(original.height)).rounded()), 1)
+            }
+        }
+    }
+
+    private func clamped(_ value: Binding<Int>, _ range: ClosedRange<Int>) -> Binding<Int> {
+        Binding { value.wrappedValue } set: { value.wrappedValue = min(max($0, range.lowerBound), range.upperBound) }
+    }
+}

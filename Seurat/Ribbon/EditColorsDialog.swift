@@ -164,7 +164,7 @@ struct EditColorsDialog: View {
 }
 
 /// A 0–255 or 0–240 box. Applies as you type, so OK always uses what you see.
-private struct NumberField: View {
+struct NumberField: View {
     @Binding var value: Int
     @State private var text = ""
     @FocusState private var isFocused: Bool
@@ -181,9 +181,10 @@ private struct NumberField: View {
             #endif
             .onAppear { text = String(value) }
             .onChange(of: text) { _, newText in
-                if let number = Int(newText.trimmingCharacters(in: .whitespaces)), number != value {
-                    value = number
-                }
+                guard let number = Int(newText.trimmingCharacters(in: .whitespaces)) else { return }
+                if number != value { value = number }
+                // The binding may clamp the number (e.g. to 0–255); show what it kept.
+                if value != number { text = String(value) }
             }
             // Picks up clamping and changes made elsewhere in the dialog.
             .onChange(of: value) { _, newValue in
@@ -239,7 +240,7 @@ private struct HexField: View {
 extension View {
     /// Selects a text field's whole contents when it gains focus, so typing replaces
     /// the value rather than adding to it.
-    fileprivate func selectsAllOnFocus(_ isFocused: FocusState<Bool>.Binding) -> some View {
+    func selectsAllOnFocus(_ isFocused: FocusState<Bool>.Binding) -> some View {
         #if os(macOS)
         onChange(of: isFocused.wrappedValue) { _, focused in
             guard focused else { return }
@@ -250,7 +251,11 @@ extension View {
         // Focus changes aren't reported inside an iPad popover, so watch UIKit directly.
         onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { note in
             guard let field = note.object as? UITextField else { return }
-            DispatchQueue.main.async { field.selectAll(nil) }
+            // After the keyboard has appeared: the number pad resets the selection
+            // as it comes up, so selecting straight away doesn't stick.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                field.selectedTextRange = field.textRange(from: field.beginningOfDocument, to: field.endOfDocument)
+            }
         }
         #endif
     }
