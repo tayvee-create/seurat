@@ -7,7 +7,9 @@ import UniformTypeIdentifiers
 final class SeuratDocument: ReferenceFileDocument {
     static let newPictureSize = (width: 640, height: 480)
 
-    static var readableContentTypes: [UTType] { [.png] }
+    /// PNG first: new pictures are saved as PNG unless another format is picked.
+    static var readableContentTypes: [UTType] { [.png, .jpeg, .bmp, .gif, .tiff, .heic] }
+    static var writableContentTypes: [UTType] { [.png, .jpeg, .bmp, .gif, .tiff] }
 
     /// Not @Published: tools mutate it in place through `edit` so a stroke doesn't
     /// copy the whole image on every mouse movement.
@@ -30,7 +32,9 @@ final class SeuratDocument: ReferenceFileDocument {
     }
 
     func fileWrapper(snapshot: Bitmap, configuration: WriteConfiguration) throws -> FileWrapper {
-        guard let data = snapshot.pngData() else { throw CocoaError(.fileWriteUnknown) }
+        // Saves in the file's own format, or the one picked in the Save dialog.
+        let type = Self.writableContentTypes.first { configuration.contentType.conforms(to: $0) } ?? .png
+        guard let data = snapshot.encoded(as: type) else { throw CocoaError(.fileWriteUnknown) }
         return FileWrapper(regularFileWithContents: data)
     }
 

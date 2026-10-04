@@ -32,10 +32,14 @@ targets:
         LSApplicationCategoryType: public.app-category.graphics-design
         NSHumanReadableCopyright: "Copyright © 2026 Huw Rowlands."
         CFBundleDocumentTypes:
-          - CFBundleTypeName: PNG Image
+          - CFBundleTypeName: Image
             CFBundleTypeRole: Editor
             LSHandlerRank: Alternate
-            LSItemContentTypes: [public.png]
+            LSItemContentTypes: [public.png, public.jpeg, com.microsoft.bmp, com.compuserve.gif, public.tiff]
+          - CFBundleTypeName: HEIC Image
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.heic]
         # iPad
         UISupportsDocumentBrowser: true
         LSSupportsOpeningDocumentsInPlace: true
