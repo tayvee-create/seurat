@@ -21,6 +21,7 @@
 		7493D3912861D2C837ED832B /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DD72ED86E2380E49FC00594 /* ContentView.swift */; };
 		82AC3B6822574B4C2C9D0E1E /* PaintState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6238E7120AE8902A3A4348B1 /* PaintState.swift */; };
 		872AA7AC733D6FA7B371681A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DB2DD69DCA2B7E0E6F9B13F2 /* Assets.xcassets */; };
+		8FFAB144C3A8E06E8EE2B13C /* BetterColours.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC0F7B14FECA5AC299B10769 /* BetterColours.swift */; };
 		90828C8E0B15F9693B04F27A /* SeuratDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 883CBC799C44A31586EF6FFE /* SeuratDocument.swift */; };
 		9AACDE7A8987020DD7F46B92 /* Ribbon.swift in Sources */ = {isa = PBXBuildFile; fileRef = D50CC2815BC4098008BF343C /* Ribbon.swift */; };
 		9C70C6F4FEC622F760485D38 /* RibbonIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C34EE4D255EC00D1D97AA17 /* RibbonIcons.swift */; };
@@ -50,6 +51,7 @@
 		946AFC2DBCB2FCB7EC63861B /* SeuratEngine */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SeuratEngine; path = Packages/SeuratEngine; sourceTree = SOURCE_ROOT; };
 		A4D9F64DF7DA0A8DEDED82F0 /* HomeTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeTab.swift; sourceTree = "<group>"; };
 		A8FBA7F23701F413967707E5 /* PrintAndShare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrintAndShare.swift; sourceTree = "<group>"; };
+		AC0F7B14FECA5AC299B10769 /* BetterColours.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BetterColours.swift; sourceTree = "<group>"; };
 		BE49898B7559380A9D29F633 /* CanvasScrollView+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CanvasScrollView+iOS.swift"; sourceTree = "<group>"; };
 		C60CEFC1B577076767667B15 /* CanvasScrollView+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CanvasScrollView+macOS.swift"; sourceTree = "<group>"; };
 		CBD1B6841188841D20B9448A /* EditColorsDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditColorsDialog.swift; sourceTree = "<group>"; };
@@ -89,6 +91,7 @@
 		393CB812A7103972870890F2 /* Ribbon */ = {
 			isa = PBXGroup;
 			children = (
+				AC0F7B14FECA5AC299B10769 /* BetterColours.swift */,
 				7EC2BA99CD5A6DFAE819227F /* BrushGallery.swift */,
 				E82B3E89028B025FA304565F /* ColorsGroup.swift */,
 				CBD1B6841188841D20B9448A /* EditColorsDialog.swift */,
@@ -218,6 +221,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				8FFAB144C3A8E06E8EE2B13C /* BetterColours.swift in Sources */,
 				C38B48AF1AA564930ED435CA /* BrushGallery.swift in Sources */,
 				A17EE732029CFB2D4F72FC7F /* CanvasEditor.swift in Sources */,
 				2D59113120EEBB3BE7E1A9D8 /* CanvasScrollView+iOS.swift in Sources */,

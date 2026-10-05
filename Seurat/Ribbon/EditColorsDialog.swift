@@ -1,7 +1,8 @@
 import SeuratEngine
 import SwiftUI
 
-/// The Edit Colours dialog: basic and custom colour grids on the left, the colour
+/// The Edit Colours dialog: a choice of palettes (Better or Basic colours) and the
+/// custom colours on the left, the colour
 /// spectrum, luminance slider and number fields on the right, plus a hex field.
 /// OK sets the selected colour slot and adds the colour to the custom colours.
 struct EditColorsDialog: View {
@@ -12,6 +13,12 @@ struct EditColorsDialog: View {
     /// the luminance to pure black or white and back.
     @State private var hsl: HSL
     private let original: Color32
+    /// Which palette is showing; remembered between visits.
+    @AppStorage("editColoursPalette") private var palette = Palette.better
+
+    enum Palette: String, CaseIterable {
+        case better = "Better colours", basic = "Basic colours"
+    }
 
     init(paint: PaintState, dismiss: @escaping () -> Void) {
         self.paint = paint
@@ -37,8 +44,24 @@ struct EditColorsDialog: View {
             Text("Edit Colours").font(.headline)
             HStack(alignment: .top, spacing: 20) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Basic colours:")
-                    swatchGrid(Self.basicColors, slots: Self.basicColors.count)
+                    Picker("Palette", selection: $palette) {
+                        ForEach(Palette.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    .padding(.bottom, 4)
+                    // The Better grid always sets the size, so switching palettes
+                    // doesn't make the dialog jump.
+                    ZStack(alignment: .topLeading) {
+                        betterGrid
+                            .opacity(palette == .better ? 1 : 0)
+                            .allowsHitTesting(palette == .better)
+                            .accessibilityHidden(palette != .better)
+                        if palette == .basic {
+                            swatchGrid(Self.basicColors, slots: Self.basicColors.count)
+                        }
+                    }
                     Text("Custom colours:").padding(.top, 6)
                     swatchGrid(paint.customColors, slots: PaintState.customColorLimit)
                 }
@@ -74,20 +97,41 @@ struct EditColorsDialog: View {
         .fixedSize()
     }
 
+    /// Better colours: one column per hue, with gaps setting off the top row and the
+    /// Strongest and Standard rows, as in PowerPoint's palette.
+    private var betterGrid: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            ForEach(0..<BetterColours.rowCount, id: \.self) { row in
+                HStack(spacing: 5) {
+                    Text(row == BetterColours.rowCount - 2 ? "Strongest" : row == BetterColours.rowCount - 1 ? "Standard" : "")
+                        .foregroundStyle(.secondary)
+                        .frame(width: 56, alignment: .trailing)
+                    ForEach(BetterColours.columns, id: \.name) { column in
+                        swatchButton(column.swatches[row], name: column.name)
+                    }
+                }
+                .padding(.bottom, row == 0 || row == BetterColours.rowCount - 3 ? 6 : 0)
+            }
+        }
+    }
+
+    private func swatchButton(_ swatch: Color32, name: String? = nil) -> some View {
+        Button { hsl = HSL(swatch) } label: {
+            Swatch(color: swatch)
+                .frame(width: 22, height: 17)
+                .padding(2)
+                .overlay(Rectangle().strokeBorder(swatch == color ? Color.primary : .clear, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .help(name.map { "\($0)  \(swatch.hexString)" } ?? swatch.hexString)
+        .accessibilityLabel("\(name ?? "Colour") \(swatch.hexString)")
+    }
+
     private func swatchGrid(_ colors: [Color32], slots: Int) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.fixed(22), spacing: 5), count: 8), spacing: 5) {
             ForEach(0..<slots, id: \.self) { index in
                 if index < colors.count {
-                    let swatch = colors[index]
-                    Button { hsl = HSL(swatch) } label: {
-                        Swatch(color: swatch)
-                            .frame(width: 22, height: 17)
-                            .padding(2)
-                            .overlay(Rectangle().strokeBorder(swatch == color ? Color.primary : .clear, lineWidth: 1))
-                    }
-                    .buttonStyle(.plain)
-                    .help(swatch.hexString)
-                    .accessibilityLabel("Colour \(swatch.hexString)")
+                    swatchButton(colors[index])
                 } else {
                     Rectangle()
                         .fill(Color.white)
