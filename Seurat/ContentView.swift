@@ -160,7 +160,7 @@ final class FullScreenWindow {
 /// The zoom steps used by the buttons, menu commands and status bar slider.
 /// Pinch-to-zoom can land between them; the buttons always snap back onto a step.
 enum Zoom {
-    static let levels: [CGFloat] = [0.125, 0.25, 0.5, 1, 2, 3, 4, 5, 6, 7, 8, 10]
+    static let levels: [CGFloat] = [0.125, 0.25, 0.5, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 16, 20]
 
     static func next(above zoom: CGFloat) -> CGFloat {
         levels.first { $0 > zoom + 0.001 } ?? levels.last!
