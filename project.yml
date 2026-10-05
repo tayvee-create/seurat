@@ -33,6 +33,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.graphics-design
+        # No encryption beyond what the system provides: skips the export question on upload.
+        ITSAppUsesNonExemptEncryption: false
         NSHumanReadableCopyright: "Copyright © 2026 Huw Rowlands."
         # One entry per format: the Mac Save dialog lists these names, PNG first.
         CFBundleDocumentTypes:
