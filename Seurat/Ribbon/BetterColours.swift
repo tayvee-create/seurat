@@ -1,6 +1,6 @@
 import SeuratEngine
 
-/// The "Better colours" palette in Edit Colours: twelve colour-wheel hues plus a
+/// The "Better colours" palette in Edit Colours: twelve colour-wheel hues, pink and a
 /// white-to-black column. Each column has its colour-wheel shade on top, three
 /// lighter and three darker shades of it, then its purest version (Strongest) and
 /// an Office-style version (Standard).
@@ -29,6 +29,8 @@ enum BetterColours {
             ("Blue/purple", 0x5050B0, 0x4000FF, 0x002060),
             ("Purple", 0x8E3FAF, 0x8000FF, 0x7030A0),
             ("Red/purple", 0xE0338F, 0xFF00FF, 0xB4246E),
+            // Chosen so its 60% lighter shade is the ribbon's pink, #FFAEC9.
+            ("Pink", 0xFF3578, 0xFF0080, 0xE8508F),
         ]
         var columns = hues.map { name, top, strongest, standard in
             let base = color(top)

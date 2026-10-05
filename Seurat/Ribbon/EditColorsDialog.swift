@@ -1,7 +1,7 @@
 import SeuratEngine
 import SwiftUI
 
-/// The Edit Colours dialog: a choice of palettes (Better or Basic colours) and the
+/// The Edit Colours dialog: a choice of palettes (Better, Basic or Paint colours) and the
 /// custom colours on the left, the colour
 /// spectrum, luminance slider and number fields on the right, plus a hex field.
 /// OK sets the selected colour slot and adds the colour to the custom colours.
@@ -17,7 +17,7 @@ struct EditColorsDialog: View {
     @AppStorage("editColoursPalette") private var palette = Palette.better
 
     enum Palette: String, CaseIterable {
-        case better = "Better colours", basic = "Basic colours"
+        case better = "Better colours", basic = "Basic colours", paint = "Paint colours"
     }
 
     init(paint: PaintState, dismiss: @escaping () -> Void) {
@@ -58,8 +58,10 @@ struct EditColorsDialog: View {
                             .opacity(palette == .better ? 1 : 0)
                             .allowsHitTesting(palette == .better)
                             .accessibilityHidden(palette != .better)
-                        if palette == .basic {
-                            swatchGrid(Self.basicColors, slots: Self.basicColors.count)
+                        switch palette {
+                        case .better: EmptyView()
+                        case .basic: swatchGrid(Self.basicColors, slots: Self.basicColors.count)
+                        case .paint: paintGrid
                         }
                     }
                     Text("Custom colours:").padding(.top, 6)
@@ -113,6 +115,21 @@ struct EditColorsDialog: View {
                 .padding(.bottom, row == 0 || row == BetterColours.rowCount - 3 ? 6 : 0)
             }
         }
+    }
+
+    /// Paint colours: the ribbon's own two rows of ten.
+    private var paintGrid: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            ForEach(ColorsGroup.palette.indices, id: \.self) { row in
+                HStack(spacing: 5) {
+                    ForEach(ColorsGroup.palette[row].indices, id: \.self) { column in
+                        swatchButton(ColorsGroup.palette[row][column])
+                    }
+                }
+            }
+        }
+        // Lines up with the Basic and custom colour grids.
+        .padding(.leading, 8)
     }
 
     private func swatchButton(_ swatch: Color32, name: String? = nil) -> some View {
