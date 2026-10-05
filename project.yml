@@ -1,6 +1,6 @@
 name: Seurat
 options:
-  bundleIdPrefix: io.github.tayvee-create
+  bundleIdPrefix: wales.rowlands
   deploymentTarget:
     macOS: "14.0"
     iOS: "17.0"
@@ -10,6 +10,9 @@ settings:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
+    # Signing: the developer account's team; Xcode manages certificates and profiles.
+    DEVELOPMENT_TEAM: K48P5T672A
+    CODE_SIGN_STYLE: Automatic
 packages:
   # The drawing engine is UI-free and shared by both platforms.
   SeuratEngine:
@@ -71,7 +74,7 @@ targets:
           - UIInterfaceOrientationLandscapeRight
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.tayvee-create.Seurat
+        PRODUCT_BUNDLE_IDENTIFIER: wales.rowlands.seurat
         PRODUCT_NAME: Seurat
         TARGETED_DEVICE_FAMILY: "2"
         SUPPORTS_MACCATALYST: NO
