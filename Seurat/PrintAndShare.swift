@@ -63,13 +63,19 @@ struct FileCommands: Commands {
 
     var body: some Commands {
         #if os(macOS)
-        // macOS hides Save As behind the Option key; Paint users expect it in the
-        // File menu. The panel lets you pick a new name, place and file format.
-        CommandGroup(after: .saveItem) {
-            Button("Save As…") {
-                NSApp.sendAction(#selector(NSDocument.saveAs(_:)), to: nil, from: nil)
+        // The standard document commands, rebuilt so Save As sits right under Save
+        // (macOS normally hides it behind the Option key). Each goes to the
+        // frontmost document through the responder chain.
+        CommandGroup(replacing: .saveItem) {
+            documentCommand("Save", #selector(NSDocument.save(_:)), key: "s")
+            documentCommand("Save As…", #selector(NSDocument.saveAs(_:)), key: "s", modifiers: [.command, .option, .shift])
+            documentCommand("Duplicate", #selector(NSDocument.duplicate(_:)), key: "s", modifiers: [.command, .shift])
+            documentCommand("Rename…", #selector(NSDocument.rename(_:)))
+            documentCommand("Move To…", #selector(NSDocument.move(_:)))
+            Menu("Revert To") {
+                documentCommand("Last Saved Version", #selector(NSDocument.revertToSaved(_:)))
+                documentCommand("Browse All Versions…", #selector(NSDocument.browseVersions(_:)))
             }
-            .keyboardShortcut("s", modifiers: [.command, .option, .shift])
             .disabled(actions == nil)
         }
         #endif
@@ -82,6 +88,20 @@ struct FileCommands: Commands {
                 .disabled(actions == nil)
         }
     }
+
+    #if os(macOS)
+    @ViewBuilder
+    private func documentCommand(_ title: String, _ action: Selector, key: KeyEquivalent? = nil,
+                                 modifiers: EventModifiers = .command) -> some View {
+        let button = Button(title) { NSApp.sendAction(action, to: nil, from: nil) }
+            .disabled(actions == nil)
+        if let key {
+            button.keyboardShortcut(key, modifiers: modifiers)
+        } else {
+            button
+        }
+    }
+    #endif
 }
 
 /// What the menu commands can do to the frontmost picture.
