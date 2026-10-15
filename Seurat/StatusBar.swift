@@ -1,13 +1,18 @@
+import Combine
 import SeuratEngine
 import SwiftUI
+import UniformTypeIdentifiers
 
-/// Cursor position, selection size, image size, the current colour's hex code and
-/// the zoom slider along the bottom.
+/// Cursor position, selection size, image size, file size, the current colour's hex
+/// code and the zoom slider along the bottom.
 struct StatusBar: View {
     @ObservedObject var document: SeuratDocument
     @ObservedObject var status: StatusModel
     @ObservedObject var paint: PaintState
     @Binding var zoom: CGFloat
+    /// The format the picture saves in: its file's own, or PNG for a new picture.
+    let fileType: UTType
+    @StateObject private var fileSize = FileSizeModel()
 
     var body: some View {
         HStack(spacing: 0) {
@@ -23,6 +28,11 @@ struct StatusBar: View {
                 Text("\(document.bitmap.width) × \(document.bitmap.height)px")
             }
             divider
+            item(systemImage: "doc", width: 150) {
+                Text("\(fileType.formatName) · \(fileSize.bytes.map(FileSizeModel.format) ?? "…")")
+            }
+            .help("How big the file is when saved as \(fileType.formatName). Updates as you draw.")
+            divider
             colorReadout
             divider
             Spacer(minLength: 8)
@@ -32,6 +42,12 @@ struct StatusBar: View {
         .frame(height: 26)
         .background(RibbonStyle.statusBar.ignoresSafeArea())
         .overlay(alignment: .top) { Rectangle().fill(RibbonStyle.separator).frame(height: 1) }
+        .onAppear { fileSize.measure(document.bitmap, as: fileType) }
+        .onChange(of: fileType) { _, type in fileSize.measure(document.bitmap, as: type) }
+        // Re-measured once drawing pauses, not on every pointer movement.
+        .onReceive(document.objectWillChange.debounce(for: .milliseconds(400), scheduler: RunLoop.main)) { _ in
+            fileSize.measure(document.bitmap, as: fileType)
+        }
     }
 
     /// The selected colour's hex code, or with the colour picker, the colour under
@@ -91,5 +107,36 @@ struct StatusBar: View {
         } set: { index in
             zoom = Zoom.levels[Int(index.rounded())]
         }
+    }
+}
+
+/// The picture's size on disk in its file format, worked out by encoding it in the
+/// background exactly as saving does.
+final class FileSizeModel: ObservableObject {
+    @Published private(set) var bytes: Int?
+    private var generation = 0
+
+    func measure(_ bitmap: Bitmap, as type: UTType) {
+        generation += 1
+        let generation = generation
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let count = bitmap.encoded(as: type)?.count
+            DispatchQueue.main.async {
+                // A newer measurement has started; this one is out of date.
+                guard let self, generation == self.generation else { return }
+                self.bytes = count
+            }
+        }
+    }
+
+    static func format(_ bytes: Int) -> String {
+        ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+    }
+}
+
+extension UTType {
+    /// "PNG", "JPEG" and so on.
+    var formatName: String {
+        (preferredFilenameExtension ?? "png").uppercased()
     }
 }

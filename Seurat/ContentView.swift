@@ -43,7 +43,7 @@ struct ContentView: View {
                              showsGrid: showsGridlines, showsRulers: showsRulers && !isFullScreen)
                 .onDrop(of: [.image, .fileURL], isTargeted: nil, perform: drop)
             if showsStatusBar && !isFullScreen {
-                StatusBar(document: document, status: status, paint: paint, zoom: $zoom)
+                StatusBar(document: document, status: status, paint: paint, zoom: $zoom, fileType: fileType)
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -82,6 +82,12 @@ struct ContentView: View {
         #if os(macOS)
         .frame(minWidth: 720, minHeight: 480)
         #endif
+    }
+
+    /// The format the picture saves in: its file's own, or PNG while it's new.
+    private var fileType: UTType {
+        guard let url = fileURL, let type = UTType(filenameExtension: url.pathExtension) else { return .png }
+        return SeuratDocument.writableContentTypes.first { type.conforms(to: $0) } ?? .png
     }
 
     private var pictureName: String {
