@@ -56,12 +56,23 @@ enum PicturePrinter {
     }
 }
 
-/// Print and Image Properties in the menus (File on the Mac), sent to the
+/// Save As, Print and Image Properties in the menus (File on the Mac), sent to the
 /// frontmost picture window.
 struct FileCommands: Commands {
     @FocusedValue(\.pictureActions) private var actions
 
     var body: some Commands {
+        #if os(macOS)
+        // macOS hides Save As behind the Option key; Paint users expect it in the
+        // File menu. The panel lets you pick a new name, place and file format.
+        CommandGroup(after: .saveItem) {
+            Button("Save As…") {
+                NSApp.sendAction(#selector(NSDocument.saveAs(_:)), to: nil, from: nil)
+            }
+            .keyboardShortcut("s", modifiers: [.command, .option, .shift])
+            .disabled(actions == nil)
+        }
+        #endif
         CommandGroup(replacing: .printItem) {
             Button("Image Properties…") { actions?.showProperties() }
                 .keyboardShortcut("e")
