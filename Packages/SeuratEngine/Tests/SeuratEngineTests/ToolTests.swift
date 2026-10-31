@@ -112,8 +112,9 @@ final class ToolTests: XCTestCase {
 
     func testSizesFollowTheTool() {
         var settings = ToolSettings.pixelSharp
-        XCTAssertEqual(ToolSettings.sizes(for: .pencil), [1, 2, 3, 4])
-        XCTAssertEqual(ToolSettings.sizes(for: .ellipse), [1, 3, 5, 8])
+        XCTAssertEqual(ToolSettings.sizes(for: .pencil), Array(1...14))
+        XCTAssertEqual(ToolSettings.sizes(for: .brush), Array(1...14))
+        XCTAssertEqual(ToolSettings.sizes(for: .ellipse), Array(1...14))
         XCTAssertTrue(ToolSettings.sizes(for: .fill).isEmpty)
         settings.setSize(8, for: .brush)
         XCTAssertEqual(settings.size(for: .line), 8, "brush, line and shapes share a size")

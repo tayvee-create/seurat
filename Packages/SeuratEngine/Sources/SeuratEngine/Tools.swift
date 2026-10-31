@@ -85,8 +85,9 @@ public enum PointerButton: Sendable {
 
 /// Colours and per-tool options shared by every tool.
 public struct ToolSettings: Equatable, Sendable {
-    public static let pencilSizes = [1, 2, 3, 4]
-    public static let lineWidths = [1, 3, 5, 8]
+    public static let pencilSizes = Array(1...14)
+    /// Shared by the brush and the shapes, so the size stays put when switching between them.
+    public static let lineWidths = Array(1...14)
     public static let eraserSizes = [4, 6, 8, 10]
 
     /// Colour 1.
