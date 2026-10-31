@@ -82,4 +82,6 @@ targets:
         SUPPORTS_MACCATALYST: NO
         ENABLE_APP_SANDBOX: YES
         ENABLE_USER_SELECTED_FILES: readwrite
+        # The Mac App Store build is sandboxed, and a sandboxed app can only print with this.
+        ENABLE_RESOURCE_ACCESS_PRINTING: YES
         ENABLE_HARDENED_RUNTIME: YES

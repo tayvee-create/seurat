@@ -1,6 +1,9 @@
 import Combine
 import CoreGraphics
 import Foundation
+#if os(macOS)
+import AppKit
+#endif
 import SeuratEngine
 
 /// Everything that edits the picture, for one window. Pointer input (mouse,
@@ -446,9 +449,21 @@ final class CanvasEditor: ObservableObject {
     /// Floats `image` at the top-left of the visible picture, growing the picture if
     /// it doesn't fit, ready to be moved into place.
     func paste(_ image: Bitmap, actionName: String = "Paste") {
+        // The picture grows to fit what's pasted, so it mustn't pass the size limit.
+        guard image.width <= Self.maximumSide, image.height <= Self.maximumSide else {
+            #if os(macOS)
+            NSSound.beep()
+            #endif
+            return
+        }
         commitLive()
         paint.select(.select)
-        let session = SelectionSession.pasting(image, at: visibleOrigin(), onto: document.bitmap, fillColor: paint.settings.background)
+        // Pulled back towards the top-left if pasting at the visible origin would
+        // push the picture past the limit.
+        let visible = visibleOrigin()
+        let origin = PixelPoint(x: min(visible.x, Self.maximumSide - image.width),
+                                y: min(visible.y, Self.maximumSide - image.height))
+        let session = SelectionSession.pasting(image, at: origin, onto: document.bitmap, fillColor: paint.settings.background)
         selectionSession = session
         liveUndoRegistered = false
         renderLive()
