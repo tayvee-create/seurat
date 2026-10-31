@@ -110,19 +110,21 @@ extension Bitmap {
         return out
     }
 
-    /// See-through pixels replaced by `color`, so the result is fully opaque.
+    /// The picture laid over `color`, so the result is fully opaque. Soft edges
+    /// (from smooth resizing, skewing or rotating) blend into it.
     public func flattened(onto color: Color32) -> Bitmap {
         var out = self
-        for i in out.pixels.indices where out.pixels[i] >> 24 < 0x80 {
-            out.pixels[i] = color.argb
+        let under = color.argb | 0xFF00_0000
+        for i in out.pixels.indices {
+            out.pixels[i] = Self.composite(out.pixels[i], over: under)
         }
-        for i in out.pixels.indices { out.pixels[i] |= 0xFF00_0000 }
         return out
     }
 
     /// Stamps `source` with its top-left at `origin`, clipped to this image. Its
-    /// see-through pixels are skipped, and so are pixels of `transparentColor` (the
-    /// transparent-selection option).
+    /// see-through pixels are skipped, partly see-through ones (soft edges) are
+    /// blended over what's there, and pixels of `transparentColor` (the
+    /// transparent-selection option) are skipped too.
     public mutating func stamp(_ source: Bitmap, at origin: PixelPoint, transparentColor: Color32? = nil) {
         let skip = transparentColor.map { $0.argb & 0x00FF_FFFF }
         for y in 0..<source.height {
@@ -132,10 +134,37 @@ extension Bitmap {
                 let tx = origin.x + x
                 guard tx >= 0, tx < width else { continue }
                 let pixel = source.pixels[y * source.width + x]
-                guard pixel >> 24 >= 0x80, skip != pixel & 0x00FF_FFFF else { continue }
-                pixels[ty * width + tx] = pixel | 0xFF00_0000
+                guard pixel >> 24 > 0, skip != Self.unpremultipliedRGB(pixel) else { continue }
+                let i = ty * width + tx
+                pixels[i] = Self.composite(pixel, over: pixels[i])
             }
         }
+    }
+
+    /// A premultiplied pixel laid over an opaque one ("source over").
+    @inline(__always)
+    static func composite(_ source: UInt32, over destination: UInt32) -> UInt32 {
+        let alpha = source >> 24
+        if alpha == 0xFF { return source }
+        if alpha == 0 { return destination | 0xFF00_0000 }
+        let remaining = 255 - alpha
+        func channel(_ shift: UInt32) -> UInt32 {
+            let s = (source >> shift) & 0xFF, d = (destination >> shift) & 0xFF
+            return min(s + (d * remaining + 127) / 255, 255) << shift
+        }
+        return 0xFF00_0000 | channel(16) | channel(8) | channel(0)
+    }
+
+    /// The colour of a premultiplied pixel with its alpha divided back out, as 0xRRGGBB.
+    @inline(__always)
+    static func unpremultipliedRGB(_ pixel: UInt32) -> UInt32 {
+        let alpha = pixel >> 24
+        guard alpha < 0xFF else { return pixel & 0x00FF_FFFF }
+        guard alpha > 0 else { return 0 }
+        func channel(_ shift: UInt32) -> UInt32 {
+            min((((pixel >> shift) & 0xFF) * 255 + alpha / 2) / alpha, 255) << shift
+        }
+        return channel(16) | channel(8) | channel(0)
     }
 
     // MARK: Sampling

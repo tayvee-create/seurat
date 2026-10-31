@@ -124,6 +124,9 @@ final class MacCanvasView: NSView {
     private(set) var tiles: CanvasTiles!
     private var documentObserver: AnyCancellable?
     private var textView: NSTextView?
+    /// Typing in the text box undoes here, not in the document: the box's edits stop
+    /// mattering once its text is stamped, which is one "Text" step of its own.
+    private var textUndoManager = UndoManager()
     var showsGrid = false {
         didSet { if showsGrid != oldValue { updateOverlay() } }
     }
@@ -331,6 +334,7 @@ final class MacCanvasView: NSView {
         view.isVerticallyResizable = false
         view.isHorizontallyResizable = false
         view.delegate = self
+        textUndoManager = UndoManager()
         addSubview(view)
         textView = view
         window?.makeFirstResponder(view)
@@ -347,6 +351,10 @@ final class MacCanvasView: NSView {
 extension MacCanvasView: NSTextViewDelegate {
     func textDidChange(_ notification: Notification) {
         editor.updateText(textView?.string ?? "")
+    }
+
+    func undoManager(for view: NSTextView) -> UndoManager? {
+        textUndoManager
     }
 
     /// Escape stamps the text onto the picture.

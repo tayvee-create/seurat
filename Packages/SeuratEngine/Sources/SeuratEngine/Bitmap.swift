@@ -29,8 +29,8 @@ public struct PixelPoint: Hashable, Sendable {
     }
 }
 
-/// A fixed-size grid of pixels. Everything is drawn aliased, pixel by pixel, the way
-/// classic bitmap painters work — there is deliberately no anti-aliasing anywhere.
+/// A fixed-size grid of pixels. The drawing here is aliased, pixel by pixel, the way
+/// classic bitmap painters work; anti-aliased versions live in Bitmap+Smooth.
 ///
 /// Pixels are stored row-major, top row first. In memory each UInt32 is B,G,R,A on
 /// little-endian hardware, which maps directly onto Core Graphics' 32-bit-little

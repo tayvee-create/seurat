@@ -261,8 +261,8 @@ public struct SelectionSession {
         isModified = true
         // Colour 2 everywhere the selection covers (inside its outline).
         var hole = content
-        for i in hole.pixels.indices where hole.pixels[i] >> 24 >= 0x80 {
-            hole.pixels[i] = fillColor.argb
+        for i in hole.pixels.indices {
+            hole.pixels[i] = hole.pixels[i] >> 24 >= 0x80 ? fillColor.argb : 0
         }
         base.stamp(hole, at: PixelPoint(x: frame.minX, y: frame.minY))
     }

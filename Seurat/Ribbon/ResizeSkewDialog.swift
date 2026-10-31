@@ -73,12 +73,19 @@ struct ResizeSkewDialog: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
+            if isTooBig {
+                Text("That would be \(resultSize.width) × \(resultSize.height)px. The most is \(CanvasEditor.maximumSide)px each way.")
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel, action: dismiss)
                     .keyboardShortcut(.cancelAction)
                 Button("OK", action: apply)
                     .keyboardShortcut(.defaultAction)
+                    .disabled(isTooBig)
             }
         }
         .font(.system(size: 12))
@@ -99,7 +106,22 @@ struct ResizeSkewDialog: View {
         }
     }
 
+    /// The size the result will be: resized, then grown by each skew (see Bitmap.skewed).
+    private var resultSize: PixelSize {
+        let size = targetSize
+        func growth(_ side: Int, _ degrees: Int) -> Int {
+            Int((Double(side - 1) * abs(tan(Double(degrees) * .pi / 180))).rounded(.up))
+        }
+        let width = size.width + growth(size.height, skewHorizontal)
+        return PixelSize(width: width, height: size.height + growth(width, skewVertical))
+    }
+
+    private var isTooBig: Bool {
+        max(resultSize.width, resultSize.height) > CanvasEditor.maximumSide
+    }
+
     private func apply() {
+        guard !isTooBig else { return }
         let size = targetSize, skewH = Double(skewHorizontal), skewV = Double(skewVertical)
         dismiss()
         guard size != original || skewH != 0 || skewV != 0 else { return }

@@ -1,3 +1,4 @@
+import ImageIO
 import SeuratEngine
 import SwiftUI
 import UniformTypeIdentifiers
@@ -34,8 +35,17 @@ final class SeuratDocument: ReferenceFileDocument {
     }
 
     required init(configuration: ReadConfiguration) throws {
-        guard let data = configuration.file.regularFileContents,
-              let bitmap = Bitmap(imageData: data) else {
+        guard let data = configuration.file.regularFileContents else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        if let source = CGImageSourceCreateWithData(data as CFData, nil),
+           let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+           let width = properties[kCGImagePropertyPixelWidth] as? Int,
+           let height = properties[kCGImagePropertyPixelHeight] as? Int,
+           max(width, height) > CanvasEditor.maximumSide {
+            throw CocoaError(.fileReadTooLarge)
+        }
+        guard let bitmap = Bitmap(imageData: data) else {
             throw CocoaError(.fileReadCorruptFile)
         }
         self.bitmap = bitmap

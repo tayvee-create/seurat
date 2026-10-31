@@ -42,12 +42,8 @@ struct StatusBar: View {
         .frame(height: 26)
         .background(RibbonStyle.statusBar.ignoresSafeArea())
         .overlay(alignment: .top) { Rectangle().fill(RibbonStyle.separator).frame(height: 1) }
-        .onAppear { fileSize.measure(document.bitmap, as: fileType) }
-        .onChange(of: fileType) { _, type in fileSize.measure(document.bitmap, as: type) }
-        // Re-measured once drawing pauses, not on every pointer movement.
-        .onReceive(document.objectWillChange.debounce(for: .milliseconds(400), scheduler: RunLoop.main)) { _ in
-            fileSize.measure(document.bitmap, as: fileType)
-        }
+        .onAppear { fileSize.watch(document, as: fileType) }
+        .onChange(of: fileType) { _, type in fileSize.watch(document, as: type) }
     }
 
     /// The selected colour's hex code, or with the colour picker, the colour under
@@ -115,6 +111,19 @@ struct StatusBar: View {
 final class FileSizeModel: ObservableObject {
     @Published private(set) var bytes: Int?
     private var generation = 0
+    private var subscription: AnyCancellable?
+
+    /// Measures `document` now, then again whenever drawing pauses (not on every
+    /// pointer movement).
+    func watch(_ document: SeuratDocument, as type: UTType) {
+        measure(document.bitmap, as: type)
+        subscription = document.objectWillChange
+            .debounce(for: .milliseconds(400), scheduler: RunLoop.main)
+            .sink { [weak self, weak document] _ in
+                guard let document else { return }
+                self?.measure(document.bitmap, as: type)
+            }
+    }
 
     func measure(_ bitmap: Bitmap, as type: UTType) {
         generation += 1
