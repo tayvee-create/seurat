@@ -2,6 +2,10 @@
 
 A free recreation of the Windows 10-era bitmap painter (ribbon interface) for Mac and iPad, with Apple Pencil support. Smooth drawing by default, with a pixel-sharp option for a retro look. Named after Georges Seurat, whose pointillism was pixel art a century early.
 
+Coming to the Mac App Store as **Seurat Paint**. Support and privacy: [rowlands.wales/seurat](https://rowlands.wales/seurat/).
+
+![Seurat on the Mac](appstore/mac-screenshots/1-paint.png)
+
 ## Layout
 
 - `Packages/SeuratEngine` — UI-free drawing engine (pixel buffer, tools, file formats). `swift test` runs its tests.
