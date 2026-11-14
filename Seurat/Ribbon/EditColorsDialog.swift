@@ -1,8 +1,8 @@
 import SeuratEngine
 import SwiftUI
 
-/// The Edit Colours dialog: a choice of palettes (Better, Basic or Paint colours) and the
-/// custom colours on the left, the colour
+/// The Edit Colours dialog: a choice of palettes (Better, Basic or Paint colours, or a
+/// palette generated from a reference colour) and the custom colours on the left, the colour
 /// spectrum, luminance slider and number fields on the right, plus a hex field.
 /// OK sets the selected colour slot and adds the colour to the custom colours.
 struct EditColorsDialog: View {
@@ -18,13 +18,19 @@ struct EditColorsDialog: View {
 
     enum Palette: String, CaseIterable {
         case better = "Better colours", basic = "Basic colours", paint = "Paint colours"
+        case generator = "Palette Generator"
     }
+
+    /// The colour the Palette Generator builds from: the colour the dialog opened
+    /// with, until "Use new colour" swaps in the one being edited.
+    @State private var reference: Color32
 
     init(paint: PaintState, dismiss: @escaping () -> Void) {
         self.paint = paint
         self.dismiss = dismiss
         original = paint.activeColor
         _hsl = State(initialValue: HSL(paint.activeColor))
+        _reference = State(initialValue: paint.activeColor)
     }
 
     private var color: Color32 { hsl.color }
@@ -62,6 +68,7 @@ struct EditColorsDialog: View {
                         case .better: EmptyView()
                         case .basic: swatchGrid(Self.basicColors, slots: Self.basicColors.count)
                         case .paint: paintGrid
+                        case .generator: generatorGrid
                         }
                     }
                     Text("Custom colours:").padding(.top, 6)
@@ -130,6 +137,67 @@ struct EditColorsDialog: View {
         }
         // Lines up with the Basic and custom colour grids.
         .padding(.leading, 8)
+    }
+
+    /// Palette Generator: the reference colour and what it's like, then seven colour
+    /// families of five shades, dark to light, each labelled with its hex code.
+    private var generatorGrid: some View {
+        let palette = PaletteGenerator.palette(for: reference)
+        let analysis = palette.analysis
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 5) {
+                Text("Reference")
+                    .foregroundStyle(.secondary)
+                    // A touch wider than the family names; lets it overhang to the left.
+                    .fixedSize()
+                    .frame(width: 56, alignment: .trailing)
+                swatchButton(reference, name: "Reference")
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("\(reference.hexString)  \(analysis.aesthetic.rawValue), \(analysis.temperature.rawValue.lowercased())")
+                    Text("Hue \(Int(analysis.hue.rounded()))°, sat \(Self.percent(analysis.saturation)), brightness \(Self.percent(analysis.brightness)). \(analysis.tone)")
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.leading, 3)
+                Spacer(minLength: 8)
+                Button("Use new colour") { reference = color }
+                    .help("Build the palette from the colour on the right")
+                Button { Self.copyToClipboard(palette.text) } label: { Image(systemName: "doc.on.doc") }
+                    .help("Copy the palette as text")
+                    .accessibilityLabel("Copy palette")
+            }
+            .padding(.bottom, 6)
+            ForEach(palette.families, id: \.name) { family in
+                HStack(spacing: 5) {
+                    Text(family.name)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 56, alignment: .trailing)
+                    ForEach(family.shades.indices, id: \.self) { index in
+                        let shade = family.shades[index]
+                        HStack(spacing: 2) {
+                            swatchButton(shade, name: "\(family.name) \(index + 1)")
+                            Text(shade.hexString)
+                                .font(.system(size: 10).monospaced())
+                                .foregroundStyle(.secondary)
+                                .frame(width: 48, alignment: .leading)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static func percent(_ value: Double) -> String {
+        "\(Int((value * 100).rounded()))%"
+    }
+
+    private static func copyToClipboard(_ text: String) {
+        #if os(macOS)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        #else
+        UIPasteboard.general.string = text
+        #endif
     }
 
     private func swatchButton(_ swatch: Color32, name: String? = nil) -> some View {
