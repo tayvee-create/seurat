@@ -139,22 +139,25 @@ struct EditColorsDialog: View {
         .padding(.leading, 8)
     }
 
-    /// Palette Generator: the reference colour and what it's like, then seven colour
-    /// families of five shades, dark to light, each labelled with its hex code.
+    /// Palette Generator: twelve colours round the wheel with the reference's own
+    /// saturation and luminance along the top, lighter and darker shades of each
+    /// below, laid out like Better colours. The picked colour's hex code goes underneath.
     private var generatorGrid: some View {
         let palette = PaletteGenerator.palette(for: reference)
-        let analysis = palette.analysis
+        let sat = Int((palette.hsl.saturation * 240).rounded())
+        let lum = Int((palette.hsl.luminance * 240).rounded())
         return VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 5) {
                 Text("Reference")
                     .foregroundStyle(.secondary)
-                    // A touch wider than the family names; lets it overhang to the left.
+                    // A touch wider than the other labels; lets it overhang to the left.
                     .fixedSize()
                     .frame(width: 56, alignment: .trailing)
                 swatchButton(reference, name: "Reference")
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("\(reference.hexString)  \(analysis.aesthetic.rawValue), \(analysis.temperature.rawValue.lowercased())")
-                    Text("Hue \(Int(analysis.hue.rounded()))°, sat \(Self.percent(analysis.saturation)), brightness \(Self.percent(analysis.brightness)). \(analysis.tone)")
+                    Text("\(reference.hexString)  Sat \(sat), Lum \(lum)")
+                    Text(palette.isGrey ? "Greys have no hue, so pick a colour to see a range."
+                                        : "\(palette.analysis.aesthetic.rawValue), \(palette.analysis.temperature.rawValue.lowercased()). The top row all share this Sat and Lum.")
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)
                 }
@@ -167,17 +170,18 @@ struct EditColorsDialog: View {
                     .accessibilityLabel("Copy palette")
             }
             .padding(.bottom, 6)
-            // Laid out like Better colours: one column per family, lightest shade at
-            // the top and darkest at the bottom.
-            ForEach((0..<PaletteGenerator.shadeCount).reversed(), id: \.self) { shade in
+            // Row -1 is the matched colours; 0… are the shades, lightest first.
+            ForEach(-1..<PaletteGenerator.shadeNames.count, id: \.self) { row in
                 HStack(spacing: 5) {
-                    Text(shade == PaletteGenerator.shadeCount - 1 ? "Lightest" : shade == 0 ? "Darkest" : "")
+                    Text(row == -1 ? "Matched" : row == 0 ? "Lightest" : row == PaletteGenerator.shadeNames.count - 1 ? "Darkest" : "")
                         .foregroundStyle(.secondary)
                         .frame(width: 56, alignment: .trailing)
-                    ForEach(palette.families, id: \.name) { family in
-                        swatchButton(family.shades[shade], name: "\(family.name) \(shade + 1)")
+                    ForEach(palette.columns, id: \.name) { column in
+                        swatchButton(row == -1 ? column.matched : column.shades[row],
+                                     name: row == -1 ? column.name : "\(column.name), \(PaletteGenerator.shadeNames[row].lowercased())")
                     }
                 }
+                .padding(.bottom, row == -1 ? 6 : 0)
             }
             selectedHex(in: palette)
                 .padding(.top, 8)
@@ -187,8 +191,9 @@ struct EditColorsDialog: View {
     /// Underneath the palette: the hex code of the colour picked from it.
     private func selectedHex(in palette: PaletteGenerator.Palette) -> some View {
         let picked: String? = color == reference ? "Reference"
-            : palette.families.lazy.compactMap { family in
-                family.shades.firstIndex(of: color).map { "\(family.name), shade \($0 + 1)" }
+            : palette.columns.lazy.compactMap { column -> String? in
+                if column.matched == color { return column.name }
+                return column.shades.firstIndex(of: color).map { "\(column.name), \(PaletteGenerator.shadeNames[$0].lowercased())" }
             }.first
         return HStack(spacing: 6) {
             Text("Hex:")

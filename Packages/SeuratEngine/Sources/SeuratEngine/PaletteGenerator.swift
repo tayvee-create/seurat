@@ -1,12 +1,8 @@
 import Foundation
 
-/// Builds a palette from one reference colour: seven colour families (red to purple),
-/// each with five shades from dark to light, all sharing the reference's character.
-///
-/// The work happens in OKLCH, where equal lightness looks equally light to the eye.
-/// Each family takes the same share of the strongest colour available at its hue and
-/// lightness as the reference has, so a pastel gives pastels and a vivid colour
-/// gives vivid ones. Colourfulness is capped unless the reference is vibrant.
+/// Builds a palette from one reference colour: twelve colours round the colour wheel
+/// with the reference's own saturation and luminance (so the same Sat and Lum the
+/// Edit Colours dialog shows), each with lighter and darker shades.
 public enum PaletteGenerator {
     public enum Aesthetic: String, Sendable {
         case pastel = "Pastel", vibrant = "Vibrant", rich = "Rich", earthy = "Earthy"
@@ -35,34 +31,42 @@ public enum PaletteGenerator {
         public var relativeChroma: Double
     }
 
-    public struct Family: Equatable, Sendable {
+    /// One hue: the matched colour, then its shades, lightest to darkest.
+    public struct Column: Equatable, Sendable {
         public var name: String
-        /// Five shades, darkest first.
+        public var matched: Color32
         public var shades: [Color32]
     }
 
     public struct Palette: Equatable, Sendable {
         public var reference: Color32
         public var analysis: Analysis
-        public var families: [Family]
+        /// The saturation and luminance every matched colour shares.
+        public var hsl: HSL
+        public var columns: [Column]
 
-        /// The palette as plain text, one line per family.
+        /// Greys have no hue, so every matched colour comes out the same.
+        public var isGrey: Bool { hsl.saturation < 0.02 }
+
+        /// The palette as plain text: the matched colours, then each row of shades.
         public var text: String {
-            var lines = ["Reference: \(reference.hexString) (\(analysis.aesthetic.rawValue), \(analysis.temperature.rawValue.lowercased()))"]
-            for family in families {
-                lines.append("\(family.name): " + family.shades.map(\.hexString).joined(separator: ", "))
+            var lines = ["Reference: \(reference.hexString) (sat \(Int((hsl.saturation * 240).rounded())), lum \(Int((hsl.luminance * 240).rounded())) of 240)"]
+            lines.append("Matched: " + columns.map { "\($0.name) \($0.matched.hexString)" }.joined(separator: ", "))
+            for (row, label) in PaletteGenerator.shadeNames.enumerated() {
+                lines.append("\(label): " + columns.map { $0.shades[row].hexString }.joined(separator: ", "))
             }
             return lines.joined(separator: "\n")
         }
     }
 
-    /// Each family's OKLCH hue.
-    public static let families: [(name: String, hue: Double)] = [
-        ("Red", 27), ("Orange", 55), ("Yellow", 95), ("Green", 145),
-        ("Blue", 255), ("Violet", 293), ("Purple", 328),
-    ]
-
-    public static let shadeCount = 5
+    public static let hueCount = 12
+    /// Names for the twelve 30° slots of the wheel, starting at red.
+    public static let hueNames = ["Red", "Orange", "Yellow", "Lime", "Green", "Spring green",
+                                  "Cyan", "Azure", "Blue", "Violet", "Magenta", "Rose"]
+    /// The shade rows: luminance moved this share of the way to white, or to black.
+    public static let lighter: [Double] = [0.6, 0.3]
+    public static let darker: [Double] = [0.3, 0.6]
+    public static let shadeNames = ["Lightest", "Lighter", "Darker", "Darkest"]
 
     public static func analyse(_ color: Color32) -> Analysis {
         let (l, c, h) = oklch(color)
@@ -96,40 +100,24 @@ public enum PaletteGenerator {
     }
 
     public static func palette(for reference: Color32) -> Palette {
-        let analysis = analyse(reference)
-        // Keep things calm unless the reference is vibrant, but always keep enough
-        // colour that the seven families stay distinct, even from a grey.
-        var share = analysis.relativeChroma
-        if analysis.aesthetic != .vibrant { share = min(share, 0.7) }
-        share = max(share, analysis.chroma < 0.03 ? 0.16 : 0.22)
-        let cap: Double = switch analysis.aesthetic {
-        case .vibrant: 0.4
-        case .pastel: 0.12
-        default: 0.16
+        let hsl = HSL(reference)
+        // Twelve hues 30° apart, one of them the reference's own, in wheel order.
+        let hues = (0..<hueCount).map { step in
+            (hsl.hue + Double(step) / Double(hueCount)).truncatingRemainder(dividingBy: 1)
         }
-
-        // Five lightness steps around the reference, at least 0.45 apart end to end.
-        let span = 0.45, floor = 0.27, ceiling = 0.95
-        var low = max(floor, analysis.lightness - 0.3)
-        var high = min(ceiling, analysis.lightness + 0.22)
-        if high - low < span {
-            low = max(floor, low - (span - (high - low)) / 2)
-            high = min(ceiling, low + span)
-            low = high - span
-        }
-
-        // Warm references pull every family a little warmer; cool ones, cooler.
-        let nudge: Double = analysis.temperature == .warm ? -4 : analysis.temperature == .cool ? 4 : 0
-        let families = Self.families.map { name, familyHue -> Family in
-            let hue = (familyHue + nudge + 360).truncatingRemainder(dividingBy: 360)
-            let shades = (0..<shadeCount).map { step -> Color32 in
-                let lightness = low + (high - low) * Double(step) / Double(shadeCount - 1)
-                let chroma = min(cap, share * maxChroma(lightness: lightness, hue: hue))
-                return color(lightness: lightness, chroma: chroma, hue: hue)
+        let columns = hues.sorted().map { hue -> Column in
+            let isReference = abs(hue - hsl.hue) < 1e-9
+            let matched = isReference ? reference
+                : HSL(hue: hue, saturation: hsl.saturation, luminance: hsl.luminance).color
+            func shade(_ luminance: Double) -> Color32 {
+                HSL(hue: hue, saturation: hsl.saturation, luminance: luminance).color
             }
-            return Family(name: name, shades: shades)
+            let shades = lighter.map { shade(hsl.luminance + (1 - hsl.luminance) * $0) }
+                + darker.map { shade(hsl.luminance * (1 - $0)) }
+            let name = hueNames[Int((hue * Double(hueCount)).rounded()) % hueCount]
+            return Column(name: name, matched: matched, shades: shades)
         }
-        return Palette(reference: reference, analysis: analysis, families: families)
+        return Palette(reference: reference, analysis: analyse(reference), hsl: hsl, columns: columns)
     }
 
     // MARK: - OKLCH
@@ -170,20 +158,8 @@ public enum PaletteGenerator {
         return low
     }
 
-    static func color(lightness: Double, chroma: Double, hue: Double) -> Color32 {
-        let chroma = min(chroma, maxChroma(lightness: lightness, hue: hue))
-        let (r, g, b) = linearRGB(lightness: lightness, chroma: chroma, hue: hue)
-        return Color32(red: byte(r), green: byte(g), blue: byte(b))
-    }
-
     private static func linear(_ channel: UInt8) -> Double {
         let c = Double(channel) / 255
         return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
-    }
-
-    private static func byte(_ linear: Double) -> UInt8 {
-        let c = max(0, linear)
-        let encoded = c <= 0.0031308 ? 12.92 * c : 1.055 * pow(c, 1 / 2.4) - 0.055
-        return UInt8((min(1, max(0, encoded)) * 255).rounded())
     }
 }
