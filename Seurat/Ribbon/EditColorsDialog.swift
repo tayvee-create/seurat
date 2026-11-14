@@ -167,22 +167,40 @@ struct EditColorsDialog: View {
                     .accessibilityLabel("Copy palette")
             }
             .padding(.bottom, 6)
-            ForEach(palette.families, id: \.name) { family in
+            // Laid out like Better colours: one column per family, lightest shade at
+            // the top and darkest at the bottom.
+            ForEach((0..<PaletteGenerator.shadeCount).reversed(), id: \.self) { shade in
                 HStack(spacing: 5) {
-                    Text(family.name)
+                    Text(shade == PaletteGenerator.shadeCount - 1 ? "Lightest" : shade == 0 ? "Darkest" : "")
                         .foregroundStyle(.secondary)
                         .frame(width: 56, alignment: .trailing)
-                    ForEach(family.shades.indices, id: \.self) { index in
-                        let shade = family.shades[index]
-                        HStack(spacing: 2) {
-                            swatchButton(shade, name: "\(family.name) \(index + 1)")
-                            Text(shade.hexString)
-                                .font(.system(size: 10).monospaced())
-                                .foregroundStyle(.secondary)
-                                .frame(width: 48, alignment: .leading)
-                        }
+                    ForEach(palette.families, id: \.name) { family in
+                        swatchButton(family.shades[shade], name: "\(family.name) \(shade + 1)")
                     }
                 }
+            }
+            selectedHex(in: palette)
+                .padding(.top, 8)
+        }
+    }
+
+    /// Underneath the palette: the hex code of the colour picked from it.
+    private func selectedHex(in palette: PaletteGenerator.Palette) -> some View {
+        let picked: String? = color == reference ? "Reference"
+            : palette.families.lazy.compactMap { family in
+                family.shades.firstIndex(of: color).map { "\(family.name), shade \($0 + 1)" }
+            }.first
+        return HStack(spacing: 6) {
+            Text("Hex:")
+                .foregroundStyle(.secondary)
+                .frame(width: 56, alignment: .trailing)
+            if let picked {
+                Text(color.hexString)
+                    .font(.system(size: 13).monospaced())
+                    .textSelection(.enabled)
+                Text(picked).foregroundStyle(.secondary)
+            } else {
+                Text("Click a colour to see its hex code").foregroundStyle(.secondary)
             }
         }
     }
