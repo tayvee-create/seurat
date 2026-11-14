@@ -57,20 +57,21 @@ struct EditColorsDialog: View {
                     .labelsHidden()
                     .fixedSize()
                     .padding(.bottom, 4)
-                    // The Better grid always sets the size, so switching palettes
-                    // doesn't make the dialog jump.
-                    ZStack(alignment: .topLeading) {
-                        betterGrid
-                            .opacity(palette == .better ? 1 : 0)
-                            .allowsHitTesting(palette == .better)
-                            .accessibilityHidden(palette != .better)
-                        switch palette {
-                        case .better: EmptyView()
-                        case .basic: swatchGrid(Self.basicColors, slots: Self.basicColors.count)
-                        case .paint: paintGrid
-                        case .generator: generatorGrid
+                    // The Better grid always sets the size, and the other palettes sit
+                    // on top of it as an overlay (which can't change the size), so
+                    // switching palettes never makes the dialog jump.
+                    betterGrid
+                        .opacity(palette == .better ? 1 : 0)
+                        .allowsHitTesting(palette == .better)
+                        .accessibilityHidden(palette != .better)
+                        .overlay(alignment: .topLeading) {
+                            switch palette {
+                            case .better: EmptyView()
+                            case .basic: swatchGrid(Self.basicColors, slots: Self.basicColors.count)
+                            case .paint: paintGrid
+                            case .generator: generatorGrid
+                            }
                         }
-                    }
                     Text("Custom colours:").padding(.top, 6)
                     swatchGrid(paint.customColors, slots: PaintState.customColorLimit)
                 }
@@ -156,12 +157,17 @@ struct EditColorsDialog: View {
                 swatchButton(reference, name: "Reference")
                 VStack(alignment: .leading, spacing: 1) {
                     Text("\(reference.hexString)  Sat \(sat), Lum \(lum)")
+                        .lineLimit(1)
                     Text(palette.isGrey ? "Greys have no hue, so pick a colour to see a range."
                                         : "\(palette.analysis.aesthetic.rawValue), \(palette.analysis.temperature.rawValue.lowercased()). The top row all share this Sat and Lum.")
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)
+                        // Wraps rather than widening the dialog.
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.leading, 3)
+                .layoutPriority(-1)
                 Spacer(minLength: 8)
                 Button("Use new colour") { reference = color }
                     .help("Build the palette from the colour on the right")
