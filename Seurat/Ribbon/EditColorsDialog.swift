@@ -1,8 +1,8 @@
 import SeuratEngine
 import SwiftUI
 
-/// The Edit Colours dialog: a choice of palettes (Better, Basic or Paint colours, or a
-/// palette generated from a reference colour) and the custom colours on the left, the colour
+/// The Edit Colours dialog: a choice of palettes (Better or Paint colours, the Palette
+/// Generator, or Colours that go) and the custom colours on the left, the colour
 /// spectrum, luminance slider and number fields on the right, plus a hex field.
 /// OK sets the selected colour slot and adds the colour to the custom colours.
 struct EditColorsDialog: View {
@@ -17,7 +17,7 @@ struct EditColorsDialog: View {
     @AppStorage("editColoursPalette") private var palette = Palette.better
 
     enum Palette: String, CaseIterable {
-        case better = "Better colours", basic = "Basic colours", paint = "Paint colours"
+        case better = "Better colours", paint = "Paint colours"
         case generator = "Palette Generator"
         case harmonies = "Colours that go"
     }
@@ -35,16 +35,6 @@ struct EditColorsDialog: View {
     }
 
     private var color: Color32 { hsl.color }
-
-    /// The classic dialog's 48 basic colours, in rows of eight.
-    static let basicColors: [Color32] = [
-        0xFF8080, 0xFFFF80, 0x80FF80, 0x00FF80, 0x80FFFF, 0x0080FF, 0xFF80C0, 0xFF80FF,
-        0xFF0000, 0xFFFF00, 0x80FF00, 0x00FF40, 0x00FFFF, 0x0080C0, 0x8080C0, 0xFF00FF,
-        0x804040, 0xFF8040, 0x00FF00, 0x008080, 0x004080, 0x8080FF, 0x800040, 0xFF0080,
-        0x800000, 0xFF8000, 0x008000, 0x008040, 0x0000FF, 0x0000A0, 0x800080, 0x8000FF,
-        0x400000, 0x804000, 0x004000, 0x004040, 0x000080, 0x000040, 0x400040, 0x400080,
-        0x000000, 0x808000, 0x808040, 0x808080, 0x408080, 0xC0C0C0, 0x400040, 0xFFFFFF,
-    ].map { Color32(argb: 0xFF00_0000 | $0) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -68,7 +58,6 @@ struct EditColorsDialog: View {
                         .overlay(alignment: .topLeading) {
                             switch palette {
                             case .better: EmptyView()
-                            case .basic: swatchGrid(Self.basicColors, slots: Self.basicColors.count)
                             case .paint: paintGrid
                             case .generator: generatorGrid
                             case .harmonies: harmonyGrid
@@ -138,7 +127,7 @@ struct EditColorsDialog: View {
                 }
             }
         }
-        // Lines up with the Basic and custom colour grids.
+        // Lines up with the custom colour grid.
         .padding(.leading, 8)
     }
 
