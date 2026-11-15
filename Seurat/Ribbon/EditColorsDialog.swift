@@ -199,7 +199,7 @@ struct EditColorsDialog: View {
     /// Colours that go: five colour-theory harmonies of the reference colour, each a
     /// row of large swatches, with the picked colour's hex code underneath.
     private var harmonyGrid: some View {
-        let hsl = HSL(reference)
+        let lch = OKLCH(reference)
         let rows = ColourHarmony.allCases.map { ($0, $0.colours(for: reference)) }
         let picked = color == reference ? "Reference"
             : rows.first { $0.1.contains(color) }?.0.rawValue
@@ -213,7 +213,7 @@ struct EditColorsDialog: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(reference.hexString).lineLimit(1)
                     Text(ColourHarmony.hasHue(reference)
-                         ? "Hue \(Int((hsl.hue * 360).rounded()))°, Sat \(Int((hsl.saturation * 240).rounded())), Lum \(Int((hsl.luminance * 240).rounded()))"
+                         ? "OKLCH: lightness \(Int((lch.lightness * 100).rounded()))%, chroma \(String(format: "%.2f", lch.chroma)), hue \(Int(lch.hue.rounded()))°. Each row keeps this lightness."
                          : "Greys have no hue, so pick a colour to see what goes.")
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)

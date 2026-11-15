@@ -123,43 +123,11 @@ public enum PaletteGenerator {
     // MARK: - OKLCH
 
     static func oklch(_ color: Color32) -> (Double, Double, Double) {
-        let r = linear(color.red), g = linear(color.green), b = linear(color.blue)
-        let l = cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
-        let m = cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
-        let s = cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
-        let lightness = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s
-        let a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
-        let bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
-        var hue = atan2(bb, a) * 180 / .pi
-        if hue < 0 { hue += 360 }
-        return (lightness, hypot(a, bb), hue)
+        let value = OKLCH(color)
+        return (value.lightness, value.chroma, value.hue)
     }
 
-    /// Linear sRGB for an OKLCH colour; may fall outside 0…1.
-    static func linearRGB(lightness: Double, chroma: Double, hue: Double) -> (Double, Double, Double) {
-        let a = chroma * cos(hue * .pi / 180), b = chroma * sin(hue * .pi / 180)
-        let l = pow(lightness + 0.3963377774 * a + 0.2158037573 * b, 3)
-        let m = pow(lightness - 0.1055613458 * a - 0.0638541728 * b, 3)
-        let s = pow(lightness - 0.0894841775 * a - 1.2914855480 * b, 3)
-        return (4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-                -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-                -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
-    }
-
-    /// The most chroma the screen can show at this lightness and hue.
     static func maxChroma(lightness: Double, hue: Double) -> Double {
-        var low = 0.0, high = 0.4
-        for _ in 0..<22 {
-            let mid = (low + high) / 2
-            let (r, g, b) = linearRGB(lightness: lightness, chroma: mid, hue: hue)
-            let fits = [r, g, b].allSatisfy { $0 >= -0.0005 && $0 <= 1.0005 }
-            if fits { low = mid } else { high = mid }
-        }
-        return low
-    }
-
-    private static func linear(_ channel: UInt8) -> Double {
-        let c = Double(channel) / 255
-        return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+        OKLCH.maxChroma(lightness: lightness, hue: hue)
     }
 }

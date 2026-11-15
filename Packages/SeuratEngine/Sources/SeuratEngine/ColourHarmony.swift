@@ -1,8 +1,11 @@
 import Foundation
 
-/// Colour-theory harmonies of one base colour, worked out on the 360° HSL colour
-/// wheel. Each harmony's colours keep the base's saturation and lightness and turn
-/// its hue, except Monochromatic, which keeps the hue and varies the other two.
+/// Colour-theory harmonies of one base colour, worked out on the OKLCH colour wheel
+/// so every colour in a harmony looks as bright as the base, whatever its hue (HSL
+/// makes yellows look far brighter than blues at the same "lightness").
+/// Each harmony keeps the base's lightness and chroma and turns its hue, except
+/// Monochromatic, which keeps the hue and varies lightness and chroma. Where the
+/// screen can't show a colour at the base's chroma, only the chroma comes down.
 /// The base colour itself is always one of the colours, unchanged.
 public enum ColourHarmony: String, CaseIterable, Sendable {
     case complementary = "Complementary"
@@ -23,36 +26,35 @@ public enum ColourHarmony: String, CaseIterable, Sendable {
     }
 
     /// Monochromatic steps, darkest to lightest: lightness moved this share of the
-    /// way towards black (negative) or white (positive), and saturation scaled.
-    /// Darker shades get a little richer and lighter tints a little softer.
-    static let monochromeSteps: [(lightness: Double, saturation: Double)] = [
-        (-0.5, 1.1), (-0.25, 1.05), (0, 1), (0.35, 0.9), (0.65, 0.8),
+    /// way towards black (negative) or white (positive), and chroma scaled. Lighter
+    /// tints are a little softer, as pale colours look best less intense.
+    static let monochromeSteps: [(lightness: Double, chroma: Double)] = [
+        (-0.5, 1), (-0.25, 1), (0, 1), (0.35, 0.85), (0.65, 0.7),
     ]
 
     public func colours(for base: Color32) -> [Color32] {
-        let hsl = HSL(base)
+        let lch = OKLCH(base)
         switch self {
         case .monochromatic:
             return Self.monochromeSteps.map { step in
                 if step.lightness == 0 { return base }
                 let lightness = step.lightness < 0
-                    ? hsl.luminance * (1 + step.lightness)
-                    : hsl.luminance + (1 - hsl.luminance) * step.lightness
-                return HSL(hue: hsl.hue, saturation: min(1, hsl.saturation * step.saturation),
-                           luminance: lightness).color
+                    ? lch.lightness * (1 + step.lightness)
+                    : lch.lightness + (1 - lch.lightness) * step.lightness
+                return OKLCH(lightness: lightness, chroma: lch.chroma * step.chroma, hue: lch.hue).color
             }
         default:
             return hueOffsets.map { offset in
                 guard offset != 0 else { return base }
-                var hue = (hsl.hue + offset / 360).truncatingRemainder(dividingBy: 1)
-                if hue < 0 { hue += 1 }
-                return HSL(hue: hue, saturation: hsl.saturation, luminance: hsl.luminance).color
+                var hue = (lch.hue + offset).truncatingRemainder(dividingBy: 360)
+                if hue < 0 { hue += 360 }
+                return OKLCH(lightness: lch.lightness, chroma: lch.chroma, hue: hue).color
             }
         }
     }
 
     /// Greys (and black and white) have no hue, so turning it changes nothing.
     public static func hasHue(_ color: Color32) -> Bool {
-        HSL(color).saturation >= 0.02 && color != .black && color != .white
+        OKLCH(color).chroma >= 0.02
     }
 }
