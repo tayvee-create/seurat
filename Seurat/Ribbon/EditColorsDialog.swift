@@ -19,6 +19,7 @@ struct EditColorsDialog: View {
     enum Palette: String, CaseIterable {
         case better = "Better colours", basic = "Basic colours", paint = "Paint colours"
         case generator = "Palette Generator"
+        case harmonies = "Colours that go"
     }
 
     /// The colour the Palette Generator builds from: the colour the dialog opened
@@ -70,6 +71,7 @@ struct EditColorsDialog: View {
                             case .basic: swatchGrid(Self.basicColors, slots: Self.basicColors.count)
                             case .paint: paintGrid
                             case .generator: generatorGrid
+                            case .harmonies: harmonyGrid
                             }
                         }
                     Text("Custom colours:").padding(.top, 6)
@@ -192,6 +194,86 @@ struct EditColorsDialog: View {
             selectedHex(in: palette)
                 .padding(.top, 8)
         }
+    }
+
+    /// Colours that go: five colour-theory harmonies of the reference colour, each a
+    /// row of large swatches, with the picked colour's hex code underneath.
+    private var harmonyGrid: some View {
+        let hsl = HSL(reference)
+        let rows = ColourHarmony.allCases.map { ($0, $0.colours(for: reference)) }
+        let picked = color == reference ? "Reference"
+            : rows.first { $0.1.contains(color) }?.0.rawValue
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text("Reference")
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+                    .frame(width: 96, alignment: .trailing)
+                swatchButton(reference, name: "Reference")
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(reference.hexString).lineLimit(1)
+                    Text(ColourHarmony.hasHue(reference)
+                         ? "Hue \(Int((hsl.hue * 360).rounded()))°, Sat \(Int((hsl.saturation * 240).rounded())), Lum \(Int((hsl.luminance * 240).rounded()))"
+                         : "Greys have no hue, so pick a colour to see what goes.")
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.leading, 3)
+                .layoutPriority(-1)
+                Spacer(minLength: 8)
+                Button("Use new colour") { reference = color }
+                    .help("Work out the harmonies of the colour on the right")
+            }
+            ForEach(rows, id: \.0) { harmony, colours in
+                HStack(spacing: 6) {
+                    Text(harmony.rawValue)
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                    .frame(width: 96, alignment: .trailing)
+                    ForEach(colours.indices, id: \.self) { index in
+                        largeSwatch(colours[index], name: harmony.rawValue)
+                    }
+                }
+            }
+            HStack(spacing: 6) {
+                Text("Hex:")
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+                    .frame(width: 96, alignment: .trailing)
+                if let picked {
+                    Text(color.hexString)
+                        .font(.system(size: 13).monospaced())
+                        .textSelection(.enabled)
+                    Text(picked).foregroundStyle(.secondary)
+                    Button { Self.copyToClipboard(color.hexString) } label: { Image(systemName: "doc.on.doc") }
+                        .help("Copy \(color.hexString)")
+                        .accessibilityLabel("Copy hex code")
+                    Button("Set as Colour 1") {
+                        paint.settings.foreground = color
+                        paint.activeSlot = .one
+                        reference = color
+                    }
+                    .help("Make this the primary colour and see the colours that go with it")
+                } else {
+                    Text("Click a colour to see its hex code").foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    /// A bigger swatch for the harmony rows, outlined when it's the colour being edited.
+    private func largeSwatch(_ swatch: Color32, name: String) -> some View {
+        Button { hsl = HSL(swatch) } label: {
+            Swatch(color: swatch)
+                .frame(width: 44, height: 24)
+                .padding(2)
+                .overlay(Rectangle().strokeBorder(swatch == color ? Color.primary : .clear, lineWidth: 1.5))
+        }
+        .buttonStyle(.plain)
+        .help("\(name)  \(swatch.hexString)")
+        .accessibilityLabel("\(name) \(swatch.hexString)")
     }
 
     /// Underneath the palette: the hex code of the colour picked from it.
