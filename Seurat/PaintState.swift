@@ -29,17 +29,10 @@ final class PaintState: ObservableObject {
         }
     }
 
-    /// The colour picker is a one-shot tool: after picking you're back in the tool
-    /// you were using before.
-    private var toolBeforePicking: Tool = .pencil
-
     /// The tool in use before the current one, for Apple Pencil's "switch to previous tool".
     private var previousTool: Tool = .pencil
 
     func select(_ newTool: Tool) {
-        if newTool == .pickColor, tool != .pickColor {
-            toolBeforePicking = tool
-        }
         if newTool != tool { previousTool = tool }
         tool = newTool
     }
@@ -60,12 +53,13 @@ final class PaintState: ObservableObject {
         select(.brush)
     }
 
+    /// The colour picker stays selected, so you can keep picking: click for Colour 1,
+    /// right-click (or Control-click) for Colour 2.
     func applyPicked(_ color: Color32, for button: PointerButton) {
         switch button {
         case .primary: settings.foreground = color
         case .secondary: settings.background = color
         }
-        tool = toolBeforePicking
     }
 
     var activeColor: Color32 {
