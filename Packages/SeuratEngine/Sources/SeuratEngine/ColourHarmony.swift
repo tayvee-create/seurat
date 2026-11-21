@@ -25,6 +25,22 @@ public enum ColourHarmony: String, CaseIterable, Sendable {
         }
     }
 
+    /// What the harmony is, in a sentence or two, for the Edit Colours dialog.
+    public var meaning: String {
+        switch self {
+        case .complementary:
+            "Complementary colours sit directly opposite each other on the colour wheel (180° apart), so they contrast as strongly as possible and make each other stand out."
+        case .analogous:
+            "Analogous colours sit side by side on the colour wheel (30° either side), so they blend smoothly and feel calm and natural, like a sunset or a forest."
+        case .triadic:
+            "Triadic colours are three colours spaced evenly around the colour wheel, a third of the way round (120°) from each other. Joined up on the wheel, they make an equilateral triangle, which is where the name comes from."
+        case .tetradic:
+            "Tetradic colours are four colours spaced evenly around the colour wheel (90° apart), making a square; they give the richest mix, so it helps to let one colour lead."
+        case .monochromatic:
+            "Monochromatic colours are lighter and darker shades of a single hue, so they always go together and give a clean, unified look."
+        }
+    }
+
     /// Monochromatic steps, darkest to lightest: lightness moved this share of the
     /// way towards black (negative) or white (positive), and chroma scaled. Lighter
     /// tints are a little softer, as pale colours look best less intense.

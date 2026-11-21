@@ -22,6 +22,10 @@ struct EditColorsDialog: View {
         case harmonies = "Colours that go"
     }
 
+    /// The harmony whose name was clicked in Colours that go, to explain it.
+    @State private var explainedHarmony: ColourHarmony?
+    static let harmonyMeaningHeight: CGFloat = 52
+
     /// The colour the Palette Generator builds from: the colour the dialog opened
     /// with, until "Use new colour" swaps in the one being edited.
     @State private var reference: Color32
@@ -55,6 +59,9 @@ struct EditColorsDialog: View {
                         .opacity(palette == .better ? 1 : 0)
                         .allowsHitTesting(palette == .better)
                         .accessibilityHidden(palette != .better)
+                        // Room under every palette (so the dialog stays one size) for
+                        // Colours that go's explanation of the harmony names.
+                        .padding(.bottom, Self.harmonyMeaningHeight)
                         .overlay(alignment: .topLeading) {
                             switch palette {
                             case .better: EmptyView()
@@ -217,10 +224,17 @@ struct EditColorsDialog: View {
             }
             ForEach(rows, id: \.0) { harmony, colours in
                 HStack(spacing: 6) {
-                    Text(harmony.rawValue)
-                        .foregroundStyle(.secondary)
-                        .fixedSize()
-                    .frame(width: 96, alignment: .trailing)
+                    // Click the name to see what the harmony means.
+                    Button { explainedHarmony = explainedHarmony == harmony ? nil : harmony } label: {
+                        Text(harmony.rawValue)
+                            .foregroundStyle(explainedHarmony == harmony ? Color.accentColor : .secondary)
+                            .underline(explainedHarmony == harmony)
+                            .fixedSize()
+                            .frame(width: 96, alignment: .trailing)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("What does \(harmony.rawValue.lowercased()) mean?")
                     ForEach(colours.indices, id: \.self) { index in
                         largeSwatch(colours[index], name: harmony.rawValue)
                     }
@@ -249,6 +263,21 @@ struct EditColorsDialog: View {
                     Text("Click a colour to see its hex code").foregroundStyle(.secondary)
                 }
             }
+            // The meaning of the harmony whose name was clicked.
+            Group {
+                if let explainedHarmony {
+                    Text(explainedHarmony.meaning)
+                } else {
+                    Text("Click a harmony's name, such as Triadic, to see what it means.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .font(.system(size: 11))
+            .lineLimit(3)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .padding(.leading, 102)
+            .padding(.top, 2)
         }
     }
 
