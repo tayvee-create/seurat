@@ -203,6 +203,7 @@ struct EditColorsDialog: View {
                 .padding(.leading, 3)
                 .layoutPriority(-1)
                 Spacer(minLength: 8)
+                useNewColourButton
                 Button { Self.copyToClipboard(palette.text) } label: { Image(systemName: "doc.on.doc") }
                     .help("Copy the palette as text")
                     .accessibilityLabel("Copy palette")
@@ -252,6 +253,8 @@ struct EditColorsDialog: View {
                 }
                 .padding(.leading, 3)
                 .layoutPriority(-1)
+                Spacer(minLength: 8)
+                useNewColourButton
             }
             ForEach(rows, id: \.0) { harmony, colours in
                 HStack(spacing: 6) {
@@ -332,10 +335,12 @@ struct EditColorsDialog: View {
                 HStack(spacing: 6) {
                     swatchButton(reference, fromPalette: true, name: "Reference")
                     Text(reference.hexString).lineLimit(1)
-                    Text("follows the colour you're editing")
+                    Text("follows your colour")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
                     Spacer(minLength: 4)
+                    useNewColourButton
                 }
                 HStack(spacing: 8) {
                     Picker("Accent:", selection: $uiAccent) {
@@ -561,6 +566,15 @@ struct EditColorsDialog: View {
         .buttonStyle(.plain)
         .help(name.map { "\($0)  \(swatch.hexString)" } ?? swatch.hexString)
         .accessibilityLabel("\(name ?? "Colour") \(swatch.hexString)")
+    }
+
+    /// Rebuilds the palette from the colour being edited, for after picking a colour
+    /// inside the palette (which leaves the palette as it was).
+    private var useNewColourButton: some View {
+        Button("Use new colour") { reference = color }
+            .disabled(reference == color)
+            .help(reference == color ? "The palette is already built from this colour"
+                                     : "Rebuild the palette from \(color.hexString)")
     }
 
     /// Makes a swatch the colour being edited. A colour picked from inside a palette
