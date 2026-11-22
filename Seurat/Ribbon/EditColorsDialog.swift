@@ -26,6 +26,10 @@ struct EditColorsDialog: View {
     /// UI palette: how the accent is chosen (remembered) and the hue shift.
     @AppStorage("uiPaletteAccent") private var uiAccent = UIPalette.Accent.nearComplement
     @State private var uiHueShift = 0.0
+    /// Palettes saved on the UI palette tab, kept until Seurat quits.
+    @ObservedObject private var savedSets = SavedUIPalettes.shared
+    /// The save slot waiting for "Replace?" to be answered.
+    @State private var pendingSave: Int?
 
     /// The harmony whose name was clicked in Colours that go, to explain it.
     @State private var explainedHarmony: ColourHarmony?
@@ -300,7 +304,7 @@ struct EditColorsDialog: View {
     /// as overlapping pills on a dark card, with the accent choice and hue shift.
     private var uiPaletteGrid: some View {
         let colours = UIPalette.colours(for: reference, accent: uiAccent, hueShift: uiHueShift)
-        let picked = zip(UIPalette.Role.allCases, colours).first { $0.1 == color }?.0
+        let picked = uiPicked(colours)
         return HStack(alignment: .top, spacing: 14) {
             VStack(spacing: -16) {
                 ForEach(colours.indices, id: \.self) { index in
@@ -312,7 +316,7 @@ struct EditColorsDialog: View {
             .padding(.vertical, 16)
             .frame(width: 230)
             .background(RoundedRectangle(cornerRadius: 12).fill(Color(red: 0.04, green: 0.05, blue: 0.06)))
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 6) {
                     swatchButton(reference, name: "Reference")
                     Text(reference.hexString).lineLimit(1)
@@ -320,58 +324,145 @@ struct EditColorsDialog: View {
                     Button("Use new colour") { reference = color }
                         .help("Build the palette from the colour on the right")
                 }
-                Picker("Accent:", selection: $uiAccent) {
-                    ForEach(UIPalette.Accent.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                HStack(spacing: 8) {
+                    Picker("Accent:", selection: $uiAccent) {
+                        ForEach(UIPalette.Accent.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    .fixedSize()
+                    Text("Hue shift:")
+                    Slider(value: $uiHueShift, in: -30...30, step: 1)
+                        .controlSize(.small)
+                        .help("Turn the hue a little more at each lighter step, as painters do")
+                    Text("\(Int(uiHueShift))°")
+                        .monospacedDigit()
+                        .frame(width: 30, alignment: .trailing)
                 }
-                .fixedSize()
                 Text(uiAccent.explanation)
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 6) {
-                    Text("Hue shift:")
-                    Slider(value: $uiHueShift, in: -30...30, step: 1)
-                        .controlSize(.small)
-                    Text("\(Int(uiHueShift))°")
-                        .monospacedDigit()
-                        .frame(width: 32, alignment: .trailing)
-                }
-                .help("Turn the hue a little more at each lighter step, as painters do")
                 Divider()
                 if let picked {
                     HStack(spacing: 6) {
                         Text(color.hexString)
                             .font(.system(size: 13).monospaced())
                             .textSelection(.enabled)
-                        Text(picked.rawValue).foregroundStyle(.secondary)
+                        Text(picked.where).foregroundStyle(.secondary).lineLimit(1)
                         Button { Self.copyToClipboard(color.hexString) } label: { Image(systemName: "doc.on.doc") }
                             .help("Copy \(color.hexString)")
                             .accessibilityLabel("Copy hex code")
+                        Spacer(minLength: 4)
+                        Button("Set as Colour 1") {
+                            paint.settings.foreground = color
+                            paint.activeSlot = .one
+                        }
+                        .help("Make this the primary colour")
                     }
-                    Text(picked.use)
+                    Text(picked.role.use)
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
-                    Button("Set as Colour 1") {
-                        paint.settings.foreground = color
-                        paint.activeSlot = .one
-                    }
-                    .help("Make this the primary colour")
                 } else {
                     Text("Click a colour to see its hex code and what it's for")
                         .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text(" ").font(.system(size: 11))
                 }
-                Spacer(minLength: 0)
-                Button {
-                    Self.copyToClipboard(UIPalette.text(colours))
-                } label: {
-                    Label("Copy palette", systemImage: "doc.on.doc")
+                Divider()
+                HStack(spacing: 6) {
+                    Text("Save as:")
+                    ForEach(0..<UIPalette.slotCount, id: \.self) { slot in
+                        Button("Set \(slot + 1)") { save(to: slot) }
+                            .help(savedSets.sets[slot] == nil ? "Keep this palette in Set \(slot + 1)"
+                                  : "Replace Set \(slot + 1) with this palette")
+                    }
+                    Spacer(minLength: 4)
+                    Button { Self.copyToClipboard(UIPalette.text(colours)) } label: {
+                        Label("Copy palette", systemImage: "doc.on.doc")
+                    }
+                    .help("Copy all six hex codes as text")
                 }
-                .help("Copy all six hex codes as text")
+                ForEach(0..<UIPalette.slotCount, id: \.self) { slot in
+                    savedRow(slot)
+                }
             }
-            .frame(width: 230)
+            .frame(width: 400)
         }
+        .alert("Replace Set \((pendingSave ?? 0) + 1)?", isPresented: Binding(
+            get: { pendingSave != nil }, set: { if !$0 { pendingSave = nil } })) {
+            Button("Replace") {
+                if let slot = pendingSave { savedSets.sets[slot] = currentSaved }
+                pendingSave = nil
+            }
+            Button("Cancel", role: .cancel) { pendingSave = nil }
+        } message: {
+            Text("Set \((pendingSave ?? 0) + 1) already holds a palette. Replace it with the one showing now?")
+        }
+    }
+
+    /// The palette showing now, ready to keep in a save slot.
+    private var currentSaved: UIPalette.Saved {
+        UIPalette.Saved(reference: reference, accent: uiAccent, hueShift: uiHueShift)
+    }
+
+    /// The colour being edited, if it's in the palette showing now or a saved set:
+    /// its role and where it came from.
+    private func uiPicked(_ colours: [Color32]) -> (role: UIPalette.Role, where: String)? {
+        let roles = UIPalette.Role.allCases
+        if let index = colours.firstIndex(of: color) { return (roles[index], roles[index].rawValue) }
+        for (slot, saved) in savedSets.sets.enumerated() {
+            if let index = saved?.colours.firstIndex(of: color) {
+                return (roles[index], "\(roles[index].rawValue), Set \(slot + 1)")
+            }
+        }
+        return nil
+    }
+
+    /// Keeps the palette showing in a slot, asking first if the slot is already used.
+    private func save(to slot: Int) {
+        if let existing = savedSets.sets[slot] {
+            if existing != currentSaved { pendingSave = slot }
+        } else {
+            savedSets.sets[slot] = currentSaved
+        }
+    }
+
+    /// One save slot: its six colours (empty boxes until something is saved), with
+    /// Restore to bring back the settings that made it and a button to clear it.
+    private func savedRow(_ slot: Int) -> some View {
+        let saved = savedSets.sets[slot]
+        let showing = saved?.matches(reference: reference, accent: uiAccent, hueShift: uiHueShift) ?? false
+        return HStack(spacing: 5) {
+            Text("Set \(slot + 1)")
+                .foregroundStyle(showing ? Color.accentColor : .secondary)
+                .frame(width: 40, alignment: .leading)
+            if let saved {
+                ForEach(saved.colours.indices, id: \.self) { index in
+                    swatchButton(saved.colours[index],
+                                 name: "Set \(slot + 1) \(UIPalette.Role.allCases[index].rawValue.lowercased())")
+                }
+                Button("Restore") {
+                    reference = saved.reference
+                    uiAccent = saved.accent
+                    uiHueShift = saved.hueShift
+                }
+                .disabled(showing)
+                .help(showing ? "Set \(slot + 1) is showing now"
+                      : "Bring back Set \(slot + 1): \(saved.reference.hexString), \(saved.accent.rawValue.lowercased()), hue shift \(Int(saved.hueShift))°")
+                Button { savedSets.sets[slot] = nil } label: { Image(systemName: "xmark") }
+                    .buttonStyle(.borderless)
+                    .help("Clear Set \(slot + 1)")
+                    .accessibilityLabel("Clear Set \(slot + 1)")
+            } else {
+                ForEach(0..<UIPalette.Role.allCases.count, id: \.self) { _ in
+                    Rectangle()
+                        .strokeBorder(Color.secondary.opacity(0.5), lineWidth: 1)
+                        .frame(width: 22, height: 17)
+                        .padding(2)
+                }
+                Text("Empty").font(.system(size: 11)).foregroundStyle(.tertiary)
+            }
+        }
+        .frame(height: 22)
     }
 
     /// One colour of the UI palette: a pill with its hex code, outlined in white
@@ -766,4 +857,12 @@ private struct LuminanceSlider: View {
         }
         .accessibilityLabel("Luminance")
     }
+}
+
+/// The UI palette tab's save slots. Shared by every window and kept only until
+/// Seurat quits: a scratchpad for comparing palettes while playing around.
+@MainActor
+final class SavedUIPalettes: ObservableObject {
+    static let shared = SavedUIPalettes()
+    @Published var sets: [UIPalette.Saved?] = Array(repeating: nil, count: UIPalette.slotCount)
 }

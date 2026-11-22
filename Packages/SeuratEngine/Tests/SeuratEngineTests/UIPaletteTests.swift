@@ -54,4 +54,12 @@ final class UIPaletteTests: XCTestCase {
         XCTAssertEqual(text.split(separator: "\n").count, 6)
         XCTAssertTrue(text.hasPrefix("Near-black  #"))
     }
+
+    func testSavedKeepsSettingsAndColours() {
+        let saved = UIPalette.Saved(reference: teal, accent: .split, hueShift: 10)
+        XCTAssertEqual(saved.colours, UIPalette.colours(for: teal, accent: .split, hueShift: 10))
+        XCTAssertTrue(saved.matches(reference: teal, accent: .split, hueShift: 10))
+        XCTAssertFalse(saved.matches(reference: teal, accent: .split, hueShift: 0))
+        XCTAssertFalse(saved.matches(reference: teal, accent: .earthy, hueShift: 10))
+    }
 }

@@ -88,6 +88,30 @@ public enum UIPalette {
         ]
     }
 
+    /// A palette kept in one of the save slots: the settings that made it, so it
+    /// can be brought back and tweaked, and its six colours.
+    public struct Saved: Equatable, Sendable {
+        public let reference: Color32
+        public let accent: Accent
+        public let hueShift: Double
+        public let colours: [Color32]
+
+        public init(reference: Color32, accent: Accent, hueShift: Double) {
+            self.reference = reference
+            self.accent = accent
+            self.hueShift = hueShift
+            colours = UIPalette.colours(for: reference, accent: accent, hueShift: hueShift)
+        }
+
+        /// Whether these are the settings showing now.
+        public func matches(reference: Color32, accent: Accent, hueShift: Double) -> Bool {
+            self.reference == reference && self.accent == accent && self.hueShift == hueShift
+        }
+    }
+
+    /// How many palettes can be saved at once.
+    public static let slotCount = 3
+
     /// The palette as text: one "Role  #RRGGBB" line per colour.
     public static func text(_ colours: [Color32]) -> String {
         zip(Role.allCases, colours).map { "\($0.rawValue)  \($1.hexString)" }.joined(separator: "\n")
