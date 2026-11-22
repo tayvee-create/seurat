@@ -370,7 +370,25 @@ struct EditColorsDialog: View {
             .padding(.horizontal, 18)
             .padding(.vertical, 16)
             .frame(width: 230)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Color(red: 0.04, green: 0.05, blue: 0.06)))
+            .background {
+                // The colours glow out from behind the pills, as in the palettes
+                // UI designers share: a blurred copy of the stack on the dark card.
+                ZStack {
+                    Color(red: 0.04, green: 0.05, blue: 0.06)
+                    VStack(spacing: -16) {
+                        ForEach(colours.indices, id: \.self) { index in
+                            Capsule()
+                                .fill(Color(cgColor: colours[index].cgColor))
+                                .frame(height: 56)
+                        }
+                    }
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 16)
+                    .blur(radius: 24)
+                    .opacity(0.95)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
             VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 6) {
                     swatchButton(reference, fromPalette: true, name: "Reference")
