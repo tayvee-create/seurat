@@ -89,6 +89,13 @@ final class CanvasEditor: ObservableObject {
             commitLive()
         }
         if var session = selectionSession {
+            // Right-click (or Control-click) deselects: the selection, such as a
+            // picture dragged in or pasted, is set down where it is, and the click
+            // does nothing else.
+            if button == .secondary {
+                commitLive()
+                return
+            }
             if session.press(at: point, tolerance: tolerance) == .handled {
                 selectionSession = session
                 return
