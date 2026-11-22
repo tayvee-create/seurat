@@ -1,0 +1,95 @@
+import Foundation
+
+/// A six-colour palette for designing an app or web page from one colour, in the
+/// style of the stacked palettes shared by UI designers: a near-black tinted with
+/// the colour, a dark, mid and light step of it, a warm pale neutral and one accent.
+/// Worked out in OKLCH, so each step looks evenly lighter whatever the hue.
+public enum UIPalette {
+    /// What each colour is for, darkest first.
+    public enum Role: String, CaseIterable, Sendable {
+        case nearBlack = "Near-black", dark = "Dark", mid = "Mid", light = "Light"
+        case neutral = "Neutral", accent = "Accent"
+
+        /// Where it typically goes in an interface.
+        public var use: String {
+            switch self {
+            case .nearBlack: "Backgrounds and body text"
+            case .dark: "Panels, cards and headers"
+            case .mid: "The main brand colour"
+            case .light: "Highlights and soft fills"
+            case .neutral: "Light backgrounds"
+            case .accent: "Buttons and anything to notice"
+            }
+        }
+    }
+
+    /// How the accent is chosen.
+    public enum Accent: String, CaseIterable, Sendable {
+        case complementary = "Complementary"
+        case nearComplement = "Near-complement"
+        case split = "Split"
+        case analogous = "Analogous"
+        case earthy = "Earthy ochre"
+
+        /// Degrees round the wheel from the chosen colour; nil for a fixed hue.
+        public var hueOffset: Double? {
+            switch self {
+            case .complementary: 180
+            case .nearComplement: 200
+            case .split: 150
+            case .analogous: 60
+            case .earthy: nil
+            }
+        }
+
+        public var explanation: String {
+            switch self {
+            case .complementary: "Opposite on the wheel (180°): the strongest contrast."
+            case .nearComplement: "Just short of opposite (160° the other way), like teal with orange: strong but less harsh."
+            case .split: "Just short of opposite the other way (150°): contrasting, with a softer clash."
+            case .analogous: "60° round: a gentle, harmonious accent."
+            case .earthy: "A warm ochre whatever the colour, for natural, earthy palettes."
+            }
+        }
+    }
+
+    /// OKLCH lightness of each step, darkest first (the accent's is separate).
+    static let lightness: [Role: Double] = [.nearBlack: 0.17, .dark: 0.32, .mid: 0.48, .light: 0.75, .neutral: 0.9]
+
+    /// The palette in Role order. `hueShift` turns the hue this many degrees more at
+    /// each lighter step (and the other way for the near-black), as painters do to
+    /// keep a ramp lively.
+    public static func colours(for base: Color32, accent: Accent, hueShift: Double = 0) -> [Color32] {
+        let lch = OKLCH(base)
+        // Greys get a hint of colour so the steps still read as a family.
+        let chroma = max(lch.chroma, 0.04)
+        let accentHue: Double, accentLightness: Double, accentChroma: Double
+        if let offset = accent.hueOffset {
+            accentHue = lch.hue + offset
+            accentLightness = 0.62
+            accentChroma = max(chroma, 0.14)
+        } else {
+            accentHue = 75
+            accentLightness = 0.64
+            accentChroma = 0.11
+        }
+        func make(_ lightness: Double, _ chroma: Double, _ hue: Double) -> Color32 {
+            var h = hue.truncatingRemainder(dividingBy: 360)
+            if h < 0 { h += 360 }
+            return OKLCH(lightness: lightness, chroma: chroma, hue: h).color
+        }
+        return [
+            make(lightness[.nearBlack]!, min(0.035, chroma * 0.35), lch.hue - hueShift),
+            make(lightness[.dark]!, chroma * 0.55, lch.hue),
+            make(lightness[.mid]!, chroma * 0.85, lch.hue + hueShift),
+            make(lightness[.light]!, chroma * 0.45, lch.hue + hueShift * 2),
+            make(lightness[.neutral]!, 0.03, accentHue),
+            make(accentLightness, accentChroma, accentHue + hueShift * 2),
+        ]
+    }
+
+    /// The palette as text: one "Role  #RRGGBB" line per colour.
+    public static func text(_ colours: [Color32]) -> String {
+        zip(Role.allCases, colours).map { "\($0.rawValue)  \($1.hexString)" }.joined(separator: "\n")
+    }
+}

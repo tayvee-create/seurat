@@ -2,7 +2,7 @@ import SeuratEngine
 import SwiftUI
 
 /// The Edit Colours dialog: a choice of palettes (Better or Paint colours, the Palette
-/// Generator, or Colours that go) and the custom colours on the left, the colour
+/// Generator, Colours that go, or UI palette) and the custom colours on the left, the colour
 /// wheel, luminance slider and number fields on the right, plus a hex field.
 /// OK sets the selected colour slot and adds the colour to the custom colours.
 struct EditColorsDialog: View {
@@ -20,7 +20,12 @@ struct EditColorsDialog: View {
         case better = "Better colours", paint = "Paint colours"
         case generator = "Palette Generator"
         case harmonies = "Colours that go"
+        case ui = "UI palette"
     }
+
+    /// UI palette: how the accent is chosen (remembered) and the hue shift.
+    @AppStorage("uiPaletteAccent") private var uiAccent = UIPalette.Accent.nearComplement
+    @State private var uiHueShift = 0.0
 
     /// The harmony whose name was clicked in Colours that go, to explain it.
     @State private var explainedHarmony: ColourHarmony?
@@ -77,6 +82,7 @@ struct EditColorsDialog: View {
                             case .paint: paintGrid
                             case .generator: generatorGrid
                             case .harmonies: harmonyGrid
+                            case .ui: uiPaletteGrid
                             }
                         }
                     Text("Custom colours:").padding(.top, 6)
@@ -288,6 +294,109 @@ struct EditColorsDialog: View {
             .padding(.leading, 102)
             .padding(.top, 2)
         }
+    }
+
+    /// UI palette: six colours for an app or web page built from the reference, shown
+    /// as overlapping pills on a dark card, with the accent choice and hue shift.
+    private var uiPaletteGrid: some View {
+        let colours = UIPalette.colours(for: reference, accent: uiAccent, hueShift: uiHueShift)
+        let picked = zip(UIPalette.Role.allCases, colours).first { $0.1 == color }?.0
+        return HStack(alignment: .top, spacing: 14) {
+            VStack(spacing: -16) {
+                ForEach(colours.indices, id: \.self) { index in
+                    paletteCapsule(colours[index], role: UIPalette.Role.allCases[index])
+                        .zIndex(Double(index))
+                }
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 16)
+            .frame(width: 230)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Color(red: 0.04, green: 0.05, blue: 0.06)))
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 6) {
+                    swatchButton(reference, name: "Reference")
+                    Text(reference.hexString).lineLimit(1)
+                    Spacer(minLength: 4)
+                    Button("Use new colour") { reference = color }
+                        .help("Build the palette from the colour on the right")
+                }
+                Picker("Accent:", selection: $uiAccent) {
+                    ForEach(UIPalette.Accent.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+                .fixedSize()
+                Text(uiAccent.explanation)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 6) {
+                    Text("Hue shift:")
+                    Slider(value: $uiHueShift, in: -30...30, step: 1)
+                        .controlSize(.small)
+                    Text("\(Int(uiHueShift))°")
+                        .monospacedDigit()
+                        .frame(width: 32, alignment: .trailing)
+                }
+                .help("Turn the hue a little more at each lighter step, as painters do")
+                Divider()
+                if let picked {
+                    HStack(spacing: 6) {
+                        Text(color.hexString)
+                            .font(.system(size: 13).monospaced())
+                            .textSelection(.enabled)
+                        Text(picked.rawValue).foregroundStyle(.secondary)
+                        Button { Self.copyToClipboard(color.hexString) } label: { Image(systemName: "doc.on.doc") }
+                            .help("Copy \(color.hexString)")
+                            .accessibilityLabel("Copy hex code")
+                    }
+                    Text(picked.use)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                    Button("Set as Colour 1") {
+                        paint.settings.foreground = color
+                        paint.activeSlot = .one
+                    }
+                    .help("Make this the primary colour")
+                } else {
+                    Text("Click a colour to see its hex code and what it's for")
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Button {
+                    Self.copyToClipboard(UIPalette.text(colours))
+                } label: {
+                    Label("Copy palette", systemImage: "doc.on.doc")
+                }
+                .help("Copy all six hex codes as text")
+            }
+            .frame(width: 230)
+        }
+    }
+
+    /// One colour of the UI palette: a pill with its hex code, outlined in white
+    /// when it's the colour being edited.
+    private func paletteCapsule(_ swatch: Color32, role: UIPalette.Role) -> some View {
+        let pale = OKLCH(swatch).lightness > 0.6
+        return Button { hsl = HSL(swatch) } label: {
+            Capsule()
+                .fill(Color(cgColor: swatch.cgColor))
+                .overlay(alignment: .topLeading) {
+                    Text(swatch.hexString)
+                        .font(.system(size: 10, weight: .medium).monospaced())
+                        .foregroundStyle(pale ? Color.black.opacity(0.6) : Color.white.opacity(0.75))
+                        .padding(.leading, 20)
+                        .padding(.top, 10)
+                }
+                .overlay(Capsule().strokeBorder(swatch == color ? Color.white : Color.white.opacity(0.06),
+                                                lineWidth: swatch == color ? 2 : 1))
+                .shadow(color: .black.opacity(0.45), radius: 4, y: -2)
+                .frame(height: 56)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help("\(role.rawValue): \(role.use.lowercased())  \(swatch.hexString)")
+        .accessibilityLabel("\(role.rawValue) \(swatch.hexString)")
     }
 
     /// A bigger swatch for the harmony rows, outlined when it's the colour being edited.
