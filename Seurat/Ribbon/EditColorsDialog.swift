@@ -2,7 +2,7 @@ import SeuratEngine
 import SwiftUI
 
 /// The Edit Colours dialog: a choice of palettes (Basic or Better colours, the Palette
-/// Generator, Colours that go, or UI palette) and the custom colours on the left, the colour
+/// Generator, Colour harmonies, or UI palette) and the custom colours on the left, the colour
 /// wheel, luminance slider and number fields on the right, plus a hex field.
 /// OK sets the selected colour slot and adds the colour to the custom colours.
 struct EditColorsDialog: View {
@@ -28,6 +28,7 @@ struct EditColorsDialog: View {
         var title: String {
             switch self {
             case .paint: "Basic colours"
+            case .harmonies: "Colour harmonies"
             default: rawValue
             }
         }
@@ -41,7 +42,7 @@ struct EditColorsDialog: View {
     /// The save slot waiting for "Replace?" to be answered.
     @State private var pendingSave: Int?
 
-    /// The harmony whose name was clicked in Colours that go, to explain it.
+    /// The harmony whose name was clicked in Colour harmonies, to explain it.
     @State private var explainedHarmony: ColourHarmony?
     static let harmonyMeaningHeight: CGFloat = 52
 
@@ -62,7 +63,7 @@ struct EditColorsDialog: View {
 
     private var color: Color32 { hsl.color }
 
-    /// With a harmony name clicked on Colours that go, the rest of that harmony's
+    /// With a harmony name clicked on Colour harmonies, the rest of that harmony's
     /// colours, marked on the wheel so you can see the shape they make.
     private var harmonyMarks: [Color32] {
         guard palette == .harmonies, let explainedHarmony else { return [] }
@@ -94,7 +95,7 @@ struct EditColorsDialog: View {
                         .allowsHitTesting(palette == .better)
                         .accessibilityHidden(palette != .better)
                         // Room under every palette (so the dialog stays one size) for
-                        // Colours that go's explanation of the harmony names.
+                        // Colour harmonies' explanation of the harmony names.
                         .padding(.bottom, Self.harmonyMeaningHeight)
                         .overlay(alignment: .topLeading) {
                             switch palette {
@@ -225,7 +226,7 @@ struct EditColorsDialog: View {
         }
     }
 
-    /// Colours that go: five colour-theory harmonies of the reference colour, each a
+    /// Colour harmonies: five colour-theory harmonies of the reference colour, each a
     /// row of large swatches, with the picked colour's hex code underneath.
     private var harmonyGrid: some View {
         let lch = OKLCH(reference)
