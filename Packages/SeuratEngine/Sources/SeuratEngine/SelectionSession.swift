@@ -123,6 +123,12 @@ public struct SelectionSession {
         return content.resized(width: frame.width, height: frame.height, smooth: smooth).flattened(onto: fillColor)
     }
 
+    /// The selected pixels as they now look, see-through outside a free-form outline,
+    /// for working out the selection's colour.
+    public func selectedContent(smooth: Bool) -> Bitmap? {
+        content?.resized(width: frame.width, height: frame.height, smooth: smooth)
+    }
+
     /// The picture with the selection removed (Delete and Cut): its pixels lifted off,
     /// leaving Colour 2 behind.
     public mutating func deleted() -> Bitmap {

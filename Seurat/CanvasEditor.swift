@@ -482,6 +482,26 @@ final class CanvasEditor: ObservableObject {
     // MARK: Image commands
 
     /// Crops the picture to the selection.
+    /// The two ways of finding a selection's colour.
+    enum SelectionColour {
+        /// The light-correct average, as if the area were blurred.
+        case average
+        /// The colour covering the most of the area.
+        case mostCommon
+    }
+
+    /// Sets Colour 1 (or Colour 2 for the secondary button) to the selection's
+    /// average or most common colour, as the colour picker does.
+    func useSelectionColour(_ kind: SelectionColour, for button: PointerButton) {
+        guard let pixels = selectionSession?.selectedContent(smooth: paint.settings.smoothEdges) else { return }
+        let colour: Color32?
+        switch kind {
+        case .average: colour = AverageColour.average(of: pixels)
+        case .mostCommon: colour = AverageColour.mostCommon(in: pixels)?.color
+        }
+        if let colour { paint.applyPicked(colour, for: button) }
+    }
+
     func crop() {
         guard let pixels = selectionSession?.selectedPixels(smooth: paint.settings.smoothEdges) else { return }
         commitLive()

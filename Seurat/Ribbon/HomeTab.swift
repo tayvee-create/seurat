@@ -71,6 +71,23 @@ struct HomeTab: View {
                         RibbonSmallButtonLabel(title: "Rotate", showsMenuIndicator: true) { RibbonIcon(kind: .rotate) }
                     }
                 }
+                VStack(alignment: .leading, spacing: 2) {
+                    // Click for the average as Colour 1; right-click for Colour 2 or
+                    // the most common colour instead.
+                    RibbonSmallButton(title: "Average colour", isEnabled: editor.hasSelection,
+                                      action: { editor.useSelectionColour(.average, for: .primary) }) {
+                        Image(systemName: "eyedropper.halffull").font(.system(size: 14))
+                    }
+                    .help("Set Colour 1 to the selection's average colour. Right-click for more.")
+                    .contextMenu {
+                        Button("Average colour as Colour 1") { editor.useSelectionColour(.average, for: .primary) }
+                        Button("Average colour as Colour 2") { editor.useSelectionColour(.average, for: .secondary) }
+                        Divider()
+                        Button("Most common colour as Colour 1") { editor.useSelectionColour(.mostCommon, for: .primary) }
+                        Button("Most common colour as Colour 2") { editor.useSelectionColour(.mostCommon, for: .secondary) }
+                    }
+                    .disabled(!editor.hasSelection)
+                }
             }
         }
     }
