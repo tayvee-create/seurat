@@ -228,23 +228,20 @@ struct EditColorsDialog: View {
     }
 
     /// Colour harmonies: five colour-theory harmonies of the reference colour, each a
-    /// row of large swatches, with the picked colour's hex code underneath.
+    /// dark card of stacked pills in the style of the UI palette, with the picked
+    /// colour's hex code and the clicked harmony's meaning underneath.
     private var harmonyGrid: some View {
         let lch = OKLCH(reference)
         let rows = ColourHarmony.allCases.map { ($0, $0.colours(for: reference)) }
         let picked = color == reference ? "Reference"
             : rows.first { $0.1.contains(color) }?.0.rawValue
-        return VStack(alignment: .leading, spacing: 6) {
+        return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Text("Reference")
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
-                    .frame(width: 96, alignment: .trailing)
                 swatchButton(reference, fromPalette: true, name: "Reference")
                 VStack(alignment: .leading, spacing: 1) {
                     Text(reference.hexString).lineLimit(1)
                     Text(ColourHarmony.hasHue(reference)
-                         ? "OKLCH: lightness \(Int((lch.lightness * 100).rounded()))%, chroma \(String(format: "%.2f", lch.chroma)), hue \(Int(lch.hue.rounded()))°. Each row keeps this lightness."
+                         ? "OKLCH: lightness \(Int((lch.lightness * 100).rounded()))%, chroma \(String(format: "%.2f", lch.chroma)), hue \(Int(lch.hue.rounded()))°. Each harmony keeps this lightness."
                          : "Greys have no hue, so pick a colour to see what goes.")
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)
@@ -256,29 +253,14 @@ struct EditColorsDialog: View {
                 Spacer(minLength: 8)
                 useNewColourButton
             }
-            ForEach(rows, id: \.0) { harmony, colours in
-                HStack(spacing: 6) {
-                    // Click the name to see what the harmony means.
-                    Button { explainedHarmony = explainedHarmony == harmony ? nil : harmony } label: {
-                        Text(harmony.rawValue)
-                            .foregroundStyle(explainedHarmony == harmony ? Color.accentColor : .secondary)
-                            .underline(explainedHarmony == harmony)
-                            .fixedSize()
-                            .frame(width: 96, alignment: .trailing)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .help("What does \(harmony.rawValue.lowercased()) mean?")
-                    ForEach(colours.indices, id: \.self) { index in
-                        largeSwatch(colours[index], name: harmony.rawValue)
-                    }
+            HStack(alignment: .top, spacing: 8) {
+                ForEach(rows, id: \.0) { harmony, colours in
+                    harmonyCard(harmony, colours: colours)
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 6) {
-                Text("Hex:")
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
-                    .frame(width: 96, alignment: .trailing)
+                Text("Hex:").foregroundStyle(.secondary)
                 if let picked {
                     Text(color.hexString)
                         .font(.system(size: 13).monospaced())
@@ -310,9 +292,64 @@ struct EditColorsDialog: View {
             .lineLimit(3)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            .padding(.leading, 102)
-            .padding(.top, 2)
         }
+    }
+
+    /// One harmony: its name (click for its meaning and to mark it on the wheel)
+    /// over its colours as stacked pills on a dark card. Cards share one height.
+    private func harmonyCard(_ harmony: ColourHarmony, colours: [Color32]) -> some View {
+        let chosen = explainedHarmony == harmony
+        return VStack(spacing: 6) {
+            Button { explainedHarmony = chosen ? nil : harmony } label: {
+                Text(harmony.rawValue)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(chosen ? Color(red: 0.5, green: 0.7, blue: 1) : Color(white: 0.8))
+                    .underline(chosen)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("What does \(harmony.rawValue.lowercased()) mean?")
+            VStack(spacing: -11) {
+                ForEach(colours.indices, id: \.self) { index in
+                    harmonyPill(colours[index], name: harmony.rawValue)
+                        .zIndex(Double(index))
+                }
+            }
+        }
+        .padding(.horizontal, 7)
+        .padding(.top, 7)
+        .padding(.bottom, 9)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color(red: 0.04, green: 0.05, blue: 0.06)))
+    }
+
+    /// A small pill for the harmony cards, outlined in white when it's the colour
+    /// being edited.
+    private func harmonyPill(_ swatch: Color32, name: String) -> some View {
+        let pale = OKLCH(swatch).lightness > 0.62
+        return Button { pick(swatch, fromPalette: true) } label: {
+            Capsule()
+                .fill(Color(cgColor: swatch.cgColor))
+                .overlay(alignment: .topLeading) {
+                    Text(swatch.hexString)
+                        .font(.system(size: 9.5, weight: .medium).monospaced())
+                        .foregroundStyle(pale ? Color.black.opacity(0.6) : Color.white.opacity(0.78))
+                        .lineLimit(1)
+                        .padding(.leading, 11)
+                        .padding(.top, 6)
+                }
+                .overlay(Capsule().strokeBorder(swatch == color ? Color.white : Color.white.opacity(0.06),
+                                                lineWidth: swatch == color ? 2 : 1))
+                .shadow(color: .black.opacity(0.45), radius: 3, y: -2)
+                .frame(height: 32)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help("\(name)  \(swatch.hexString)")
+        .accessibilityLabel("\(name) \(swatch.hexString)")
     }
 
     /// UI palette: six colours for an app or web page built from the reference, shown
@@ -506,19 +543,6 @@ struct EditColorsDialog: View {
         .buttonStyle(.plain)
         .help("\(role.rawValue): \(role.use.lowercased())  \(swatch.hexString)")
         .accessibilityLabel("\(role.rawValue) \(swatch.hexString)")
-    }
-
-    /// A bigger swatch for the harmony rows, outlined when it's the colour being edited.
-    private func largeSwatch(_ swatch: Color32, name: String) -> some View {
-        Button { pick(swatch, fromPalette: true) } label: {
-            Swatch(color: swatch)
-                .frame(width: 44, height: 24)
-                .padding(2)
-                .overlay(Rectangle().strokeBorder(swatch == color ? Color.primary : .clear, lineWidth: 1.5))
-        }
-        .buttonStyle(.plain)
-        .help("\(name)  \(swatch.hexString)")
-        .accessibilityLabel("\(name) \(swatch.hexString)")
     }
 
     /// Underneath the palette: the hex code of the colour picked from it.
