@@ -6,16 +6,21 @@ struct HomeTab: View {
     @ObservedObject var editor: CanvasEditor
     @Binding var showsResizeDialog: Bool
     @Binding var importsImage: Bool
-    @State private var showsBrushes = false
 
     var body: some View {
         HStack(spacing: 0) {
             clipboard
             image
-            tools
-            brushes
-            ShapesGroup(paint: paint)
-            SizeGroup(paint: paint)
+            RibbonGroup(title: "Tools") { ToolGrid(paint: paint) }
+            RibbonGroup(title: "") { BrushesButton(paint: paint, arrowEdge: .top) }
+            RibbonGroup(title: "Shapes") {
+                HStack(alignment: .top, spacing: 6) {
+                    ShapeGallery(paint: paint, columns: 7)
+                        .frame(width: 172, height: 70, alignment: .topLeading)
+                    ShapeOptionMenus(paint: paint)
+                }
+            }
+            RibbonGroup(title: "") { SizeMenu(paint: paint) }
             ColorsGroup(paint: paint)
         }
     }
@@ -24,14 +29,12 @@ struct HomeTab: View {
         RibbonGroup(title: "Clipboard") {
             HStack(alignment: .top, spacing: 2) {
                 ribbonMenu {
-                    Button("Paste") { editor.pasteFromClipboard() }
-                    Button("Paste from…") { importsImage = true }
+                    PasteMenuItems(editor: editor, importsImage: $importsImage)
                 } label: {
                     RibbonLargeButton(title: "Paste", showsMenuIndicator: true, action: {}) { RibbonIcon(kind: .paste) }.label
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    RibbonSmallButton(title: "Cut", isEnabled: editor.hasSelection, action: editor.cut) { RibbonIcon(kind: .cut) }
-                    RibbonSmallButton(title: "Copy", isEnabled: editor.hasSelection, action: editor.copy) { RibbonIcon(kind: .copy) }
+                    CutCopyButtons(editor: editor)
                 }
             }
         }
@@ -41,16 +44,7 @@ struct HomeTab: View {
         RibbonGroup(title: "Image") {
             HStack(alignment: .top, spacing: 2) {
                 ribbonMenu {
-                    Section("Selection shapes") {
-                        Button("Rectangular selection") { paint.select(.select) }
-                        Button("Free-form selection") { paint.select(.freeFormSelect) }
-                    }
-                    Section("Selection options") {
-                        Button("Select all") { editor.selectAll() }
-                        Button("Delete") { editor.deleteLive() }
-                            .disabled(!editor.hasSelection)
-                        Toggle("Transparent selection", isOn: $paint.settings.transparentSelection)
-                    }
+                    SelectMenuItems(paint: paint, editor: editor)
                 } label: {
                     RibbonLargeButton(title: "Select", isSelected: paint.tool.isSelection, showsMenuIndicator: true, action: {}) {
                         RibbonIcon(kind: .select)
@@ -58,88 +52,136 @@ struct HomeTab: View {
                     .label
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    RibbonSmallButton(title: "Crop", isEnabled: editor.hasSelection, action: editor.crop) { RibbonIcon(kind: .crop) }
-                    RibbonSmallButton(title: "Resize", action: { showsResizeDialog = true }) { RibbonIcon(kind: .resize) }
-                    ribbonMenu {
-                        Button("Rotate right 90°") { editor.transform("Rotate") { $0.rotated(.right) } }
-                        Button("Rotate left 90°") { editor.transform("Rotate") { $0.rotated(.left) } }
-                        Button("Rotate 180°") { editor.transform("Rotate") { $0.rotated(.halfTurn) } }
-                        Divider()
-                        Button("Flip vertical") { editor.transform("Flip") { $0.flipped(horizontally: false) } }
-                        Button("Flip horizontal") { editor.transform("Flip") { $0.flipped(horizontally: true) } }
-                    } label: {
-                        RibbonSmallButtonLabel(title: "Rotate", showsMenuIndicator: true) { RibbonIcon(kind: .rotate) }
-                    }
+                    ImageButtons(editor: editor, showsResizeDialog: $showsResizeDialog)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    // Click for the average as Colour 1; right-click for Colour 2 or
-                    // the most common colour instead.
-                    RibbonSmallButton(title: "Average colour", isEnabled: editor.hasSelection,
-                                      action: { editor.useSelectionColour(.average, for: .primary) }) {
-                        Image(systemName: "eyedropper.halffull").font(.system(size: 14))
-                    }
-                    .help("Set Colour 1 to the selection's average colour. Right-click for more.")
-                    .contextMenu {
-                        Button("Average colour as Colour 1") { editor.useSelectionColour(.average, for: .primary) }
-                        Button("Average colour as Colour 2") { editor.useSelectionColour(.average, for: .secondary) }
-                        Divider()
-                        Button("Most common colour as Colour 1") { editor.useSelectionColour(.mostCommon, for: .primary) }
-                        Button("Most common colour as Colour 2") { editor.useSelectionColour(.mostCommon, for: .secondary) }
-                    }
-                    .disabled(!editor.hasSelection)
-                    RibbonSmallButton(title: "Median colour", isEnabled: editor.hasSelection,
-                                      action: { editor.useSelectionColour(.median, for: .primary) }) {
-                        Image(systemName: "eyedropper").font(.system(size: 14))
-                    }
-                    .help("Set Colour 1 to the selection's median colour, which small specks of other colours don't sway. Right-click for Colour 2.")
-                    .contextMenu {
-                        Button("Median colour as Colour 1") { editor.useSelectionColour(.median, for: .primary) }
-                        Button("Median colour as Colour 2") { editor.useSelectionColour(.median, for: .secondary) }
-                    }
-                    .disabled(!editor.hasSelection)
+                    SelectionColourButtons(editor: editor)
                 }
             }
         }
     }
+}
 
-    /// A ribbon button that opens a menu.
-    private func ribbonMenu<Items: View, Label: View>(@ViewBuilder items: () -> Items, @ViewBuilder label: () -> Label) -> some View {
-        Menu(content: items, label: label)
+/// A ribbon button that opens a menu.
+func ribbonMenu<Items: View, Label: View>(@ViewBuilder items: () -> Items, @ViewBuilder label: () -> Label) -> some View {
+    Menu(content: items, label: label)
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
-    }
+}
 
-    private var tools: some View {
-        RibbonGroup(title: "Tools") {
-            Grid(horizontalSpacing: 2, verticalSpacing: 4) {
-                GridRow {
-                    toolButton(.pencil, icon: .pencil)
-                    toolButton(.fill, icon: .fill)
-                    toolButton(.text, icon: .text)
-                }
-                GridRow {
-                    toolButton(.eraser, icon: .eraser)
-                    toolButton(.pickColor, icon: .colorPicker)
-                    toolButton(.magnifier, icon: .magnifier)
-                }
-            }
+// MARK: - Pieces shared by the ribbon and the side panel
+
+/// Paste's menu: from the clipboard, or from an image file.
+struct PasteMenuItems: View {
+    let editor: CanvasEditor
+    @Binding var importsImage: Bool
+
+    var body: some View {
+        Button("Paste") { editor.pasteFromClipboard() }
+        Button("Paste from…") { importsImage = true }
+    }
+}
+
+/// Cut and Copy, for the selection.
+struct CutCopyButtons: View {
+    @ObservedObject var editor: CanvasEditor
+
+    var body: some View {
+        RibbonSmallButton(title: "Cut", isEnabled: editor.hasSelection, action: editor.cut) { RibbonIcon(kind: .cut) }
+        RibbonSmallButton(title: "Copy", isEnabled: editor.hasSelection, action: editor.copy) { RibbonIcon(kind: .copy) }
+    }
+}
+
+/// Select's menu: the selection shapes and options.
+struct SelectMenuItems: View {
+    @ObservedObject var paint: PaintState
+    @ObservedObject var editor: CanvasEditor
+
+    var body: some View {
+        Section("Selection shapes") {
+            Button("Rectangular selection") { paint.select(.select) }
+            Button("Free-form selection") { paint.select(.freeFormSelect) }
+        }
+        Section("Selection options") {
+            Button("Select all") { editor.selectAll() }
+            Button("Delete") { editor.deleteLive() }
+                .disabled(!editor.hasSelection)
+            Toggle("Transparent selection", isOn: $paint.settings.transparentSelection)
         }
     }
+}
 
-    /// Click to paint with the current brush; the menu picks a different brush type.
-    private var brushes: some View {
-        RibbonGroup(title: "") {
-            RibbonLargeButton(title: "Brushes", isSelected: paint.tool == .brush, showsMenuIndicator: true) {
-                showsBrushes = true
-            } icon: {
-                RibbonIcon(kind: .brushes)
+/// Crop, Resize and the Rotate menu.
+struct ImageButtons: View {
+    @ObservedObject var editor: CanvasEditor
+    @Binding var showsResizeDialog: Bool
+
+    var body: some View {
+        RibbonSmallButton(title: "Crop", isEnabled: editor.hasSelection, action: editor.crop) { RibbonIcon(kind: .crop) }
+        RibbonSmallButton(title: "Resize", action: { showsResizeDialog = true }) { RibbonIcon(kind: .resize) }
+        ribbonMenu {
+            Button("Rotate right 90°") { editor.transform("Rotate") { $0.rotated(.right) } }
+            Button("Rotate left 90°") { editor.transform("Rotate") { $0.rotated(.left) } }
+            Button("Rotate 180°") { editor.transform("Rotate") { $0.rotated(.halfTurn) } }
+            Divider()
+            Button("Flip vertical") { editor.transform("Flip") { $0.flipped(horizontally: false) } }
+            Button("Flip horizontal") { editor.transform("Flip") { $0.flipped(horizontally: true) } }
+        } label: {
+            RibbonSmallButtonLabel(title: "Rotate", showsMenuIndicator: true) { RibbonIcon(kind: .rotate) }
+        }
+    }
+}
+
+/// Average colour and Median colour of the selection.
+struct SelectionColourButtons: View {
+    @ObservedObject var editor: CanvasEditor
+
+    var body: some View {
+        // Click for the average as Colour 1; right-click for Colour 2 or
+        // the most common colour instead.
+        RibbonSmallButton(title: "Average colour", isEnabled: editor.hasSelection,
+                          action: { editor.useSelectionColour(.average, for: .primary) }) {
+            Image(systemName: "eyedropper.halffull").font(.system(size: 14))
+        }
+        .help("Set Colour 1 to the selection's average colour. Right-click for more.")
+        .contextMenu {
+            Button("Average colour as Colour 1") { editor.useSelectionColour(.average, for: .primary) }
+            Button("Average colour as Colour 2") { editor.useSelectionColour(.average, for: .secondary) }
+            Divider()
+            Button("Most common colour as Colour 1") { editor.useSelectionColour(.mostCommon, for: .primary) }
+            Button("Most common colour as Colour 2") { editor.useSelectionColour(.mostCommon, for: .secondary) }
+        }
+        .disabled(!editor.hasSelection)
+        RibbonSmallButton(title: "Median colour", isEnabled: editor.hasSelection,
+                          action: { editor.useSelectionColour(.median, for: .primary) }) {
+            Image(systemName: "eyedropper").font(.system(size: 14))
+        }
+        .help("Set Colour 1 to the selection's median colour, which small specks of other colours don't sway. Right-click for Colour 2.")
+        .contextMenu {
+            Button("Median colour as Colour 1") { editor.useSelectionColour(.median, for: .primary) }
+            Button("Median colour as Colour 2") { editor.useSelectionColour(.median, for: .secondary) }
+        }
+        .disabled(!editor.hasSelection)
+    }
+}
+
+/// Pencil, Fill, Text, Eraser, Colour picker and Magnifier, three to a row.
+struct ToolGrid: View {
+    @ObservedObject var paint: PaintState
+
+    var body: some View {
+        Grid(horizontalSpacing: 2, verticalSpacing: 4) {
+            GridRow {
+                toolButton(.pencil, icon: .pencil)
+                toolButton(.fill, icon: .fill)
+                toolButton(.text, icon: .text)
             }
-            .popover(isPresented: $showsBrushes, arrowEdge: .top) {
-                BrushGallery(paint: paint) { showsBrushes = false }
-                    .presentationCompactAdaptation(.popover)
-                    .presentationBackground(RibbonStyle.background)
+            GridRow {
+                toolButton(.eraser, icon: .eraser)
+                toolButton(.pickColor, icon: .colorPicker)
+                toolButton(.magnifier, icon: .magnifier)
             }
         }
     }
@@ -153,39 +195,79 @@ struct HomeTab: View {
     }
 }
 
-/// The shape gallery plus the Outline and Fill menus.
-private struct ShapesGroup: View {
+/// Click to paint with the current brush; the gallery picks a different brush type.
+struct BrushesButton: View {
     @ObservedObject var paint: PaintState
-
-    private let shapes = Tool.shapes
+    let arrowEdge: Edge
+    /// A one-line button, for the side panel.
+    var compact = false
+    @State private var showsBrushes = false
 
     var body: some View {
-        RibbonGroup(title: "Shapes") {
-            HStack(alignment: .top, spacing: 6) {
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(22), spacing: 2), count: 7), spacing: 2) {
-                    ForEach(shapes, id: \.self) { tool in
-                        Button { paint.select(tool) } label: {
-                            ShapeIcon(tool: tool)
-                                .frame(width: 22, height: 22)
-                                .ribbonHighlight(isSelected: paint.tool == tool)
-                        }
-                        .buttonStyle(.plain)
-                        .help(tool.name)
-                        .accessibilityLabel(tool.name)
+        Group {
+            if compact {
+                Button { showsBrushes = true } label: {
+                    HStack(spacing: 4) {
+                        RibbonIcon(kind: .brushes).frame(width: 22, height: 22)
+                        Text("Brushes").font(.system(size: 12)).fixedSize()
+                        Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold))
                     }
+                    .padding(.horizontal, 3)
+                    .padding(.vertical, 1)
+                    .ribbonHighlight(isSelected: paint.tool == .brush)
                 }
-                .padding(3)
-                .frame(width: 172, height: 70, alignment: .topLeading)
-                .background(RibbonStyle.tabBackground)
-                .overlay(Rectangle().strokeBorder(RibbonStyle.separator))
-
-                VStack(alignment: .leading, spacing: 2) {
-                    optionMenu(title: "Outline", icon: .outline, isOn: $paint.settings.shapeOutline,
-                               offLabel: "No outline", isEnabled: paint.tool.isClosedShape)
-                    optionMenu(title: "Fill", icon: .shapeFill, isOn: $paint.settings.shapeFill,
-                               offLabel: "No fill", isEnabled: paint.tool.isClosedShape)
+                .buttonStyle(.plain)
+                .help("Brushes")
+            } else {
+                RibbonLargeButton(title: "Brushes", isSelected: paint.tool == .brush, showsMenuIndicator: true) {
+                    showsBrushes = true
+                } icon: {
+                    RibbonIcon(kind: .brushes)
                 }
             }
+        }
+        .popover(isPresented: $showsBrushes, arrowEdge: arrowEdge) {
+            BrushGallery(paint: paint) { showsBrushes = false }
+                .presentationCompactAdaptation(.popover)
+                .presentationBackground(RibbonStyle.background)
+        }
+    }
+}
+
+/// The shape gallery in a white box.
+struct ShapeGallery: View {
+    @ObservedObject var paint: PaintState
+    let columns: Int
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(22), spacing: 2), count: columns), spacing: 2) {
+            ForEach(Tool.shapes, id: \.self) { tool in
+                Button { paint.select(tool) } label: {
+                    ShapeIcon(tool: tool)
+                        .frame(width: 22, height: 22)
+                        .ribbonHighlight(isSelected: paint.tool == tool)
+                }
+                .buttonStyle(.plain)
+                .help(tool.name)
+                .accessibilityLabel(tool.name)
+            }
+        }
+        .padding(3)
+        .background(RibbonStyle.tabBackground)
+        .overlay(Rectangle().strokeBorder(RibbonStyle.separator))
+    }
+}
+
+/// The Outline and Fill menus for closed shapes.
+struct ShapeOptionMenus: View {
+    @ObservedObject var paint: PaintState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            optionMenu(title: "Outline", icon: .outline, isOn: $paint.settings.shapeOutline,
+                       offLabel: "No outline", isEnabled: paint.tool.isClosedShape)
+            optionMenu(title: "Fill", icon: .shapeFill, isOn: $paint.settings.shapeFill,
+                       offLabel: "No fill", isEnabled: paint.tool.isClosedShape)
         }
     }
 
@@ -255,35 +337,51 @@ struct ShapeIcon: View {
 }
 
 /// The Size button: a menu of the current tool's sizes.
-private struct SizeGroup: View {
+struct SizeMenu: View {
     @ObservedObject var paint: PaintState
+    /// A one-line button, for the side panel.
+    var compact = false
 
     var body: some View {
         let sizes = ToolSettings.sizes(for: paint.tool)
-        RibbonGroup(title: "") {
-            Menu {
-                Picker("Size", selection: sizeBinding) {
-                    ForEach(sizes, id: \.self) { size in
-                        Text("\(size) px").tag(size)
-                    }
+        Menu {
+            Picker("Size", selection: sizeBinding) {
+                ForEach(sizes, id: \.self) { size in
+                    Text("\(size) px").tag(size)
                 }
-                .pickerStyle(.inline)
-                .labelsHidden()
-            } label: {
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            if compact {
+                HStack(spacing: 6) {
+                    lines(width: 22, spacing: 2).frame(width: 22, height: 20)
+                    Text(paint.settings.size(for: paint.tool).map { "\($0) px" } ?? "Size")
+                        .font(.system(size: 12)).fixedSize()
+                    Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold))
+                }
+                .padding(.horizontal, 3)
+                .padding(.vertical, 1)
+                .ribbonHighlight(isEnabled: !sizes.isEmpty)
+            } else {
                 RibbonLargeButton(title: "Size", isEnabled: !sizes.isEmpty, showsMenuIndicator: true, action: {}) {
-                    VStack(spacing: 3) {
-                        ForEach([1.0, 2, 3, 5], id: \.self) { height in
-                            Rectangle().frame(width: 28, height: height)
-                        }
-                    }
+                    lines(width: 28, spacing: 3)
                 }
                 .label
             }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .disabled(sizes.isEmpty)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .disabled(sizes.isEmpty)
+    }
+
+    private func lines(width: CGFloat, spacing: CGFloat) -> some View {
+        VStack(spacing: spacing) {
+            ForEach([1.0, 2, 3, 5], id: \.self) { height in
+                Rectangle().frame(width: width, height: height)
+            }
         }
     }
 

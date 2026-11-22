@@ -85,33 +85,52 @@ struct QuickAccessBar: View {
     let undoManager: UndoManager?
     let picture: SharedPicture
     let actions: PictureActions
+    /// Undo and Redo above the others (the side panel's top bar) instead of one row.
+    var stacked = false
     /// Bumped whenever the undo stack changes, since UndoManager isn't observable.
     @State private var revision = 0
 
     var body: some View {
-        HStack(spacing: 2) {
-            RibbonSmallButton(title: "Undo", systemImage: "arrow.uturn.backward", showsTitle: false,
-                              isEnabled: undoManager?.canUndo == true, tint: .accentColor) { undoManager?.undo() }
-            RibbonSmallButton(title: "Redo", systemImage: "arrow.uturn.forward", showsTitle: false,
-                              isEnabled: undoManager?.canRedo == true, tint: .accentColor) { undoManager?.redo() }
-            Divider().frame(height: 16).padding(.horizontal, 4)
-            RibbonSmallButton(title: "Image Properties", systemImage: "info.circle", showsTitle: false, tint: .accentColor,
-                              action: actions.showProperties)
-            RibbonSmallButton(title: "Print", systemImage: "printer", showsTitle: false, tint: .accentColor,
-                              action: actions.print)
-            ShareLink(item: picture, preview: SharePreview(picture.name)) {
-                Image(systemName: "square.and.arrow.up")
-                    .font(.system(size: 14))
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 24, height: 22)
-                    .ribbonHighlight()
+        Group {
+            if stacked {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 2) { undoRedo }
+                    HStack(spacing: 2) { pictureButtons }
+                }
+            } else {
+                HStack(spacing: 2) {
+                    undoRedo
+                    Divider().frame(height: 16).padding(.horizontal, 4)
+                    pictureButtons
+                }
             }
-            .buttonStyle(.plain)
-            .help("Share")
         }
         .id(revision)
-        .padding(.trailing, 8)
+        .padding(.trailing, stacked ? 0 : 8)
         .onReceive(undoChanges) { _ in revision += 1 }
+    }
+
+    @ViewBuilder private var undoRedo: some View {
+        RibbonSmallButton(title: "Undo", systemImage: "arrow.uturn.backward", showsTitle: false,
+                          isEnabled: undoManager?.canUndo == true, tint: .accentColor) { undoManager?.undo() }
+        RibbonSmallButton(title: "Redo", systemImage: "arrow.uturn.forward", showsTitle: false,
+                          isEnabled: undoManager?.canRedo == true, tint: .accentColor) { undoManager?.redo() }
+    }
+
+    @ViewBuilder private var pictureButtons: some View {
+        RibbonSmallButton(title: "Image Properties", systemImage: "info.circle", showsTitle: false, tint: .accentColor,
+                          action: actions.showProperties)
+        RibbonSmallButton(title: "Print", systemImage: "printer", showsTitle: false, tint: .accentColor,
+                          action: actions.print)
+        ShareLink(item: picture, preview: SharePreview(picture.name)) {
+            Image(systemName: "square.and.arrow.up")
+                .font(.system(size: 14))
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 24, height: 22)
+                .ribbonHighlight()
+        }
+        .buttonStyle(.plain)
+        .help("Share")
     }
 
     private var undoChanges: some Publisher<Notification, Never> {
@@ -192,6 +211,31 @@ struct ViewTab: View {
 struct TextTab: View {
     @ObservedObject var paint: PaintState
 
+    var body: some View {
+        HStack(spacing: 0) {
+            RibbonGroup(title: "Font") {
+                TextFontControls(paint: paint, fontWidth: 170, sideBySide: true)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .padding(.top, 4)
+            }
+            RibbonGroup(title: "Background") {
+                VStack(alignment: .leading, spacing: 2) {
+                    TextBackgroundButtons(paint: paint)
+                }
+                .frame(maxHeight: .infinity, alignment: .top)
+                .padding(.top, 4)
+            }
+        }
+    }
+}
+
+/// The Text tool's font, size and style, shared by the Text tab and the side panel.
+struct TextFontControls: View {
+    @ObservedObject var paint: PaintState
+    let fontWidth: CGFloat
+    /// Font and size on one line (the ribbon) or the size under the font (the panel).
+    let sideBySide: Bool
+
     private static let families: [String] = {
         #if os(macOS)
         NSFontManager.shared.availableFontFamilies
@@ -201,50 +245,57 @@ struct TextTab: View {
     }()
 
     var body: some View {
-        HStack(spacing: 0) {
-            RibbonGroup(title: "Font") {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 6) {
-                        Picker("Font", selection: $paint.settings.textStyle.fontFamily) {
-                            ForEach(Self.families, id: \.self) { Text($0).tag($0) }
-                        }
-                        .labelsHidden()
-                        .frame(width: 170)
-                        Picker("Size", selection: $paint.settings.textStyle.size) {
-                            ForEach(TextStyle.sizes, id: \.self) { Text("\(Int($0))").tag($0) }
-                        }
-                        .labelsHidden()
-                        .frame(width: 70)
-                    }
-                    .pickerStyle(.menu)
-                    HStack(spacing: 2) {
-                        styleToggle("Bold", systemImage: "bold", isOn: $paint.settings.textStyle.bold)
-                        styleToggle("Italic", systemImage: "italic", isOn: $paint.settings.textStyle.italic)
-                        styleToggle("Underline", systemImage: "underline", isOn: $paint.settings.textStyle.underline)
-                        styleToggle("Strikethrough", systemImage: "strikethrough", isOn: $paint.settings.textStyle.strikethrough)
-                    }
-                }
-                .frame(maxHeight: .infinity, alignment: .top)
-                .padding(.top, 4)
+        VStack(alignment: .leading, spacing: 6) {
+            if sideBySide {
+                HStack(spacing: 6) { fontPicker; sizePicker }
+            } else {
+                fontPicker
+                sizePicker
             }
-            RibbonGroup(title: "Background") {
-                VStack(alignment: .leading, spacing: 2) {
-                    RibbonSmallButton(title: "Opaque", systemImage: "square.fill", isSelected: paint.settings.textOpaque) {
-                        paint.settings.textOpaque = true
-                    }
-                    RibbonSmallButton(title: "Transparent", systemImage: "square.dashed", isSelected: !paint.settings.textOpaque) {
-                        paint.settings.textOpaque = false
-                    }
-                }
-                .frame(maxHeight: .infinity, alignment: .top)
-                .padding(.top, 4)
+            HStack(spacing: 2) {
+                styleToggle("Bold", systemImage: "bold", isOn: $paint.settings.textStyle.bold)
+                styleToggle("Italic", systemImage: "italic", isOn: $paint.settings.textStyle.italic)
+                styleToggle("Underline", systemImage: "underline", isOn: $paint.settings.textStyle.underline)
+                styleToggle("Strikethrough", systemImage: "strikethrough", isOn: $paint.settings.textStyle.strikethrough)
             }
         }
+    }
+
+    private var fontPicker: some View {
+        Picker("Font", selection: $paint.settings.textStyle.fontFamily) {
+            ForEach(Self.families, id: \.self) { Text($0).tag($0) }
+        }
+        .labelsHidden()
+        .pickerStyle(.menu)
+        .frame(width: fontWidth)
+    }
+
+    private var sizePicker: some View {
+        Picker("Size", selection: $paint.settings.textStyle.size) {
+            ForEach(TextStyle.sizes, id: \.self) { Text("\(Int($0))").tag($0) }
+        }
+        .labelsHidden()
+        .pickerStyle(.menu)
+        .frame(width: 70)
     }
 
     private func styleToggle(_ title: String, systemImage: String, isOn: Binding<Bool>) -> some View {
         RibbonSmallButton(title: title, systemImage: systemImage, showsTitle: false, isSelected: isOn.wrappedValue) {
             isOn.wrappedValue.toggle()
+        }
+    }
+}
+
+/// Opaque or transparent text box.
+struct TextBackgroundButtons: View {
+    @ObservedObject var paint: PaintState
+
+    var body: some View {
+        RibbonSmallButton(title: "Opaque", systemImage: "square.fill", isSelected: paint.settings.textOpaque) {
+            paint.settings.textOpaque = true
+        }
+        RibbonSmallButton(title: "Transparent", systemImage: "square.dashed", isSelected: !paint.settings.textOpaque) {
+            paint.settings.textOpaque = false
         }
     }
 }

@@ -16,6 +16,7 @@ struct ContentView: View {
     @AppStorage("showsStatusBar") private var showsStatusBar = true
     @AppStorage("showsGridlines") private var showsGridlines = false
     @AppStorage("showsRulers") private var showsRulers = false
+    @AppStorage(AppLayout.storageKey) private var layout = AppLayout.standard
     @State private var isFullScreen = false
     @State private var showsResizeDialog = false
     @State private var showsProperties = false
@@ -33,15 +34,23 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 0) {
             if !isFullScreen {
-                Ribbon(paint: paint, editor: editor, zoom: $zoom,
-                       view: ViewOptions(statusBar: $showsStatusBar, gridlines: $showsGridlines, rulers: $showsRulers,
-                                         fullScreen: $isFullScreen),
-                       showsResizeDialog: $showsResizeDialog, importsImage: $importsImage, undoManager: undoManager,
-                       picture: SharedPicture(document: document, name: pictureName), actions: actions)
+                switch layout {
+                case .ribbon:
+                    Ribbon(paint: paint, editor: editor, zoom: $zoom, view: viewOptions,
+                           showsResizeDialog: $showsResizeDialog, importsImage: $importsImage, undoManager: undoManager,
+                           picture: picture, actions: actions)
+                case .sidePanel:
+                    ColourBar(paint: paint, editor: editor, undoManager: undoManager, picture: picture, actions: actions)
+                }
             }
-            CanvasScrollView(editor: editor, paint: paint, status: status, zoom: $zoom, undoManager: undoManager,
-                             showsGrid: showsGridlines, showsRulers: showsRulers && !isFullScreen)
-                .onDrop(of: [.image, .fileURL], isTargeted: nil, perform: drop)
+            HStack(spacing: 0) {
+                if layout == .sidePanel && !isFullScreen {
+                    ToolPanel(paint: paint, editor: editor, showsResizeDialog: $showsResizeDialog, importsImage: $importsImage)
+                }
+                CanvasScrollView(editor: editor, paint: paint, status: status, zoom: $zoom, undoManager: undoManager,
+                                 showsGrid: showsGridlines, showsRulers: showsRulers && !isFullScreen)
+                    .onDrop(of: [.image, .fileURL], isTargeted: nil, perform: drop)
+            }
             if showsStatusBar && !isFullScreen {
                 StatusBar(document: document, status: status, paint: paint, zoom: $zoom, fileType: fileType)
             }
@@ -64,6 +73,8 @@ struct ContentView: View {
         #endif
         .focusedSceneValue(\.zoom, $zoom)
         .focusedSceneValue(\.pictureActions, actions)
+        .focusedSceneValue(\.fullScreen, $isFullScreen)
+        .focusedSceneValue(\.smoothEdges, $paint.smoothEdges)
         .sheet(isPresented: $showsResizeDialog) {
             ResizeSkewDialog(editor: editor) { showsResizeDialog = false }
         }
@@ -88,6 +99,14 @@ struct ContentView: View {
     private var fileType: UTType {
         guard let url = fileURL, let type = UTType(filenameExtension: url.pathExtension) else { return .png }
         return SeuratDocument.writableContentTypes.first { type.conforms(to: $0) } ?? .png
+    }
+
+    private var viewOptions: ViewOptions {
+        ViewOptions(statusBar: $showsStatusBar, gridlines: $showsGridlines, rulers: $showsRulers, fullScreen: $isFullScreen)
+    }
+
+    private var picture: SharedPicture {
+        SharedPicture(document: document, name: pictureName)
     }
 
     private var pictureName: String {
@@ -186,12 +205,25 @@ enum Zoom {
     }
 }
 
-/// View-menu zoom commands, routed to the frontmost document window.
+/// The View menu: zoom, which layout to use, and the View tab's show-or-hide
+/// options (the side-panel layout has no View tab, so this is where they live).
+/// Routed to the frontmost document window.
 struct ZoomCommands: Commands {
     @FocusedBinding(\.zoom) private var zoom
+    @FocusedBinding(\.fullScreen) private var fullScreen
+    @FocusedBinding(\.smoothEdges) private var smoothEdges
+    @AppStorage(AppLayout.storageKey) private var layout = AppLayout.standard
+    @AppStorage("showsStatusBar") private var showsStatusBar = true
+    @AppStorage("showsGridlines") private var showsGridlines = false
+    @AppStorage("showsRulers") private var showsRulers = false
 
     var body: some Commands {
         CommandGroup(after: .toolbar) {
+            Picker("Layout", selection: $layout) {
+                ForEach(AppLayout.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.inline)
+            Divider()
             Button("Zoom In") { zoom.map { zoom = Zoom.next(above: $0) } }
                 .keyboardShortcut("=")
                 .disabled(zoom == nil)
@@ -202,6 +234,16 @@ struct ZoomCommands: Commands {
                 .keyboardShortcut("0")
                 .disabled(zoom == nil)
             Divider()
+            Toggle("Rulers", isOn: $showsRulers)
+            Toggle("Gridlines", isOn: $showsGridlines)
+            Toggle("Status Bar", isOn: $showsStatusBar)
+            Toggle("Smooth Edges", isOn: Binding { smoothEdges ?? true } set: { smoothEdges = $0 })
+                .disabled(smoothEdges == nil)
+            Divider()
+            Button("Show Just the Picture") { fullScreen = true }
+                .keyboardShortcut("f", modifiers: [.command, .shift])
+                .disabled(fullScreen == nil)
+            Divider()
         }
     }
 }
@@ -210,7 +252,25 @@ private struct ZoomKey: FocusedValueKey {
     typealias Value = Binding<CGFloat>
 }
 
+private struct FullScreenKey: FocusedValueKey {
+    typealias Value = Binding<Bool>
+}
+
+private struct SmoothEdgesKey: FocusedValueKey {
+    typealias Value = Binding<Bool>
+}
+
 extension FocusedValues {
+    var fullScreen: Binding<Bool>? {
+        get { self[FullScreenKey.self] }
+        set { self[FullScreenKey.self] = newValue }
+    }
+
+    var smoothEdges: Binding<Bool>? {
+        get { self[SmoothEdgesKey.self] }
+        set { self[SmoothEdgesKey.self] = newValue }
+    }
+
     var zoom: Binding<CGFloat>? {
         get { self[ZoomKey.self] }
         set { self[ZoomKey.self] = newValue }
