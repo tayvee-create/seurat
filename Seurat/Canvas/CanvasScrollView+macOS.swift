@@ -21,7 +21,7 @@ struct CanvasScrollView: NSViewRepresentable {
     }
 
     func makeNSView(context: Context) -> NSScrollView {
-        let scrollView = NSScrollView()
+        let scrollView = ZoomingScrollView()
         scrollView.contentView = TopLeftClipView()
         scrollView.hasVerticalScroller = true
         scrollView.hasHorizontalScroller = true
@@ -45,6 +45,12 @@ struct CanvasScrollView: NSViewRepresentable {
         }
 
         context.coordinator.observe(scrollView)
+        // Command-Control with the scroll wheel zooms about the pointer.
+        scrollView.onWheelZoom = { [weak scrollView] in
+            guard let scrollView else { return }
+            context.coordinator.zoom.wrappedValue = scrollView.magnification
+            (scrollView.documentView as? MacCanvasView)?.updateOverlay()
+        }
         // The Magnifier: one zoom step in or out, keeping the clicked point in view.
         let coordinator = context.coordinator
         editor.onZoom = { [weak scrollView] zoomIn, point in
@@ -99,6 +105,39 @@ struct CanvasScrollView: NSViewRepresentable {
         deinit {
             if let observer { NotificationCenter.default.removeObserver(observer) }
         }
+    }
+}
+
+/// The canvas's scroll view: holding Command and Control while scrolling zooms
+/// instead, centred on the pointer. Each click of a mouse wheel is one zoom step
+/// (as the Magnifier takes); a trackpad's smooth scrolling zooms smoothly.
+final class ZoomingScrollView: NSScrollView {
+    /// Called after a wheel zoom so the zoom readout and overlay can follow.
+    var onWheelZoom: (() -> Void)?
+    /// The keys that turn scrolling into zooming.
+    private static let zoomKeys: NSEvent.ModifierFlags = [.command, .control]
+
+    override func scrollWheel(with event: NSEvent) {
+        guard event.modifierFlags.intersection(.deviceIndependentFlagsMask).isSuperset(of: Self.zoomKeys) else {
+            super.scrollWheel(with: event)
+            return
+        }
+        // Positive means the wheel rolled away from you (or fingers moved up),
+        // whichever way the Mac's scroll direction is set: that zooms in.
+        var delta = event.scrollingDeltaY
+        if event.isDirectionInvertedFromDevice { delta = -delta }
+        guard delta != 0 else { return }
+        let pointer = contentView.convert(event.locationInWindow, from: nil)
+        let current = magnification
+        let target: CGFloat
+        if event.hasPreciseScrollingDeltas {
+            target = min(max(current * exp(delta * 0.01), minMagnification), maxMagnification)
+        } else {
+            target = delta > 0 ? Zoom.next(above: current) : Zoom.previous(below: current)
+        }
+        guard abs(target - current) > 0.0001 else { return }
+        setMagnification(target, centeredAt: pointer)
+        onWheelZoom?()
     }
 }
 
