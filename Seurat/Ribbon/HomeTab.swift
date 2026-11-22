@@ -87,6 +87,16 @@ struct HomeTab: View {
                         Button("Most common colour as Colour 2") { editor.useSelectionColour(.mostCommon, for: .secondary) }
                     }
                     .disabled(!editor.hasSelection)
+                    RibbonSmallButton(title: "Median colour", isEnabled: editor.hasSelection,
+                                      action: { editor.useSelectionColour(.median, for: .primary) }) {
+                        Image(systemName: "eyedropper").font(.system(size: 14))
+                    }
+                    .help("Set Colour 1 to the selection's median colour, which small specks of other colours don't sway. Right-click for Colour 2.")
+                    .contextMenu {
+                        Button("Median colour as Colour 1") { editor.useSelectionColour(.median, for: .primary) }
+                        Button("Median colour as Colour 2") { editor.useSelectionColour(.median, for: .secondary) }
+                    }
+                    .disabled(!editor.hasSelection)
                 }
             }
         }

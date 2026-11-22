@@ -41,4 +41,23 @@ final class AverageColourTests: XCTestCase {
         XCTAssertNil(AverageColour.average(of: bitmap))
         XCTAssertNil(AverageColour.mostCommon(in: bitmap))
     }
+
+    func testMedianIgnoresSpecks() {
+        // Mostly one blue with a few white specks: the median stays the blue, while
+        // the average is pulled paler.
+        let blue = Color32(red: 30, green: 80, blue: 160)
+        var bitmap = Bitmap(width: 10, height: 1, fill: blue)
+        for x in 0..<3 { bitmap.setPixel(PixelPoint(x: x, y: 0), to: .white) }
+        XCTAssertEqual(AverageColour.median(of: bitmap), blue)
+        XCTAssertNotEqual(AverageColour.average(of: bitmap), blue)
+    }
+
+    func testMedianTakesEachChannelsMiddle() {
+        var bitmap = Bitmap(width: 3, height: 1)
+        bitmap.setPixel(PixelPoint(x: 0, y: 0), to: Color32(red: 10, green: 200, blue: 50))
+        bitmap.setPixel(PixelPoint(x: 1, y: 0), to: Color32(red: 20, green: 100, blue: 250))
+        bitmap.setPixel(PixelPoint(x: 2, y: 0), to: Color32(red: 30, green: 150, blue: 0))
+        XCTAssertEqual(AverageColour.median(of: bitmap), Color32(red: 20, green: 150, blue: 50))
+        XCTAssertNil(AverageColour.median(of: Bitmap(width: 1, height: 1, fill: Color32(argb: 0))))
+    }
 }

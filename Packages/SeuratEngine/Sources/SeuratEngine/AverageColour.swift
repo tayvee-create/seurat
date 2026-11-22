@@ -34,6 +34,32 @@ public enum AverageColour {
         return Color32(red: byte(red / count), green: byte(green / count), blue: byte(blue / count))
     }
 
+    /// The median colour: the middle value of the area's red, green and blue taken
+    /// separately, as a median filter does. Unlike the average, small specks of a
+    /// very different colour (highlights, outlines, dust) don't pull it off course.
+    /// Nil if no pixel counts.
+    public static func median(of bitmap: Bitmap) -> Color32? {
+        var red = [Int](repeating: 0, count: 256), green = red, blue = red
+        var n = 0
+        for argb in bitmap.pixels where counts(argb) {
+            red[Int(argb >> 16 & 0xFF)] += 1
+            green[Int(argb >> 8 & 0xFF)] += 1
+            blue[Int(argb & 0xFF)] += 1
+            n += 1
+        }
+        guard n > 0 else { return nil }
+        // The value the middle pixel would have if they were lined up in order.
+        func middle(_ histogram: [Int]) -> UInt8 {
+            var seen = 0
+            for (value, count) in histogram.enumerated() {
+                seen += count
+                if seen * 2 > n { return UInt8(value) }
+            }
+            return 255
+        }
+        return Color32(red: middle(red), green: middle(green), blue: middle(blue))
+    }
+
     /// The colour covering the most of the area: pixels are grouped into 4,096 bins
     /// of near-identical colour, and the fullest bin's colours are averaged. `share`
     /// is the fraction of the area it covers. Nil if no pixel counts.

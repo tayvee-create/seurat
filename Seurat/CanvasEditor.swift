@@ -493,17 +493,20 @@ final class CanvasEditor: ObservableObject {
     enum SelectionColour {
         /// The light-correct average, as if the area were blurred.
         case average
+        /// The middle value of each of red, green and blue, which specks don't sway.
+        case median
         /// The colour covering the most of the area.
         case mostCommon
     }
 
     /// Sets Colour 1 (or Colour 2 for the secondary button) to the selection's
-    /// average or most common colour, as the colour picker does.
+    /// average, median or most common colour, as the colour picker does.
     func useSelectionColour(_ kind: SelectionColour, for button: PointerButton) {
         guard let pixels = selectionSession?.selectedContent(smooth: paint.settings.smoothEdges) else { return }
         let colour: Color32?
         switch kind {
         case .average: colour = AverageColour.average(of: pixels)
+        case .median: colour = AverageColour.median(of: pixels)
         case .mostCommon: colour = AverageColour.mostCommon(in: pixels)?.color
         }
         if let colour { paint.applyPicked(colour, for: button) }

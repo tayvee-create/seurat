@@ -44,7 +44,7 @@ struct EditColorsDialog: View {
 
     /// The harmony whose name was clicked in Colour harmonies, to explain it.
     @State private var explainedHarmony: ColourHarmony?
-    static let harmonyMeaningHeight: CGFloat = 52
+    static let harmonyMeaningHeight: CGFloat = 72
 
     /// The colour the palettes are built from: the colour the dialog opened with,
     /// then whatever is chosen on the wheel, slider, fields or the Better and
@@ -253,11 +253,14 @@ struct EditColorsDialog: View {
                 Spacer(minLength: 8)
                 useNewColourButton
             }
-            HStack(alignment: .top, spacing: 8) {
+            // One dark box holding all five harmonies side by side.
+            HStack(alignment: .top, spacing: 10) {
                 ForEach(rows, id: \.0) { harmony, colours in
                     harmonyCard(harmony, colours: colours)
                 }
             }
+            .padding(12)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Color(red: 0.04, green: 0.05, blue: 0.06)))
             .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 6) {
                 Text("Hex:").foregroundStyle(.secondary)
@@ -296,13 +299,13 @@ struct EditColorsDialog: View {
     }
 
     /// One harmony: its name (click for its meaning and to mark it on the wheel)
-    /// over its colours as stacked pills on a dark card. Cards share one height.
+    /// over its colours as stacked pills, in the shared dark box.
     private func harmonyCard(_ harmony: ColourHarmony, colours: [Color32]) -> some View {
         let chosen = explainedHarmony == harmony
         return VStack(spacing: 6) {
             Button { explainedHarmony = chosen ? nil : harmony } label: {
                 Text(harmony.rawValue)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(chosen ? Color(red: 0.5, green: 0.7, blue: 1) : Color(white: 0.8))
                     .underline(chosen)
                     .lineLimit(1)
@@ -312,18 +315,14 @@ struct EditColorsDialog: View {
             }
             .buttonStyle(.plain)
             .help("What does \(harmony.rawValue.lowercased()) mean?")
-            VStack(spacing: -11) {
+            VStack(spacing: -12) {
                 ForEach(colours.indices, id: \.self) { index in
                     harmonyPill(colours[index], name: harmony.rawValue)
                         .zIndex(Double(index))
                 }
             }
         }
-        .padding(.horizontal, 7)
-        .padding(.top, 7)
-        .padding(.bottom, 9)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color(red: 0.04, green: 0.05, blue: 0.06)))
+        .frame(maxWidth: .infinity, alignment: .top)
     }
 
     /// A small pill for the harmony cards, outlined in white when it's the colour
@@ -335,16 +334,16 @@ struct EditColorsDialog: View {
                 .fill(Color(cgColor: swatch.cgColor))
                 .overlay(alignment: .topLeading) {
                     Text(swatch.hexString)
-                        .font(.system(size: 9.5, weight: .medium).monospaced())
+                        .font(.system(size: 10.5, weight: .medium).monospaced())
                         .foregroundStyle(pale ? Color.black.opacity(0.6) : Color.white.opacity(0.78))
                         .lineLimit(1)
-                        .padding(.leading, 11)
-                        .padding(.top, 6)
+                        .padding(.leading, 13)
+                        .padding(.top, 7)
                 }
                 .overlay(Capsule().strokeBorder(swatch == color ? Color.white : Color.white.opacity(0.06),
                                                 lineWidth: swatch == color ? 2 : 1))
                 .shadow(color: .black.opacity(0.45), radius: 3, y: -2)
-                .frame(height: 32)
+                .frame(height: 38)
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
