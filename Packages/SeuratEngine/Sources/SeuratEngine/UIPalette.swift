@@ -53,51 +53,84 @@ public enum UIPalette {
         }
     }
 
-    /// OKLCH lightness of each step, darkest first (the accent's is separate).
-    static let lightness: [Role: Double] = [.nearBlack: 0.17, .dark: 0.32, .mid: 0.48, .light: 0.75, .neutral: 0.9]
+    /// Where the near-black, dark, mid, light and neutral steps sit on OKLCH
+    /// lightness before the ladder is fitted round the chosen colour.
+    static let ladder: [Double] = [0.18, 0.34, 0.52, 0.74, 0.94]
 
-    /// The palette in Role order. `hueShift` turns the hue this many degrees more at
-    /// each lighter step (and the other way for the near-black), as painters do to
-    /// keep a ramp lively.
+    /// The palette in Role order, built round `base`:
+    /// - The colour takes the step nearest its own lightness (a very pale colour
+    ///   becomes the neutral background, a very dark one the near-black), and the
+    ///   other steps are spaced evenly between it and the ends of the ladder.
+    /// - Every step keeps the colour's relative strength: if it's 60% as vivid as
+    ///   its hue can be, so are they.
+    /// - The accent sits at the lightness where its hue is most vivid, so yellows
+    ///   come out golden rather than khaki and blues stay deep.
+    /// `hueShift` turns the hue this many degrees more at each lighter step (and
+    /// the other way for the near-black), as painters do to keep a ramp lively.
     public static func colours(for base: Color32, accent: Accent, hueShift: Double = 0) -> [Color32] {
         let lch = OKLCH(base)
-        // Greys get a hint of colour so the steps still read as a family.
-        let chroma = max(lch.chroma, 0.04)
-        let accentHue: Double, accentLightness: Double, accentChroma: Double
-        if let offset = accent.hueOffset {
-            accentHue = lch.hue + offset
-            accentLightness = 0.62
-            accentChroma = max(chroma, 0.14)
-        } else {
-            accentHue = 75
-            accentLightness = 0.64
-            accentChroma = 0.11
-        }
         func make(_ lightness: Double, _ chroma: Double, _ hue: Double) -> Color32 {
             var h = hue.truncatingRemainder(dividingBy: 360)
             if h < 0 { h += 360 }
             return OKLCH(lightness: lightness, chroma: chroma, hue: h).color
         }
-        // Dark yellows look olive, so yellows warm towards gold as they darken.
-        func hue(_ step: Role) -> Double { lch.hue - warming(hue: lch.hue, lightness: lightness[step]!) }
-        var palette = [
-            make(lightness[.nearBlack]!, min(0.035, chroma * 0.35), hue(.nearBlack) - hueShift),
-            make(lightness[.dark]!, chroma * 0.55, hue(.dark)),
-            make(lightness[.mid]!, chroma * 0.85, hue(.mid) + hueShift),
-            make(lightness[.light]!, chroma * 0.45, hue(.light) + hueShift * 2),
-            make(lightness[.neutral]!, 0.03, accentHue),
-            make(accentLightness, accentChroma, accentHue + hueShift * 2),
-        ]
-        // The colour itself takes the place of whichever of the dark, mid and light
-        // steps is nearest its lightness, so it's always in the palette.
-        let ramp: [Role] = [.dark, .mid, .light]
-        let nearest = ramp.min { abs(lightness[$0]! - lch.lightness) < abs(lightness[$1]! - lch.lightness) }!
-        palette[Role.allCases.firstIndex(of: nearest)!] = base
+
+        // Fit the ladder round the colour.
+        let slot = ladder.indices.min { abs(ladder[$0] - lch.lightness) < abs(ladder[$1] - lch.lightness) }!
+        var lightness = ladder
+        lightness[slot] = lch.lightness
+        let bottom = ladder.first!, top = ladder.last!, last = ladder.count - 1
+        for i in 0..<slot {
+            lightness[i] = bottom + (lch.lightness - bottom) * Double(i) / Double(slot)
+        }
+        for i in (slot + 1)..<ladder.count {
+            lightness[i] = lch.lightness + (top - lch.lightness) * Double(i - slot) / Double(last - slot)
+        }
+
+        // How vivid the colour is for its hue; greys get a hint of colour so the
+        // steps still read as a family.
+        let strength = lch.chroma < 0.02 ? 0.15
+            : min(1, lch.chroma / max(OKLCH.maxChroma(lightness: lch.lightness, hue: lch.hue), 0.001))
+
+        // The accent, at the lightness where its hue can be most vivid.
+        let accentHue: Double, accentLightness: Double, accentChroma: Double
+        if let offset = accent.hueOffset {
+            accentHue = lch.hue + offset
+            var bestLightness = 0.55, bestChroma = 0.0
+            for step in 0...27 {
+                let l = 0.55 + Double(step) * 0.01
+                let c = OKLCH.maxChroma(lightness: l, hue: accentHue)
+                if c > bestChroma { bestChroma = c; bestLightness = l }
+            }
+            accentLightness = bestLightness
+            accentChroma = max(strength, 0.55) * bestChroma
+        } else {
+            accentHue = 75
+            accentLightness = 0.66
+            accentChroma = 0.6 * OKLCH.maxChroma(lightness: 0.66, hue: 75)
+        }
+
+        // Near-black, dark, mid and light: the colour's hue (yellows warming as they
+        // darken) at its relative strength; the near-black only lightly tinted and
+        // the light step a touch softer.
+        let softening = [0.6, 1, 1, 0.85]
+        var palette: [Color32] = (0..<4).map { i in
+            if i == slot { return base }
+            let hue = lch.hue - warming(hue: lch.hue, lightness: lightness[i]) + hueShift * Double(i - 1)
+            var chroma = strength * OKLCH.maxChroma(lightness: lightness[i], hue: hue) * softening[i]
+            if i == 0 { chroma = min(chroma, 0.045) }
+            return make(lightness[i], chroma, hue)
+        }
+        // The neutral: nearly grey, tinted towards the accent so the background
+        // tones in with it (unless the colour itself is the neutral).
+        palette.append(slot == 4 ? base
+            : make(lightness[4], min(0.028, 0.4 * OKLCH.maxChroma(lightness: lightness[4], hue: accentHue)), accentHue))
+        palette.append(make(accentLightness, accentChroma, accentHue + hueShift * 2))
         return palette
     }
 
     /// How many degrees to turn a yellow towards orange at `lightness`: none for
-    /// other hues or at the light step, up to 25° for the near-black. OKLCH yellows
+    /// other hues or at 75% lightness and above, up to 25° for the near-black. OKLCH yellows
     /// sit around 85–115°; the effect fades out over 20° either side.
     static func warming(hue: Double, lightness: Double) -> Double {
         let yellowness: Double

@@ -9,8 +9,8 @@ final class UIPaletteTests: XCTestCase {
         XCTAssertEqual(colours.count, UIPalette.Role.allCases.count)
         let lightness = colours.prefix(5).map { OKLCH($0).lightness }
         XCTAssertEqual(lightness, lightness.sorted(), "steps get lighter")
-        XCTAssertEqual(lightness[0], 0.17, accuracy: 0.01)
-        XCTAssertEqual(lightness[4], 0.9, accuracy: 0.01)
+        XCTAssertEqual(lightness[0], 0.18, accuracy: 0.01)
+        XCTAssertEqual(lightness[4], 0.94, accuracy: 0.01)
     }
 
     func testRampKeepsTheHue() {
@@ -66,10 +66,10 @@ final class UIPaletteTests: XCTestCase {
     func testTheColourItselfIsInThePalette() {
         let paleYellow = Color32(argb: 0xFFFA_F07D)
         let colours = UIPalette.colours(for: paleYellow, accent: .earthy)
-        XCTAssertEqual(colours[3], paleYellow, "a pale colour takes the light step")
+        XCTAssertEqual(colours[4], paleYellow, "a very pale colour becomes the neutral")
         XCTAssertEqual(UIPalette.colours(for: teal, accent: .split)[2], teal, "a mid colour takes the mid step")
         let navy = Color32(red: 20, green: 30, blue: 80)
-        XCTAssertEqual(UIPalette.colours(for: navy, accent: .split)[1], navy, "a dark colour takes the dark step")
+        XCTAssertTrue(UIPalette.colours(for: navy, accent: .split)[0...1].contains(navy), "a dark colour takes a dark step")
     }
 
     func testDarkYellowsWarmTowardsGold() {
@@ -79,5 +79,30 @@ final class UIPaletteTests: XCTestCase {
         XCTAssertLessThan(OKLCH(colours[1]).hue, hue - 10, "the dark step turns towards orange")
         XCTAssertEqual(UIPalette.warming(hue: 200, lightness: 0.2), 0, "other hues stay put")
         XCTAssertEqual(UIPalette.warming(hue: 100, lightness: 0.75), 0, "no warming at the light step")
+    }
+
+    func testLadderIsFittedRoundTheColour() {
+        // A pale colour as the neutral: the steps below it are evenly spaced.
+        let colours = UIPalette.colours(for: Color32(argb: 0xFFFA_F07D), accent: .complementary)
+        let lightness = colours.prefix(5).map { OKLCH($0).lightness }
+        let gaps = zip(lightness, lightness.dropFirst()).map { $1 - $0 }
+        for gap in gaps { XCTAssertEqual(gap, gaps[0], accuracy: 0.02) }
+    }
+
+    func testStepsKeepTheColoursStrength() {
+        // A soft pastel gives soft steps, not vivid ones.
+        let pink = Color32(argb: 0xFFF4_B6C8)
+        let strength = OKLCH(pink).chroma / OKLCH.maxChroma(lightness: OKLCH(pink).lightness, hue: OKLCH(pink).hue)
+        for colour in UIPalette.colours(for: pink, accent: .analogous)[1...3] where colour != pink {
+            let lch = OKLCH(colour)
+            let own = lch.chroma / OKLCH.maxChroma(lightness: lch.lightness, hue: lch.hue)
+            XCTAssertLessThan(own, strength + 0.1)
+        }
+    }
+
+    func testBlueAccentIsGoldenNotMustard() {
+        let accent = OKLCH(UIPalette.colours(for: Color32(argb: 0xFF2E_36D1), accent: .complementary)[5])
+        XCTAssertGreaterThan(accent.lightness, 0.72, "yellows are vivid only when light")
+        XCTAssertGreaterThan(accent.chroma, 0.12)
     }
 }
