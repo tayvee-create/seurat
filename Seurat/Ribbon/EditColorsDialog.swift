@@ -1,7 +1,7 @@
 import SeuratEngine
 import SwiftUI
 
-/// The Edit Colours dialog: a choice of palettes (Better or Paint colours, the Palette
+/// The Edit Colours dialog: a choice of palettes (Basic or Better colours, the Palette
 /// Generator, Colours that go, or UI palette) and the custom colours on the left, the colour
 /// wheel, luminance slider and number fields on the right, plus a hex field.
 /// OK sets the selected colour slot and adds the colour to the custom colours.
@@ -16,11 +16,21 @@ struct EditColorsDialog: View {
     /// Which palette is showing; remembered between visits.
     @AppStorage("editColoursPalette") private var palette = Palette.better
 
+    /// The tabs, in tab-bar order. The raw values are what's remembered between
+    /// visits, so they stay put even when a tab's name changes.
     enum Palette: String, CaseIterable {
-        case better = "Better colours", paint = "Paint colours"
+        case paint = "Paint colours", better = "Better colours"
         case generator = "Palette Generator"
         case harmonies = "Colours that go"
         case ui = "UI palette"
+
+        /// The name on the tab.
+        var title: String {
+            switch self {
+            case .paint: "Basic colours"
+            default: rawValue
+            }
+        }
     }
 
     /// UI palette: how the accent is chosen (remembered) and the hue shift.
@@ -37,7 +47,7 @@ struct EditColorsDialog: View {
 
     /// The colour the palettes are built from: the colour the dialog opened with,
     /// then whatever is chosen on the wheel, slider, fields or the Better and
-    /// Paint colours, but not a colour clicked inside the palettes themselves.
+    /// Basic colours, but not a colour clicked inside the palettes themselves.
     @State private var reference: Color32
     /// Set when the next colour change comes from clicking inside a palette.
     @State private var keepReference = false
@@ -70,7 +80,7 @@ struct EditColorsDialog: View {
             HStack(alignment: .top, spacing: 20) {
                 VStack(alignment: .leading, spacing: 6) {
                     Picker("Palette", selection: $palette) {
-                        ForEach(Palette.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                        ForEach(Palette.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
@@ -148,7 +158,7 @@ struct EditColorsDialog: View {
         }
     }
 
-    /// Paint colours: the ribbon's own two rows of ten.
+    /// Basic colours: the ribbon's own two rows of ten.
     private var paintGrid: some View {
         VStack(alignment: .leading, spacing: 5) {
             ForEach(ColorsGroup.palette.indices, id: \.self) { row in
