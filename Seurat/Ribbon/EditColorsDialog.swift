@@ -263,6 +263,7 @@ struct EditColorsDialog: View {
             }
             .padding(12)
             .background(RoundedRectangle(cornerRadius: 12).fill(Color(red: 0.04, green: 0.05, blue: 0.06)))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
             .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 6) {
                 Text("Hex:").foregroundStyle(.secondary)
@@ -324,6 +325,19 @@ struct EditColorsDialog: View {
                     harmonyPill(colours[index], name: harmony.rawValue)
                         .zIndex(Double(index))
                 }
+            }
+            .background {
+                // The colours glow out from behind the pills, as on the UI palette.
+                VStack(spacing: -15) {
+                    ForEach(colours.indices, id: \.self) { index in
+                        Capsule()
+                            .fill(Color(cgColor: colours[index].cgColor))
+                            .frame(height: 48)
+                    }
+                }
+                .padding(.horizontal, -8)
+                .blur(radius: 20)
+                .opacity(0.95)
             }
         }
         .frame(maxWidth: .infinity, alignment: .top)
