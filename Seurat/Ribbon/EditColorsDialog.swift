@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The Edit Colours dialog: a choice of palettes (Better or Paint colours, the Palette
 /// Generator, or Colours that go) and the custom colours on the left, the colour
-/// spectrum, luminance slider and number fields on the right, plus a hex field.
+/// wheel, luminance slider and number fields on the right, plus a hex field.
 /// OK sets the selected colour slot and adds the colour to the custom colours.
 struct EditColorsDialog: View {
     @ObservedObject var paint: PaintState
@@ -75,7 +75,7 @@ struct EditColorsDialog: View {
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .top, spacing: 8) {
-                        ColorSpectrum(hsl: $hsl)
+                        ColorWheel(hsl: $hsl)
                             .frame(width: 220, height: 190)
                         LuminanceSlider(hsl: $hsl)
                             .frame(width: 26, height: 190)
@@ -519,9 +519,10 @@ extension View {
     }
 }
 
-/// Hue runs left to right and saturation top (full) to bottom (grey), at medium
-/// luminance. Click or drag to choose.
-private struct ColorSpectrum: View {
+/// A colour wheel at medium luminance: hue runs clockwise round the circle from red
+/// at the top, and saturation from grey at the centre to full colour at the rim.
+/// Click or drag to choose.
+private struct ColorWheel: View {
     @Binding var hsl: HSL
 
     private static let hues: [Color] = [.init(red: 1, green: 0, blue: 0), .init(red: 1, green: 1, blue: 0),
@@ -532,24 +533,37 @@ private struct ColorSpectrum: View {
     var body: some View {
         GeometryReader { geometry in
             let size = geometry.size
+            let radius = min(size.width, size.height) / 2
+            let centre = CGPoint(x: size.width / 2, y: size.height / 2)
+            // Screen angles run clockwise; -90° is straight up.
+            let angle = (hsl.hue * 360 - 90) * .pi / 180
             ZStack {
-                LinearGradient(colors: Self.hues, startPoint: .leading, endPoint: .trailing)
-                LinearGradient(colors: [.clear, Color(white: 0.5)], startPoint: .top, endPoint: .bottom)
+                Circle()
+                    .fill(AngularGradient(colors: Self.hues, center: .center,
+                                          startAngle: .degrees(-90), endAngle: .degrees(270)))
+                Circle()
+                    .fill(RadialGradient(colors: [Color(white: 0.5), Color(white: 0.5).opacity(0)],
+                                         center: .center, startRadius: 0, endRadius: radius))
+                Circle().strokeBorder(RibbonStyle.swatchBorder)
                 Crosshair()
-                    .position(x: hsl.hue * size.width, y: (1 - hsl.saturation) * size.height)
+                    .position(x: centre.x + cos(angle) * hsl.saturation * radius,
+                              y: centre.y + sin(angle) * hsl.saturation * radius)
             }
-            .contentShape(Rectangle())
+            .frame(width: radius * 2, height: radius * 2)
+            .position(centre)
+            .contentShape(Circle())
             .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
-                hsl.hue = min(max(drag.location.x / size.width, 0), 239 / 240)
-                hsl.saturation = min(max(1 - drag.location.y / size.height, 0), 1)
+                let dx = drag.location.x - centre.x, dy = drag.location.y - centre.y
+                var degrees = atan2(dy, dx) * 180 / .pi + 90
+                if degrees < 0 { degrees += 360 }
+                hsl.hue = min((degrees / 360).truncatingRemainder(dividingBy: 1), 239 / 240)
+                hsl.saturation = min(hypot(dx, dy) / radius, 1)
                 // From pure black or white every hue looks the same, so bring the
                 // luminance to the middle where the chosen colour actually shows.
                 if hsl.luminance <= 0 || hsl.luminance >= 1 { hsl.luminance = 0.5 }
             })
         }
-        .clipped()
-        .overlay(Rectangle().strokeBorder(RibbonStyle.swatchBorder))
-        .accessibilityLabel("Hue and saturation")
+        .accessibilityLabel("Colour wheel: hue and saturation")
     }
 }
 
