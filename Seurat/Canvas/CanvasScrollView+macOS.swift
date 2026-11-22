@@ -43,7 +43,11 @@ struct CanvasScrollView: NSViewRepresentable {
             ruler?.measurementUnits = Self.pixelUnit
             ruler?.reservedThicknessForMarkers = 0
             ruler?.reservedThicknessForAccessoryView = 0
+            // Since macOS 14 views don't clip their drawing by default, and the
+            // rulers draw ticks past their ends, up over the ribbon.
+            ruler?.clipsToBounds = true
         }
+        scrollView.clipsToBounds = true
 
         context.coordinator.observe(scrollView)
         // Command-Control with the scroll wheel zooms about the pointer.
