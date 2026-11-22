@@ -35,9 +35,12 @@ struct EditColorsDialog: View {
     @State private var explainedHarmony: ColourHarmony?
     static let harmonyMeaningHeight: CGFloat = 52
 
-    /// The colour the Palette Generator builds from: the colour the dialog opened
-    /// with, until "Use new colour" swaps in the one being edited.
+    /// The colour the palettes are built from: the colour the dialog opened with,
+    /// then whatever is chosen on the wheel, slider, fields or the Better and
+    /// Paint colours, but not a colour clicked inside the palettes themselves.
     @State private var reference: Color32
+    /// Set when the next colour change comes from clicking inside a palette.
+    @State private var keepReference = false
 
     init(paint: PaintState, dismiss: @escaping () -> Void) {
         self.paint = paint
@@ -61,6 +64,9 @@ struct EditColorsDialog: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Edit Colours").font(.headline)
+                .onChange(of: hsl) { _, _ in
+                    if keepReference { keepReference = false } else { reference = color }
+                }
             HStack(alignment: .top, spacing: 20) {
                 VStack(alignment: .leading, spacing: 6) {
                     Picker("Palette", selection: $palette) {
@@ -171,7 +177,7 @@ struct EditColorsDialog: View {
                     // A touch wider than the other labels; lets it overhang to the left.
                     .fixedSize()
                     .frame(width: 56, alignment: .trailing)
-                swatchButton(reference, name: "Reference")
+                swatchButton(reference, fromPalette: true, name: "Reference")
                 VStack(alignment: .leading, spacing: 1) {
                     Text("\(reference.hexString)  Sat \(sat), Lum \(lum)")
                         .lineLimit(1)
@@ -186,8 +192,6 @@ struct EditColorsDialog: View {
                 .padding(.leading, 3)
                 .layoutPriority(-1)
                 Spacer(minLength: 8)
-                Button("Use new colour") { reference = color }
-                    .help("Build the palette from the colour on the right")
                 Button { Self.copyToClipboard(palette.text) } label: { Image(systemName: "doc.on.doc") }
                     .help("Copy the palette as text")
                     .accessibilityLabel("Copy palette")
@@ -200,7 +204,7 @@ struct EditColorsDialog: View {
                         .foregroundStyle(.secondary)
                         .frame(width: 56, alignment: .trailing)
                     ForEach(palette.columns, id: \.name) { column in
-                        swatchButton(row == -1 ? column.matched : column.shades[row],
+                        swatchButton(row == -1 ? column.matched : column.shades[row], fromPalette: true,
                                      name: row == -1 ? column.name : "\(column.name), \(PaletteGenerator.shadeNames[row].lowercased())")
                     }
                 }
@@ -224,7 +228,7 @@ struct EditColorsDialog: View {
                     .foregroundStyle(.secondary)
                     .fixedSize()
                     .frame(width: 96, alignment: .trailing)
-                swatchButton(reference, name: "Reference")
+                swatchButton(reference, fromPalette: true, name: "Reference")
                 VStack(alignment: .leading, spacing: 1) {
                     Text(reference.hexString).lineLimit(1)
                     Text(ColourHarmony.hasHue(reference)
@@ -237,9 +241,6 @@ struct EditColorsDialog: View {
                 }
                 .padding(.leading, 3)
                 .layoutPriority(-1)
-                Spacer(minLength: 8)
-                Button("Use new colour") { reference = color }
-                    .help("Work out the harmonies of the colour on the right")
             }
             ForEach(rows, id: \.0) { harmony, colours in
                 HStack(spacing: 6) {
@@ -318,11 +319,12 @@ struct EditColorsDialog: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Color(red: 0.04, green: 0.05, blue: 0.06)))
             VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 6) {
-                    swatchButton(reference, name: "Reference")
+                    swatchButton(reference, fromPalette: true, name: "Reference")
                     Text(reference.hexString).lineLimit(1)
+                    Text("follows the colour you're editing")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
                     Spacer(minLength: 4)
-                    Button("Use new colour") { reference = color }
-                        .help("Build the palette from the colour on the right")
                 }
                 HStack(spacing: 8) {
                     Picker("Accent:", selection: $uiAccent) {
@@ -437,7 +439,7 @@ struct EditColorsDialog: View {
                 .frame(width: 40, alignment: .leading)
             if let saved {
                 ForEach(saved.colours.indices, id: \.self) { index in
-                    swatchButton(saved.colours[index],
+                    swatchButton(saved.colours[index], fromPalette: true,
                                  name: "Set \(slot + 1) \(UIPalette.Role.allCases[index].rawValue.lowercased())")
                 }
                 Button("Restore") {
@@ -469,7 +471,7 @@ struct EditColorsDialog: View {
     /// when it's the colour being edited.
     private func paletteCapsule(_ swatch: Color32, role: UIPalette.Role) -> some View {
         let pale = OKLCH(swatch).lightness > 0.6
-        return Button { hsl = HSL(swatch) } label: {
+        return Button { pick(swatch, fromPalette: true) } label: {
             Capsule()
                 .fill(Color(cgColor: swatch.cgColor))
                 .overlay(alignment: .topLeading) {
@@ -492,7 +494,7 @@ struct EditColorsDialog: View {
 
     /// A bigger swatch for the harmony rows, outlined when it's the colour being edited.
     private func largeSwatch(_ swatch: Color32, name: String) -> some View {
-        Button { hsl = HSL(swatch) } label: {
+        Button { pick(swatch, fromPalette: true) } label: {
             Swatch(color: swatch)
                 .frame(width: 44, height: 24)
                 .padding(2)
@@ -538,8 +540,8 @@ struct EditColorsDialog: View {
         #endif
     }
 
-    private func swatchButton(_ swatch: Color32, name: String? = nil) -> some View {
-        Button { hsl = HSL(swatch) } label: {
+    private func swatchButton(_ swatch: Color32, fromPalette: Bool = false, name: String? = nil) -> some View {
+        Button { pick(swatch, fromPalette: fromPalette) } label: {
             Swatch(color: swatch)
                 .frame(width: 22, height: 17)
                 .padding(2)
@@ -548,6 +550,16 @@ struct EditColorsDialog: View {
         .buttonStyle(.plain)
         .help(name.map { "\($0)  \(swatch.hexString)" } ?? swatch.hexString)
         .accessibilityLabel("\(name ?? "Colour") \(swatch.hexString)")
+    }
+
+    /// Makes a swatch the colour being edited. A colour picked from inside a palette
+    /// built from the reference leaves the reference alone, so the palette doesn't
+    /// rebuild itself around the colour just clicked.
+    private func pick(_ swatch: Color32, fromPalette: Bool) {
+        let new = HSL(swatch)
+        guard new != hsl else { return }
+        keepReference = fromPalette
+        hsl = new
     }
 
     private func swatchGrid(_ colors: [Color32], slots: Int) -> some View {
