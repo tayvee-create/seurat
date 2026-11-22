@@ -40,6 +40,15 @@ struct EditColorsDialog: View {
 
     private var color: Color32 { hsl.color }
 
+    /// With a harmony name clicked on Colours that go, the rest of that harmony's
+    /// colours, marked on the wheel so you can see the shape they make.
+    private var harmonyMarks: [Color32] {
+        guard palette == .harmonies, let explainedHarmony else { return [] }
+        var seen = Set<Color32>()
+        return explainedHarmony.colours(for: reference)
+            .filter { $0 != color && seen.insert($0).inserted }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Edit Colours").font(.headline)
@@ -75,7 +84,7 @@ struct EditColorsDialog: View {
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .top, spacing: 8) {
-                        ColorWheel(hsl: $hsl)
+                        ColorWheel(hsl: $hsl, marks: harmonyMarks)
                             .frame(width: 220, height: 190)
                         LuminanceSlider(hsl: $hsl)
                             .frame(width: 26, height: 190)
@@ -524,6 +533,8 @@ extension View {
 /// Click or drag to choose.
 private struct ColorWheel: View {
     @Binding var hsl: HSL
+    /// Other colours to show as hollow markers, filled with their own colour.
+    var marks: [Color32] = []
 
     private static let hues: [Color] = [.init(red: 1, green: 0, blue: 0), .init(red: 1, green: 1, blue: 0),
                                         .init(red: 0, green: 1, blue: 0), .init(red: 0, green: 1, blue: 1),
@@ -537,6 +548,8 @@ private struct ColorWheel: View {
             let centre = CGPoint(x: size.width / 2, y: size.height / 2)
             // Screen angles run clockwise; -90° is straight up.
             let angle = (hsl.hue * 360 - 90) * .pi / 180
+            // Markers are placed inside the wheel's own square, so measure from its centre.
+            let middle = CGPoint(x: radius, y: radius)
             ZStack {
                 Circle()
                     .fill(AngularGradient(colors: Self.hues, center: .center,
@@ -545,9 +558,16 @@ private struct ColorWheel: View {
                     .fill(RadialGradient(colors: [Color(white: 0.5), Color(white: 0.5).opacity(0)],
                                          center: .center, startRadius: 0, endRadius: radius))
                 Circle().strokeBorder(RibbonStyle.swatchBorder)
+                ForEach(marks.indices, id: \.self) { index in
+                    let mark = HSL(marks[index])
+                    let markAngle = (mark.hue * 360 - 90) * .pi / 180
+                    HarmonyMark(color: marks[index])
+                        .position(x: middle.x + cos(markAngle) * mark.saturation * radius,
+                                  y: middle.y + sin(markAngle) * mark.saturation * radius)
+                }
                 Crosshair()
-                    .position(x: centre.x + cos(angle) * hsl.saturation * radius,
-                              y: centre.y + sin(angle) * hsl.saturation * radius)
+                    .position(x: middle.x + cos(angle) * hsl.saturation * radius,
+                              y: middle.y + sin(angle) * hsl.saturation * radius)
             }
             .frame(width: radius * 2, height: radius * 2)
             .position(centre)
@@ -578,6 +598,31 @@ private struct Crosshair: View {
         }
         .stroke(Color.black, lineWidth: 2)
         .frame(width: 18, height: 18)
+    }
+}
+
+/// A harmony colour on the wheel: white crosshair bars round a dot of that colour.
+private struct HarmonyMark: View {
+    let color: Color32
+
+    var body: some View {
+        ZStack {
+            Path { path in
+                for (dx, dy) in [(-1.0, 0.0), (1, 0), (0, -1), (0, 1)] {
+                    path.move(to: CGPoint(x: 9 + dx * 5, y: 9 + dy * 5))
+                    path.addLine(to: CGPoint(x: 9 + dx * 9, y: 9 + dy * 9))
+                }
+            }
+            .stroke(Color.white, lineWidth: 2)
+            .shadow(color: .black.opacity(0.8), radius: 0.5)
+            Circle()
+                .fill(Color(cgColor: color.cgColor))
+                .overlay(Circle().strokeBorder(Color.white, lineWidth: 1.5))
+                .shadow(color: .black.opacity(0.6), radius: 1)
+                .frame(width: 9, height: 9)
+        }
+        .frame(width: 18, height: 18)
+        .allowsHitTesting(false)
     }
 }
 
