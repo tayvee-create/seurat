@@ -30,14 +30,15 @@ struct CanvasScrollView: NSViewRepresentable {
         scrollView.maxMagnification = Zoom.levels.last!
         scrollView.backgroundColor = CanvasStyle.workspace
         scrollView.automaticallyAdjustsContentInsets = false
-        scrollView.contentInsets = NSEdgeInsets(top: CanvasStyle.margin, left: CanvasStyle.margin,
-                                                bottom: CanvasStyle.margin, right: CanvasStyle.margin)
+        let margin = CanvasStyle.margin, edge = showsRulers ? 0 : margin
+        scrollView.contentInsets = NSEdgeInsets(top: edge, left: edge, bottom: margin, right: margin)
         scrollView.documentView = MacCanvasView(editor: editor)
         // Rulers measure in picture pixels.
         NSRulerView.registerUnit(withName: Self.pixelUnit, abbreviation: "px", unitToPointsConversionFactor: 1,
                                  stepUpCycle: [10], stepDownCycle: [0.5, 0.2])
         scrollView.hasHorizontalRuler = true
         scrollView.hasVerticalRuler = true
+        scrollView.rulersVisible = showsRulers
         for ruler in [scrollView.horizontalRulerView, scrollView.verticalRulerView] {
             ruler?.measurementUnits = Self.pixelUnit
             ruler?.reservedThicknessForMarkers = 0
@@ -73,7 +74,15 @@ struct CanvasScrollView: NSViewRepresentable {
         editor.status = status
         canvas.status = status
         canvas.showsGrid = showsGrid
-        if scrollView.rulersVisible != showsRulers { scrollView.rulersVisible = showsRulers }
+        if scrollView.rulersVisible != showsRulers {
+            scrollView.rulersVisible = showsRulers
+            // AppKit puts the rulers inside the content insets, which would leave a
+            // strip of picture showing above and beside them. With rulers, the
+            // picture starts right against them instead.
+            let margin = CanvasStyle.margin, edge = showsRulers ? 0 : margin
+            scrollView.contentInsets = NSEdgeInsets(top: edge, left: edge, bottom: margin, right: margin)
+        }
+        canvas.window?.invalidateCursorRects(for: canvas)
         // Zoomed out, smoothing averages pixels so thin lines don't break up.
         canvas.tiles.minificationFilter = paint.settings.smoothEdges ? .linear : .nearest
         if abs(scrollView.magnification - zoom) > 0.001 {
@@ -169,6 +178,14 @@ final class MacCanvasView: NSView {
     var showsGrid = false {
         didSet { if showsGrid != oldValue { updateOverlay() } }
     }
+    /// Where a Hand drag started: the pointer in the window and the view's origin.
+    private var panStart: (pointer: NSPoint, origin: NSPoint)?
+    /// Holding Space turns any tool into the Hand for as long as it's held.
+    private var spaceHeld = false {
+        didSet { if spaceHeld != oldValue { refreshCursor() } }
+    }
+
+    private var isHandActive: Bool { editor.paint.tool == .hand || spaceHeld }
 
     init(editor: CanvasEditor) {
         self.editor = editor
@@ -242,7 +259,46 @@ final class MacCanvasView: NSView {
     }
 
     override func resetCursorRects() {
-        addCursorRect(bounds, cursor: .crosshair)
+        addCursorRect(visibleRect, cursor: isHandActive ? (panStart == nil ? .openHand : .closedHand) : .crosshair)
+    }
+
+    private func refreshCursor() {
+        window?.invalidateCursorRects(for: self)
+        if isHandActive {
+            (panStart == nil ? NSCursor.openHand : NSCursor.closedHand).set()
+        }
+    }
+
+    // MARK: Hand
+
+    /// Starts dragging the view if the Hand is in use.
+    private func beginPan(_ event: NSEvent) -> Bool {
+        guard isHandActive, let clip = enclosingScrollView?.contentView else { return false }
+        panStart = (event.locationInWindow, clip.bounds.origin)
+        refreshCursor()
+        return true
+    }
+
+    /// Moves the view so the picture follows the pointer.
+    private func pan(_ event: NSEvent) -> Bool {
+        guard let start = panStart, let scrollView = enclosingScrollView else { return false }
+        let clip = scrollView.contentView
+        let scale = scrollView.magnification
+        let pointer = event.locationInWindow
+        // The clip view is flipped, so moving the pointer up shows more of the bottom.
+        var origin = NSPoint(x: start.origin.x - (pointer.x - start.pointer.x) / scale,
+                             y: start.origin.y + (pointer.y - start.pointer.y) / scale)
+        origin = clip.constrainBoundsRect(NSRect(origin: origin, size: clip.bounds.size)).origin
+        clip.scroll(to: origin)
+        scrollView.reflectScrolledClipView(clip)
+        return true
+    }
+
+    private func endPan() -> Bool {
+        guard panStart != nil else { return false }
+        panStart = nil
+        refreshCursor()
+        return true
     }
 
     override func updateTrackingAreas() {
@@ -291,12 +347,14 @@ final class MacCanvasView: NSView {
 
     private func press(_ event: NSEvent, button: PointerButton) {
         window?.makeFirstResponder(self)
+        if beginPan(event) { return }
         // Handles are easy to grab: 5 screen points either way at any zoom.
         editor.begin(at: pixel(for: event), button: button, clickCount: event.clickCount, tolerance: 5 / zoom,
                      pressure: pressure(for: event))
     }
 
     override func mouseDragged(with event: NSEvent) {
+        if pan(event) { return }
         let point = pixel(for: event)
         editor.move(to: point, constrained: event.modifierFlags.contains(.shift), pressure: pressure(for: event))
         reportCursor(point)
@@ -307,10 +365,12 @@ final class MacCanvasView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
+        if endPan() { return }
         editor.end()
     }
 
     override func rightMouseUp(with event: NSEvent) {
+        if endPan() { return }
         editor.end()
     }
 
@@ -325,12 +385,30 @@ final class MacCanvasView: NSView {
     /// Return and Escape stamp a live shape or selection onto the picture; Delete
     /// removes it.
     override func keyDown(with event: NSEvent) {
+        if event.keyCode == 49 {                  // Space: the Hand while it's held
+            if !event.isARepeat { spaceHeld = true }
+            return
+        }
         guard editor.hasLiveItem else { return super.keyDown(with: event) }
         switch event.keyCode {
         case 36, 76, 53: editor.commitLive()      // Return, Enter, Escape
         case 51, 117: editor.deleteLive()         // Delete, Forward Delete
         default: super.keyDown(with: event)
         }
+    }
+
+    override func keyUp(with event: NSEvent) {
+        if event.keyCode == 49 {
+            spaceHeld = false
+            return
+        }
+        super.keyUp(with: event)
+    }
+
+    /// Let go of Space if the window loses focus while it's held.
+    override func resignFirstResponder() -> Bool {
+        spaceHeld = false
+        return super.resignFirstResponder()
     }
 
     // The standard Edit menu items reach these through the responder chain, so text

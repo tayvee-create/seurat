@@ -167,7 +167,7 @@ struct SelectionColourButtons: View {
     }
 }
 
-/// Pencil, Fill, Text, Eraser, Colour picker and Magnifier, three to a row.
+/// Pencil, Fill and Text over Eraser, Colour picker, Magnifier and the Hand.
 struct ToolGrid: View {
     @ObservedObject var paint: PaintState
 
@@ -182,6 +182,13 @@ struct ToolGrid: View {
                 toolButton(.eraser, icon: .eraser)
                 toolButton(.pickColor, icon: .colorPicker)
                 toolButton(.magnifier, icon: .magnifier)
+                RibbonSmallButton(title: "Hand (or hold Space)", showsTitle: false, isSelected: paint.tool == .hand) {
+                    paint.select(.hand)
+                } icon: {
+                    Image(systemName: "hand.raised")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Color(red: 0.55, green: 0.36, blue: 0.2))
+                }
             }
         }
     }

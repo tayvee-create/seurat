@@ -2,6 +2,8 @@
 public enum Tool: String, CaseIterable, Sendable {
     case select, freeFormSelect
     case pencil, fill, eraser, pickColor, magnifier, brush, text
+    /// Drags the view round a zoomed-in picture; draws nothing.
+    case hand
     case line, curve, ellipse, rectangle, roundedRectangle, polygon
     case triangle, rightTriangle, diamond, pentagon, hexagon
     case rightArrow, leftArrow, upArrow, downArrow
@@ -22,6 +24,7 @@ public enum Tool: String, CaseIterable, Sendable {
         case .eraser: "Eraser"
         case .pickColor: "Colour Picker"
         case .magnifier: "Magnifier"
+        case .hand: "Hand"
         case .brush: "Brush"
         case .text: "Text"
         case .line: "Line"

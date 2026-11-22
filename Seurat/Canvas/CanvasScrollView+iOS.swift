@@ -52,6 +52,8 @@ struct CanvasScrollView: UIViewRepresentable {
     }
 
     func updateUIView(_ scrollView: UIScrollView, context: Context) {
+        // With the Hand, one finger moves the picture; otherwise it takes two.
+        scrollView.panGestureRecognizer.minimumNumberOfTouches = paint.tool == .hand ? 1 : 2
         context.coordinator.zoom = $zoom
         let canvas = context.coordinator.canvas!
         editor.paint = paint

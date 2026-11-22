@@ -109,6 +109,8 @@ final class CanvasEditor: ObservableObject {
             onZoom?(button == .primary, point)
             return
         }
+        // The Hand only moves the view, which the canvas view does itself.
+        if tool == .hand { return }
         if tool == .text {
             textDrag = (point, PixelRect(point, point))
             onOverlayChange?()
