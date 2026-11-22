@@ -78,14 +78,37 @@ public enum UIPalette {
             if h < 0 { h += 360 }
             return OKLCH(lightness: lightness, chroma: chroma, hue: h).color
         }
-        return [
-            make(lightness[.nearBlack]!, min(0.035, chroma * 0.35), lch.hue - hueShift),
-            make(lightness[.dark]!, chroma * 0.55, lch.hue),
-            make(lightness[.mid]!, chroma * 0.85, lch.hue + hueShift),
-            make(lightness[.light]!, chroma * 0.45, lch.hue + hueShift * 2),
+        // Dark yellows look olive, so yellows warm towards gold as they darken.
+        func hue(_ step: Role) -> Double { lch.hue - warming(hue: lch.hue, lightness: lightness[step]!) }
+        var palette = [
+            make(lightness[.nearBlack]!, min(0.035, chroma * 0.35), hue(.nearBlack) - hueShift),
+            make(lightness[.dark]!, chroma * 0.55, hue(.dark)),
+            make(lightness[.mid]!, chroma * 0.85, hue(.mid) + hueShift),
+            make(lightness[.light]!, chroma * 0.45, hue(.light) + hueShift * 2),
             make(lightness[.neutral]!, 0.03, accentHue),
             make(accentLightness, accentChroma, accentHue + hueShift * 2),
         ]
+        // The colour itself takes the place of whichever of the dark, mid and light
+        // steps is nearest its lightness, so it's always in the palette.
+        let ramp: [Role] = [.dark, .mid, .light]
+        let nearest = ramp.min { abs(lightness[$0]! - lch.lightness) < abs(lightness[$1]! - lch.lightness) }!
+        palette[Role.allCases.firstIndex(of: nearest)!] = base
+        return palette
+    }
+
+    /// How many degrees to turn a yellow towards orange at `lightness`: none for
+    /// other hues or at the light step, up to 25° for the near-black. OKLCH yellows
+    /// sit around 85–115°; the effect fades out over 20° either side.
+    static func warming(hue: Double, lightness: Double) -> Double {
+        let yellowness: Double
+        switch hue {
+        case 85...115: yellowness = 1
+        case 65..<85: yellowness = (hue - 65) / 20
+        case 115..<135: yellowness = (135 - hue) / 20
+        default: yellowness = 0
+        }
+        let darkness = min(max((0.75 - lightness) / 0.58, 0), 1)
+        return 25 * yellowness * darkness
     }
 
     /// A palette kept in one of the save slots: the settings that made it, so it

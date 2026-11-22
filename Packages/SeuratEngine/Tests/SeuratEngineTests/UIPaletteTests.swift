@@ -62,4 +62,22 @@ final class UIPaletteTests: XCTestCase {
         XCTAssertFalse(saved.matches(reference: teal, accent: .split, hueShift: 0))
         XCTAssertFalse(saved.matches(reference: teal, accent: .earthy, hueShift: 10))
     }
+
+    func testTheColourItselfIsInThePalette() {
+        let paleYellow = Color32(argb: 0xFFFA_F07D)
+        let colours = UIPalette.colours(for: paleYellow, accent: .earthy)
+        XCTAssertEqual(colours[3], paleYellow, "a pale colour takes the light step")
+        XCTAssertEqual(UIPalette.colours(for: teal, accent: .split)[2], teal, "a mid colour takes the mid step")
+        let navy = Color32(red: 20, green: 30, blue: 80)
+        XCTAssertEqual(UIPalette.colours(for: navy, accent: .split)[1], navy, "a dark colour takes the dark step")
+    }
+
+    func testDarkYellowsWarmTowardsGold() {
+        let paleYellow = Color32(argb: 0xFFFA_F07D)
+        let hue = OKLCH(paleYellow).hue
+        let colours = UIPalette.colours(for: paleYellow, accent: .earthy)
+        XCTAssertLessThan(OKLCH(colours[1]).hue, hue - 10, "the dark step turns towards orange")
+        XCTAssertEqual(UIPalette.warming(hue: 200, lightness: 0.2), 0, "other hues stay put")
+        XCTAssertEqual(UIPalette.warming(hue: 100, lightness: 0.75), 0, "no warming at the light step")
+    }
 }
