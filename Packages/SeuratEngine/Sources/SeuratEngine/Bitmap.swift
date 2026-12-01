@@ -40,6 +40,14 @@ public struct Bitmap: Equatable, Sendable {
     public let height: Int
     public internal(set) var pixels: [UInt32]
 
+    /// A bitmap of ready-made premultiplied 0xAARRGGBB pixels, row by row.
+    public init(width: Int, height: Int, pixels: [UInt32]) {
+        precondition(pixels.count == width * height, "One pixel per place")
+        self.width = width
+        self.height = height
+        self.pixels = pixels
+    }
+
     public init(width: Int, height: Int, fill: Color32 = .white) {
         precondition(width > 0 && height > 0, "Bitmap must be at least 1×1")
         self.width = width

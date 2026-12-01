@@ -33,3 +33,10 @@ xcodebuild -scheme Seurat -destination 'platform=iOS Simulator,name=iPad Pro 13-
 - **Pre-launch extras** — BMP/JPEG/GIF/TIFF/HEIC, big-picture performance, app icon, brush gallery, print, share, Image Properties and canvas handles, drag and drop, rulers, gridlines, full screen, zoom to 2000% ✅
 9. Beta & App Store launch
 10. Remaining shapes & extras — stars, callouts, heart, lightning; textured outline/fill; set as wallpaper; invert colours
+
+## Credits
+
+AI Enlarge (Resize and Skew) runs Real-ESRGAN's compact general model,
+`realesr-general-x4v3` (© 2021 Xintao Wang, BSD 3-Clause), converted to Core ML
+as `Seurat/Enlarge4x.mlpackage`. The licence ships in `Seurat/Credits.rtf`, which the
+Mac About window shows.

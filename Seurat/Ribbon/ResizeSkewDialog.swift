@@ -18,6 +18,9 @@ struct ResizeSkewDialog: View {
     @State private var keepsAspectRatio = true
     @State private var skewHorizontal = 0
     @State private var skewVertical = 0
+    /// AI Enlarge's progress while it runs, 0 to 1.
+    @State private var enlargeProgress: Double?
+    @State private var enlargeProblem: String?
 
     init(editor: CanvasEditor, dismiss: @escaping () -> Void) {
         self.editor = editor
@@ -73,6 +76,31 @@ struct ResizeSkewDialog: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
+            GroupBox("AI enlarge") {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Makes it bigger with on-device AI, sharpening detail instead of blurring it. Best for photos.")
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let enlargeProgress {
+                        ProgressView(value: enlargeProgress)
+                    } else {
+                        HStack {
+                            ForEach([2, 4], id: \.self) { factor in
+                                Button("\(factor)× (\(original.width * factor) × \(original.height * factor)px)") {
+                                    enlarge(factor)
+                                }
+                                .disabled(max(original.width, original.height) * factor > CanvasEditor.maximumAIEnlargedSide)
+                            }
+                        }
+                    }
+                    if let enlargeProblem {
+                        Text(enlargeProblem).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
             if isTooBig {
                 Text("That would be \(resultSize.width) × \(resultSize.height)px. The most is \(CanvasEditor.maximumSide)px each way.")
                     .foregroundStyle(.red)
@@ -87,10 +115,11 @@ struct ResizeSkewDialog: View {
                     .keyboardShortcut(.defaultAction)
                     .disabled(isTooBig)
             }
+            .disabled(enlargeProgress != nil)
         }
         .font(.system(size: 12))
         .padding(16)
-        .frame(width: 300)
+        .frame(width: 340)
     }
 
     // MARK: Values
@@ -129,6 +158,19 @@ struct ResizeSkewDialog: View {
         editor.transform("Resize and Skew") { image in
             image.resized(width: size.width, height: size.height, smooth: smooth)
                 .skewed(horizontal: skewH, vertical: skewV, smooth: smooth)
+        }
+    }
+
+    private func enlarge(_ factor: Int) {
+        enlargeProblem = nil
+        enlargeProgress = 0
+        Task { @MainActor in
+            do {
+                try await editor.enlargeWithAI(factor: factor, progress: { enlargeProgress = $0 }, beforeApplying: dismiss)
+            } catch {
+                enlargeProgress = nil
+                enlargeProblem = error.localizedDescription
+            }
         }
     }
 

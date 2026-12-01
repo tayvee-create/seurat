@@ -207,7 +207,13 @@ final class MacCanvasView: NSView {
         // Redraw whenever the picture changes (strokes, undo, paste, revert) rather
         // than waiting for SwiftUI, which doesn't update a representable whose inputs
         // haven't changed.
-        documentObserver = editor.document.objectWillChange.sink { [weak self] in self?.needsDisplay = true }
+        // A new size is shown as soon as the change has landed (this fires just
+        // before): a change made by background work, such as AI Enlarge, has no
+        // event behind it, and the display pass alone left the old tiles showing.
+        documentObserver = editor.document.objectWillChange.sink { [weak self] in
+            self?.needsDisplay = true
+            DispatchQueue.main.async { self?.showNewSize() }
+        }
         matchBitmapSize()
         needsDisplay = true
     }
@@ -242,6 +248,13 @@ final class MacCanvasView: NSView {
     override func updateLayer() {
         matchBitmapSize()
         tiles.show(editor.document.bitmap, redraw: editor.document.takePendingRedraw())
+    }
+
+    private func showNewSize() {
+        let bitmap = editor.document.bitmap
+        guard frame.size != CGSize(width: bitmap.width, height: bitmap.height) else { return }
+        matchBitmapSize()
+        tiles.show(bitmap, redraw: editor.document.takePendingRedraw())
     }
 
     func matchBitmapSize() {

@@ -552,6 +552,27 @@ final class CanvasEditor: ObservableObject {
         }
     }
 
+    /// Enlarges the selection (or the picture) `factor` times with the on-device
+    /// AI model, like Resize does but sharpening rather than blurring.
+    /// `beforeApplying` runs once the result is ready: Resize and Skew closes
+    /// itself there, as the canvas misses size changes made under a sheet.
+    func enlargeWithAI(factor: Int, progress: @escaping @MainActor (Double) -> Void,
+                       beforeApplying: () -> Void) async throws {
+        let source: Bitmap
+        if hasSelection, let content = selectionSession?.selectedContent(smooth: paint.settings.smoothEdges) {
+            source = content
+        } else {
+            source = document.bitmap
+        }
+        let result = try await AIEnlarger.enlarge(source, factor: factor, background: paint.settings.background,
+                                                  progress: progress)
+        beforeApplying()
+        transform("AI Enlarge") { _ in result }
+    }
+
+    /// The biggest side AI Enlarge will make, to keep it quick and within memory.
+    static let maximumAIEnlargedSide = 8192
+
     // MARK: Image commands
 
     /// Crops the picture to the selection.
