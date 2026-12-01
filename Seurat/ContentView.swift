@@ -20,6 +20,7 @@ struct ContentView: View {
     @State private var isFullScreen = false
     @State private var showsResizeDialog = false
     @State private var showsProperties = false
+    @State private var showsJPEGExport = false
     @State private var importsImage = false
     #if os(macOS)
     @State private var fullScreenWindow = FullScreenWindow()
@@ -83,6 +84,9 @@ struct ContentView: View {
         .sheet(isPresented: $showsResizeDialog) {
             ResizeSkewDialog(editor: editor) { showsResizeDialog = false }
         }
+        .sheet(isPresented: $showsJPEGExport) {
+            ExportJPEGDialog(bitmap: document.bitmap, name: pictureName) { showsJPEGExport = false }
+        }
         .sheet(isPresented: $showsProperties) {
             ImagePropertiesDialog(editor: editor, fileURL: fileURL) { showsProperties = false }
         }
@@ -120,7 +124,8 @@ struct ContentView: View {
 
     private var actions: PictureActions {
         PictureActions(print: { [document, pictureName] in PicturePrinter.print(document.bitmap, name: pictureName) },
-                       showProperties: { showsProperties = true })
+                       showProperties: { showsProperties = true },
+                       exportJPEG: { showsJPEGExport = true })
     }
 
     /// An image dragged in from Finder, Photos or another app is pasted as a floating

@@ -80,6 +80,10 @@ struct FileCommands: Commands {
         }
         #endif
         CommandGroup(replacing: .printItem) {
+            Button("Export as JPEG…") { actions?.exportJPEG() }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+                .disabled(actions == nil)
+            Divider()
             Button("Image Properties…") { actions?.showProperties() }
                 .keyboardShortcut("e")
                 .disabled(actions == nil)
@@ -108,6 +112,7 @@ struct FileCommands: Commands {
 struct PictureActions {
     let print: () -> Void
     let showProperties: () -> Void
+    let exportJPEG: () -> Void
 }
 
 private struct PictureActionsKey: FocusedValueKey {

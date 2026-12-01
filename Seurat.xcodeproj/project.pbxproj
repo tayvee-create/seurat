@@ -14,6 +14,7 @@
 		2D59113120EEBB3BE7E1A9D8 /* CanvasScrollView+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE49898B7559380A9D29F633 /* CanvasScrollView+iOS.swift */; };
 		35236A279D5AE4AB0FE1E53F /* StatusBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5232E569D8EAA9C597A3A27 /* StatusBar.swift */; };
 		3BA8DF58EAB5212E90BE8990 /* SeuratApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28FBA289940C39370A878B57 /* SeuratApp.swift */; };
+		485CA3D1316C0387E00D74A0 /* ExportJPEGDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6719E0F97B38716749345A6F /* ExportJPEGDialog.swift */; };
 		5095CBFED9D1218053880619 /* AIEnlarger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FEBD5EAD114C901C473B048 /* AIEnlarger.swift */; };
 		64080E11DE4CF72F8D61A58D /* SeuratEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 09EC63C80E629173F7D2716C /* SeuratEngine */; };
 		645A59E12A05C5A6B9E564E2 /* ResizeSkewDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61C8EEA5B0FF4C34BD37FAF6 /* ResizeSkewDialog.swift */; };
@@ -52,6 +53,7 @@
 		5225A8486250FB681C5A27C0 /* SmartTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartTools.swift; sourceTree = "<group>"; };
 		61C8EEA5B0FF4C34BD37FAF6 /* ResizeSkewDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResizeSkewDialog.swift; sourceTree = "<group>"; };
 		6238E7120AE8902A3A4348B1 /* PaintState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaintState.swift; sourceTree = "<group>"; };
+		6719E0F97B38716749345A6F /* ExportJPEGDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportJPEGDialog.swift; sourceTree = "<group>"; };
 		77988D9F5A5D0D9C9369EB24 /* Enlarge4x.mlpackage */ = {isa = PBXFileReference; path = Enlarge4x.mlpackage; sourceTree = "<group>"; };
 		77CB0B05CC11B7B80BA0C1CB /* CanvasEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasEditor.swift; sourceTree = "<group>"; };
 		7EC2BA99CD5A6DFAE819227F /* BrushGallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrushGallery.swift; sourceTree = "<group>"; };
@@ -138,6 +140,7 @@
 				1DD72ED86E2380E49FC00594 /* ContentView.swift */,
 				8B8914204572ACD7814F1080 /* Credits.rtf */,
 				77988D9F5A5D0D9C9369EB24 /* Enlarge4x.mlpackage */,
+				6719E0F97B38716749345A6F /* ExportJPEGDialog.swift */,
 				0C3F3E3E9FA7B78A5B8CF5BD /* Info.plist */,
 				6238E7120AE8902A3A4348B1 /* PaintState.swift */,
 				A8FBA7F23701F413967707E5 /* PrintAndShare.swift */,
@@ -256,6 +259,7 @@
 				7493D3912861D2C837ED832B /* ContentView.swift in Sources */,
 				ED3602F2279F634347A66C2C /* EditColorsDialog.swift in Sources */,
 				E45C4AB7B1509B7E9DEAFE63 /* Enlarge4x.mlpackage in Sources */,
+				485CA3D1316C0387E00D74A0 /* ExportJPEGDialog.swift in Sources */,
 				EF375BCA3E681962CB5AEC7B /* HomeTab.swift in Sources */,
 				1EE6EF232A64F15E3071B2D0 /* ImagePropertiesDialog.swift in Sources */,
 				82AC3B6822574B4C2C9D0E1E /* PaintState.swift in Sources */,

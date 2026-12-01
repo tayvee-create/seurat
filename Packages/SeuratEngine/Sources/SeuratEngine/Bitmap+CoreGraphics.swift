@@ -91,3 +91,37 @@ extension Bitmap {
         return CGImageDestinationFinalize(destination) ? data as Data : nil
     }
 }
+
+extension Bitmap {
+    /// The picture as a JPEG at `quality` (0–1). JPEG has no see-through, so
+    /// see-through parts become `background`.
+    public func jpegData(quality: Double, background: Color32 = .white) -> Data? {
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
+        let options = [kCGImageDestinationLossyCompressionQuality: min(max(quality, 0), 1)] as CFDictionary
+        CGImageDestinationAddImage(destination, flattened(onto: background).makeCGImage(), options)
+        return CGImageDestinationFinalize(destination) ? data as Data : nil
+    }
+
+    /// The best-quality JPEG no bigger than `maximumBytes`, and the quality it took,
+    /// or nil if even the lowest quality is too big. Quality is found by halving
+    /// the range, to the nearest 1%.
+    public func jpegData(under maximumBytes: Int, background: Color32 = .white) -> (data: Data, quality: Double)? {
+        let flat = flattened(onto: background)
+        if let best = flat.jpegData(quality: 1), best.count <= maximumBytes { return (best, 1) }
+        guard let worst = flat.jpegData(quality: 0), worst.count <= maximumBytes else { return nil }
+        var found = (data: worst, quality: 0.0)
+        var low = 0, high = 100   // percent; `low` always fits, `high` never does
+        while high - low > 1 {
+            let middle = (low + high) / 2
+            guard let data = flat.jpegData(quality: Double(middle) / 100) else { return nil }
+            if data.count <= maximumBytes {
+                low = middle
+                found = (data, Double(middle) / 100)
+            } else {
+                high = middle
+            }
+        }
+        return found
+    }
+}
