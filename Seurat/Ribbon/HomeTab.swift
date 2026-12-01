@@ -11,6 +11,12 @@ struct HomeTab: View {
         HStack(spacing: 0) {
             clipboard
             image
+            RibbonGroup(title: "Smart") {
+                HStack(alignment: .top, spacing: 2) {
+                    SubjectButton(editor: editor)
+                    CreateImageButton(editor: editor)
+                }
+            }
             RibbonGroup(title: "Tools") { ToolGrid(paint: paint) }
             RibbonGroup(title: "") { BrushesButton(paint: paint, arrowEdge: .top) }
             RibbonGroup(title: "Shapes") {

@@ -34,6 +34,10 @@ final class CanvasEditor: ObservableObject {
 
     /// Whether there's a selection for Cut, Copy, Crop and Delete to act on.
     @Published private(set) var hasSelection = false
+    /// True while the subject finder is working.
+    @Published private(set) var isFindingSubject = false
+    /// Set when the subject finder couldn't help, for an alert.
+    @Published var subjectProblem: String?
 
     private var stroke: Stroke?
     private var bitmapBeforeStroke: Bitmap?
@@ -457,7 +461,7 @@ final class CanvasEditor: ObservableObject {
 
     /// Floats `image` at the top-left of the visible picture, growing the picture if
     /// it doesn't fit, ready to be moved into place.
-    func paste(_ image: Bitmap, actionName: String = "Paste") {
+    func paste(_ image: Bitmap, at position: PixelPoint? = nil, actionName: String = "Paste") {
         // The picture grows to fit what's pasted, so it mustn't pass the size limit.
         guard image.width <= Self.maximumSide, image.height <= Self.maximumSide else {
             #if os(macOS)
@@ -469,7 +473,7 @@ final class CanvasEditor: ObservableObject {
         paint.select(.select)
         // Pulled back towards the top-left if pasting at the visible origin would
         // push the picture past the limit.
-        let visible = visibleOrigin()
+        let visible = position ?? visibleOrigin()
         let origin = PixelPoint(x: min(visible.x, Self.maximumSide - image.width),
                                 y: min(visible.y, Self.maximumSide - image.height))
         let session = SelectionSession.pasting(image, at: origin, onto: document.bitmap, fillColor: paint.settings.background)
@@ -486,6 +490,66 @@ final class CanvasEditor: ObservableObject {
         paint.select(.select)
         selectionSession = .all(of: document.bitmap, fillColor: paint.settings.background)
         liveUndoRegistered = false
+    }
+
+    // MARK: Subject
+
+    /// The selected pixels, if anything is selected: Image Playground's starting point.
+    var selectionImage: Bitmap? {
+        hasSelection ? selectionSession?.selectedPixels(smooth: paint.settings.smoothEdges) : nil
+    }
+
+    /// What to do with the subject the subject finder picks out.
+    enum SubjectAction {
+        /// Float a copy of the subject over the picture, ready to move.
+        case lift
+        /// Replace everything but the subject with Colour 2.
+        case removeBackground
+        /// Copy the subject, with a see-through background, for other apps.
+        case copy
+    }
+
+    /// Finds the subject of the selection, or of the whole picture if nothing is
+    /// selected, and lifts, keeps or copies it.
+    func useSubject(_ action: SubjectAction) {
+        guard !isFindingSubject else { return }
+        let source: Bitmap, origin: PixelPoint
+        if hasSelection, let session = selectionSession,
+           let content = session.selectedContent(smooth: paint.settings.smoothEdges) {
+            source = content
+            origin = PixelPoint(x: session.frame.minX, y: session.frame.minY)
+        } else {
+            source = document.bitmap
+            origin = PixelPoint(x: 0, y: 0)
+        }
+        isFindingSubject = true
+        Task { @MainActor in
+            defer { isFindingSubject = false }
+            let mask: [UInt8]?
+            do {
+                mask = try await SubjectFinder.mask(for: source)
+            } catch {
+                subjectProblem = "The subject finder isn't available here: \(error.localizedDescription)"
+                return
+            }
+            guard let mask, let box = SubjectCutout.subjectBounds(of: mask, width: source.width, height: source.height) else {
+                subjectProblem = "Seurat couldn't find a clear subject. Try selecting the area around it first."
+                return
+            }
+            switch action {
+            case .lift:
+                let subject = SubjectCutout.subject(of: source, mask: mask).cropped(to: box)
+                paste(subject, at: PixelPoint(x: origin.x + box.minX, y: origin.y + box.minY), actionName: "Lift Subject")
+            case .copy:
+                Clipboard.write(SubjectCutout.subject(of: source, mask: mask).cropped(to: box))
+            case .removeBackground:
+                commitLive()
+                var picture = document.bitmap
+                picture.stamp(SubjectCutout.removingBackground(of: source, mask: mask, fill: paint.settings.background),
+                              at: origin)
+                replacePicture(with: picture, actionName: "Remove Background")
+            }
+        }
     }
 
     // MARK: Image commands

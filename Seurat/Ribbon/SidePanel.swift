@@ -96,6 +96,10 @@ struct ToolPanel: View {
                         }
                         ImageButtons(editor: editor, showsResizeDialog: $showsResizeDialog)
                     }
+                    section("Smart") {
+                        SubjectButton(editor: editor, compact: true)
+                        CreateImageButton(editor: editor, compact: true)
+                    }
                     section("Tools") {
                         ToolGrid(paint: paint)
                         BrushesButton(paint: paint, arrowEdge: .trailing, compact: true)

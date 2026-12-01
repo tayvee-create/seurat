@@ -75,6 +75,11 @@ struct ContentView: View {
         .focusedSceneValue(\.pictureActions, actions)
         .focusedSceneValue(\.fullScreen, $isFullScreen)
         .focusedSceneValue(\.smoothEdges, $paint.smoothEdges)
+        .alert("No subject found", isPresented: Binding { editor.subjectProblem != nil } set: { if !$0 { editor.subjectProblem = nil } }) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(editor.subjectProblem ?? "")
+        }
         .sheet(isPresented: $showsResizeDialog) {
             ResizeSkewDialog(editor: editor) { showsResizeDialog = false }
         }
