@@ -74,6 +74,7 @@ struct CanvasScrollView: NSViewRepresentable {
         let canvas = scrollView.documentView as! MacCanvasView
         canvas.matchBitmapSize()
         editor.paint = paint
+        canvas.watchTool()
         editor.undoManager = undoManager
         editor.status = status
         canvas.status = status
@@ -297,7 +298,7 @@ final class MacCanvasView: NSView {
     // MARK: Colour picker
 
     /// Follows the tool: the loupe and the leave watch run only with the Colour picker.
-    private func watchTool() {
+    func watchTool() {
         guard toolObserver == nil, let paint = editor.paint else { return }
         toolObserver = paint.$tool.sink { [weak self] tool in
             DispatchQueue.main.async { self?.toolChanged(to: tool) }
@@ -308,7 +309,8 @@ final class MacCanvasView: NSView {
         window?.invalidateCursorRects(for: self)
         if tool == .pickColor {
             guard leaveWatch == nil else { return }
-            leaveArmed = false
+            // Picked from the ribbon or the menu: ready as soon as the pointer leaves.
+            leaveArmed = window.map { $0.frame.contains(NSEvent.mouseLocation) } ?? false
             leaveWatch = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.checkPointerLeft() }
         } else {
             loupe.hide()
