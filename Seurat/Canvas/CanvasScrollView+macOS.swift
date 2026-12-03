@@ -199,6 +199,7 @@ final class MacCanvasView: NSView {
         overlay = SelectionOverlay(in: layer!)
         editor.onOverlayChange = { [weak self] in self?.updateOverlay() }
         editor.onTextBoxChange = { [weak self] in self?.updateTextView() }
+        editor.pixelOnScreen = { [weak self] screenPoint in self?.pixel(atScreenPoint: screenPoint) }
         editor.visibleOrigin = { [weak self] in
             guard let self else { return PixelPoint(x: 0, y: 0) }
             let origin = visibleRect.origin
@@ -389,6 +390,16 @@ final class MacCanvasView: NSView {
     override func rightMouseUp(with event: NSEvent) {
         if endPan() { return }
         editor.end()
+    }
+
+    /// The picture's pixel at a point on screen, if this canvas is showing it there
+    /// and no other window covers it.
+    private func pixel(atScreenPoint screenPoint: CGPoint) -> Color32? {
+        guard let window, NSWindow.windowNumber(at: screenPoint, belowWindowWithWindowNumber: 0) == window.windowNumber else { return nil }
+        let local = convert(window.convertPoint(fromScreen: screenPoint), from: nil)
+        guard visibleRect.contains(local) else { return nil }
+        let point = PixelPoint(local), bitmap = editor.document.bitmap
+        return bitmap.contains(point) ? bitmap[point] : nil
     }
 
     private func pixel(for event: NSEvent) -> PixelPoint {

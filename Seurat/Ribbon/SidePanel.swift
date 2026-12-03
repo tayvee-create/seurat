@@ -102,7 +102,7 @@ struct ToolPanel: View {
                         CreateImageButton(editor: editor, compact: true)
                     }
                     section("Tools") {
-                        ToolGrid(paint: paint)
+                        ToolGrid(paint: paint, editor: editor)
                         BrushesButton(paint: paint, arrowEdge: .trailing, compact: true)
                             .padding(.top, 2)
                     }

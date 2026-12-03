@@ -590,6 +590,32 @@ final class CanvasEditor: ObservableObject {
     /// The biggest side AI Enlarge will make, to keep it quick and within memory.
     static let maximumAIEnlargedSide = 8192
 
+    #if os(macOS)
+    /// The picture's own pixel at a point on screen, if the picture is showing
+    /// there; set by the canvas.
+    var pixelOnScreen: ((CGPoint) -> Color32?)?
+
+    /// The colour picker: picks the tool and opens macOS's magnifier, which picks
+    /// from anywhere on screen. A click on the picture takes its exact pixel; a
+    /// colour from elsewhere (another app, the desktop) is also kept in the custom
+    /// colours. It goes into the selected colour slot.
+    func pickColourWithMagnifier() {
+        paint.select(.pickColor)
+        NSColorSampler().show { [weak self] picked in
+            guard let self, let picked else { return }
+            if let exact = pixelOnScreen?(NSEvent.mouseLocation) {
+                paint.choose(exact)
+                return
+            }
+            guard let rgb = picked.usingColorSpace(.sRGB) else { return }
+            func byte(_ value: CGFloat) -> UInt8 { UInt8((min(max(value, 0), 1) * 255).rounded()) }
+            let colour = Color32(red: byte(rgb.redComponent), green: byte(rgb.greenComponent), blue: byte(rgb.blueComponent))
+            paint.choose(colour)
+            paint.addCustomColor(colour)
+        }
+    }
+    #endif
+
     // MARK: Image commands
 
     /// Crops the picture to the selection.

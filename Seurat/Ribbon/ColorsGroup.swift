@@ -20,9 +20,6 @@ struct ColorsGroup: View {
                 slotButton(.two, title: "Colour\n2", color: paint.settings.background, swatchSize: 24)
                 paletteGrid
                 EditColorsButton(paint: paint)
-                #if os(macOS)
-                PickFromScreenButton(paint: paint)
-                #endif
             }
         }
     }
@@ -104,29 +101,3 @@ struct EditColorsButton: View {
     }
 }
 
-#if os(macOS)
-/// Picks a colour from anywhere on screen (another app, a website, the desktop)
-/// with macOS's magnifier, into the selected colour slot and the custom colours.
-struct PickFromScreenButton: View {
-    @ObservedObject var paint: PaintState
-
-    var body: some View {
-        RibbonLargeButton(title: "Pick from\nscreen", action: pick) {
-            Image(systemName: "eyedropper.full")
-                .font(.system(size: 22))
-                .foregroundStyle(Color.accentColor)
-        }
-        .help("Pick a colour from anywhere on the screen, even another app. Press Escape to stop.")
-    }
-
-    private func pick() {
-        NSColorSampler().show { picked in
-            guard let rgb = picked?.usingColorSpace(.sRGB) else { return }
-            func byte(_ value: CGFloat) -> UInt8 { UInt8((min(max(value, 0), 1) * 255).rounded()) }
-            let color = Color32(red: byte(rgb.redComponent), green: byte(rgb.greenComponent), blue: byte(rgb.blueComponent))
-            paint.choose(color)
-            paint.addCustomColor(color)
-        }
-    }
-}
-#endif

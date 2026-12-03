@@ -18,7 +18,7 @@ struct HomeTab: View {
                     CreateImageButton(editor: editor)
                 }
             }
-            RibbonGroup(title: "Tools") { ToolGrid(paint: paint) }
+            RibbonGroup(title: "Tools") { ToolGrid(paint: paint, editor: editor) }
             RibbonGroup(title: "") { BrushesButton(paint: paint, arrowEdge: .top) }
             RibbonGroup(title: "Shapes") {
                 HStack(alignment: .top, spacing: 6) {
@@ -182,6 +182,7 @@ struct SelectionColourButtons: View {
 /// Pencil, Fill and Text over Eraser, Colour picker, Magnifier and the Hand.
 struct ToolGrid: View {
     @ObservedObject var paint: PaintState
+    let editor: CanvasEditor
 
     var body: some View {
         Grid(horizontalSpacing: 2, verticalSpacing: 4) {
@@ -192,7 +193,15 @@ struct ToolGrid: View {
             }
             GridRow {
                 toolButton(.eraser, icon: .eraser)
+                #if os(macOS)
+                RibbonSmallButton(title: "Colour picker", showsTitle: false, isSelected: paint.tool == .pickColor,
+                                  action: editor.pickColourWithMagnifier) {
+                    RibbonIcon(kind: .colorPicker)
+                }
+                .help("Colour picker: pick a colour from the picture, or from anywhere on screen with the magnifier. Press Escape to put the magnifier away; then right-click the picture for Colour 2.")
+                #else
                 toolButton(.pickColor, icon: .colorPicker)
+                #endif
                 toolButton(.magnifier, icon: .magnifier)
                 RibbonSmallButton(title: "Hand (or hold Space)", showsTitle: false, isSelected: paint.tool == .hand) {
                     paint.select(.hand)
