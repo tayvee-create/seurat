@@ -210,6 +210,10 @@ final class MacCanvasView: NSView {
         editor.onOverlayChange = { [weak self] in self?.updateOverlay() }
         editor.onTextBoxChange = { [weak self] in self?.updateTextView() }
         editor.pixelOnScreen = { [weak self] screenPoint in self?.pixel(atScreenPoint: screenPoint) }
+        editor.bringWindowForward = { [weak self] in
+            NSApp.activate()
+            self?.window?.makeKeyAndOrderFront(nil)
+        }
         editor.visibleOrigin = { [weak self] in
             guard let self else { return PixelPoint(x: 0, y: 0) }
             let origin = visibleRect.origin
@@ -323,18 +327,23 @@ final class MacCanvasView: NSView {
     /// of the screen (not the menu bar or the Dock), so colours can be picked from
     /// other apps.
     private func checkPointerLeft() {
-        guard let window, window.isKeyWindow, NSApp.isActive, !editor.isSamplingScreen else { return }
+        guard let window, window.isVisible, !editor.isSamplingScreen else { return }
         let pointer = NSEvent.mouseLocation
         if window.frame.contains(pointer) {
-            leaveArmed = true
+            // Only when this window is really under the pointer, not hidden behind another app's.
+            let topmost = NSWindow.windowNumber(at: pointer, belowWindowWithWindowNumber: 0)
+            if topmost == window.windowNumber || window.childWindows?.contains(where: { $0.windowNumber == topmost }) == true {
+                leaveArmed = true
+            }
             return
         }
-        guard leaveArmed, NSApp.modalWindow == nil, window.attachedSheet == nil,
+        guard leaveArmed, NSApp.isActive, window.isKeyWindow, NSApp.modalWindow == nil, window.attachedSheet == nil,
               NSScreen.screens.contains(where: { $0.visibleFrame.contains(pointer) }) else { return }
         leaveArmed = false
         loupe.hide()
         editor.pickColourWithMagnifier()
     }
+
 
     private func refreshCursor() {
         window?.invalidateCursorRects(for: self)
@@ -378,7 +387,7 @@ final class MacCanvasView: NSView {
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         trackingAreas.forEach(removeTrackingArea)
-        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect],
                                        owner: self))
     }
 

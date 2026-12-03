@@ -594,6 +594,8 @@ final class CanvasEditor: ObservableObject {
     /// The picture's own pixel at a point on screen, if the picture is showing
     /// there; set by the canvas.
     var pixelOnScreen: ((CGPoint) -> Color32?)?
+    /// Brings the picture's window back to the front; set by the canvas.
+    var bringWindowForward: (() -> Void)?
 
     /// The macOS magnifier is open.
     private(set) var isSamplingScreen = false
@@ -609,6 +611,8 @@ final class CanvasEditor: ObservableObject {
         NSColorSampler().show { [weak self] picked in
             guard let self else { return }
             isSamplingScreen = false
+            // The magnifier leaves Seurat in the background; carry on in it.
+            bringWindowForward?()
             guard let picked else { return }
             let pointer = NSEvent.mouseLocation
             let colour: Color32
