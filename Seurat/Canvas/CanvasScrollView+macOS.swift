@@ -190,6 +190,15 @@ final class MacCanvasView: NSView {
     }
 
     private var isHandActive: Bool { editor.paint.tool == .hand || spaceHeld }
+    /// With the Colour picker: the magnifier over the picture, and a watch for the
+    /// pointer leaving the window, which hands over to the macOS magnifier.
+    private let loupe = ColourLoupe()
+    private var showsLoupe: Bool { editor.paint?.tool == .pickColor && !isHandActive && !editor.isSamplingScreen }
+    private var leaveWatch: Timer?
+    /// Whether leaving the window should open the macOS magnifier: set once the
+    /// pointer is back inside, so it doesn't reopen straight after a pick.
+    private var leaveArmed = false
+    private var toolObserver: AnyCancellable?
 
     init(editor: CanvasEditor) {
         self.editor = editor
@@ -277,7 +286,52 @@ final class MacCanvasView: NSView {
     }
 
     override func resetCursorRects() {
-        addCursorRect(visibleRect, cursor: isHandActive ? (panStart == nil ? .openHand : .closedHand) : .crosshair)
+        let cursor: NSCursor = isHandActive ? (panStart == nil ? .openHand : .closedHand)
+            : showsLoupe ? Self.hiddenCursor : .crosshair
+        addCursorRect(visibleRect, cursor: cursor)
+    }
+
+    /// No pointer over the picture with the Colour picker: the loupe stands in for it.
+    private static let hiddenCursor = NSCursor(image: NSImage(size: NSSize(width: 1, height: 1)), hotSpot: .zero)
+
+    // MARK: Colour picker
+
+    /// Follows the tool: the loupe and the leave watch run only with the Colour picker.
+    private func watchTool() {
+        guard toolObserver == nil, let paint = editor.paint else { return }
+        toolObserver = paint.$tool.sink { [weak self] tool in
+            DispatchQueue.main.async { self?.toolChanged(to: tool) }
+        }
+    }
+
+    private func toolChanged(to tool: Tool) {
+        window?.invalidateCursorRects(for: self)
+        if tool == .pickColor {
+            guard leaveWatch == nil else { return }
+            leaveArmed = false
+            leaveWatch = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.checkPointerLeft() }
+        } else {
+            loupe.hide()
+            leaveWatch?.invalidate()
+            leaveWatch = nil
+        }
+    }
+
+    /// Opens the macOS magnifier when the pointer leaves this window for the rest
+    /// of the screen (not the menu bar or the Dock), so colours can be picked from
+    /// other apps.
+    private func checkPointerLeft() {
+        guard let window, window.isKeyWindow, NSApp.isActive, !editor.isSamplingScreen else { return }
+        let pointer = NSEvent.mouseLocation
+        if window.frame.contains(pointer) {
+            leaveArmed = true
+            return
+        }
+        guard leaveArmed, NSApp.modalWindow == nil, window.attachedSheet == nil,
+              NSScreen.screens.contains(where: { $0.visibleFrame.contains(pointer) }) else { return }
+        leaveArmed = false
+        loupe.hide()
+        editor.pickColourWithMagnifier()
     }
 
     private func refreshCursor() {
@@ -331,6 +385,7 @@ final class MacCanvasView: NSView {
     }
 
     override func mouseExited(with event: NSEvent) {
+        loupe.hide()
         status?.cursor = nil
         status?.colorUnderPointer = nil
         overlay.updateCursor(nil, zoom: zoom, screenScale: window?.backingScaleFactor ?? 2)
@@ -343,6 +398,12 @@ final class MacCanvasView: NSView {
         status?.cursor = bitmap.contains(point) ? point : nil
         status?.colorUnderPointer = editor.paint.tool == .pickColor ? bitmap[point] : nil
         overlay.updateCursor(editor.previewOutline(at: point), zoom: zoom, screenScale: window?.backingScaleFactor ?? 2)
+        watchTool()
+        if showsLoupe {
+            loupe.show(around: point, of: bitmap, at: NSEvent.mouseLocation, above: window)
+        } else {
+            loupe.hide()
+        }
     }
 
     /// Pen pressure from a graphics tablet; mice and trackpads always press fully.

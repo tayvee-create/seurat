@@ -595,23 +595,33 @@ final class CanvasEditor: ObservableObject {
     /// there; set by the canvas.
     var pixelOnScreen: ((CGPoint) -> Color32?)?
 
-    /// The colour picker: picks the tool and opens macOS's magnifier, which picks
-    /// from anywhere on screen. A click on the picture takes its exact pixel; a
-    /// colour from elsewhere (another app, the desktop) is also kept in the custom
-    /// colours. It goes into the selected colour slot.
+    /// The macOS magnifier is open.
+    private(set) var isSamplingScreen = false
+
+    /// Picks a colour with macOS's magnifier, from anywhere on screen. A click on
+    /// the picture takes its exact pixel; a colour from elsewhere (another app,
+    /// the desktop) is also kept in the custom colours. It goes into the selected
+    /// colour slot, and a tag by the pointer shows its hex code.
     func pickColourWithMagnifier() {
+        guard !isSamplingScreen else { return }
         paint.select(.pickColor)
+        isSamplingScreen = true
         NSColorSampler().show { [weak self] picked in
-            guard let self, let picked else { return }
-            if let exact = pixelOnScreen?(NSEvent.mouseLocation) {
-                paint.choose(exact)
-                return
+            guard let self else { return }
+            isSamplingScreen = false
+            guard let picked else { return }
+            let pointer = NSEvent.mouseLocation
+            let colour: Color32
+            if let exact = pixelOnScreen?(pointer) {
+                colour = exact
+            } else {
+                guard let rgb = picked.usingColorSpace(.sRGB) else { return }
+                func byte(_ value: CGFloat) -> UInt8 { UInt8((min(max(value, 0), 1) * 255).rounded()) }
+                colour = Color32(red: byte(rgb.redComponent), green: byte(rgb.greenComponent), blue: byte(rgb.blueComponent))
+                paint.addCustomColor(colour)
             }
-            guard let rgb = picked.usingColorSpace(.sRGB) else { return }
-            func byte(_ value: CGFloat) -> UInt8 { UInt8((min(max(value, 0), 1) * 255).rounded()) }
-            let colour = Color32(red: byte(rgb.redComponent), green: byte(rgb.greenComponent), blue: byte(rgb.blueComponent))
             paint.choose(colour)
-            paint.addCustomColor(colour)
+            PickedColourTag.show(colour, slot: paint.activeSlot == .one ? "Colour 1" : "Colour 2", at: pointer)
         }
     }
     #endif

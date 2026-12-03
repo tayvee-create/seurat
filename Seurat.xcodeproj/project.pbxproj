@@ -26,6 +26,7 @@
 		82AC3B6822574B4C2C9D0E1E /* PaintState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6238E7120AE8902A3A4348B1 /* PaintState.swift */; };
 		85683D2A2686687210CB0BC1 /* TextFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BAC222D61A75D75D6BF6243 /* TextFinder.swift */; };
 		86D458934A9F55F204AA00E7 /* SidePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42F53F0323173C62DA3EDE80 /* SidePanel.swift */; };
+		87110355FC65B3B7F47C30C4 /* ColourLoupe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A8244C6864559BD1AC31AE7 /* ColourLoupe.swift */; };
 		872AA7AC733D6FA7B371681A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DB2DD69DCA2B7E0E6F9B13F2 /* Assets.xcassets */; };
 		8BE71628E2186EA1B15AA9DA /* SubjectFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 913982CC5A4DCDA073F2C752 /* SubjectFinder.swift */; };
 		8FB9F2AF854D6E467C356FC2 /* FoundTextDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05868521ECDD2DC19BFD83AD /* FoundTextDialog.swift */; };
@@ -61,6 +62,7 @@
 		61C8EEA5B0FF4C34BD37FAF6 /* ResizeSkewDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResizeSkewDialog.swift; sourceTree = "<group>"; };
 		6238E7120AE8902A3A4348B1 /* PaintState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaintState.swift; sourceTree = "<group>"; };
 		6719E0F97B38716749345A6F /* ExportJPEGDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportJPEGDialog.swift; sourceTree = "<group>"; };
+		6A8244C6864559BD1AC31AE7 /* ColourLoupe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColourLoupe.swift; sourceTree = "<group>"; };
 		77988D9F5A5D0D9C9369EB24 /* Enlarge4x.mlpackage */ = {isa = PBXFileReference; path = Enlarge4x.mlpackage; sourceTree = "<group>"; };
 		77CB0B05CC11B7B80BA0C1CB /* CanvasEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasEditor.swift; sourceTree = "<group>"; };
 		7EC2BA99CD5A6DFAE819227F /* BrushGallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrushGallery.swift; sourceTree = "<group>"; };
@@ -104,6 +106,7 @@
 				BE49898B7559380A9D29F633 /* CanvasScrollView+iOS.swift */,
 				C60CEFC1B577076767667B15 /* CanvasScrollView+macOS.swift */,
 				413C2822C12449D6506A861E /* CanvasTiles.swift */,
+				6A8244C6864559BD1AC31AE7 /* ColourLoupe.swift */,
 				CF5D6D2512444CC72FC17C13 /* SelectionOverlay.swift */,
 				FD495D22AB5B47B4E8F60740 /* TextBoxStyle.swift */,
 			);
@@ -268,6 +271,7 @@
 				0A6F7A4B143E8DD064261CAE /* CanvasTiles.swift in Sources */,
 				C32B3B48AECA8EBEEF15BD6C /* Clipboard.swift in Sources */,
 				0B054A1C99F070AEDBA3F30C /* ColorsGroup.swift in Sources */,
+				87110355FC65B3B7F47C30C4 /* ColourLoupe.swift in Sources */,
 				7493D3912861D2C837ED832B /* ContentView.swift in Sources */,
 				56EB4E4DE5B926CA0F2BD42C /* DesktopPicture.swift in Sources */,
 				ED3602F2279F634347A66C2C /* EditColorsDialog.swift in Sources */,

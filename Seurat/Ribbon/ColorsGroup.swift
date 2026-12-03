@@ -16,19 +16,39 @@ struct ColorsGroup: View {
     var body: some View {
         RibbonGroup(title: "Colours") {
             HStack(alignment: .top, spacing: 4) {
-                slotButton(.one, title: "Colour\n1", color: paint.settings.foreground, swatchSize: 32)
-                slotButton(.two, title: "Colour\n2", color: paint.settings.background, swatchSize: 24)
+                slotButton(.one, title: "Colour 1", color: paint.settings.foreground, swatchSize: 32)
+                slotButton(.two, title: "Colour 2", color: paint.settings.background, swatchSize: 24)
                 paletteGrid
                 EditColorsButton(paint: paint)
             }
         }
     }
 
+    /// A colour slot: its swatch, name and hex code. Right-click to copy the code.
     private func slotButton(_ slot: PaintState.ColorSlot, title: String, color: Color32, swatchSize: CGFloat) -> some View {
-        RibbonLargeButton(title: title, isSelected: paint.activeSlot == slot, action: { paint.activeSlot = slot }) {
-            Swatch(color: color)
-                .frame(width: swatchSize, height: swatchSize)
-                .frame(width: 32, height: 32)
+        Button { paint.activeSlot = slot } label: {
+            VStack(spacing: 1) {
+                Swatch(color: color)
+                    .frame(width: swatchSize, height: swatchSize)
+                    .frame(width: 32, height: 32)
+                Text(title)
+                    .font(.system(size: 12))
+                    .fixedSize()
+                Text(color.hexString)
+                    .font(.system(size: 10).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+            }
+            .padding(.horizontal, 4)
+            .padding(.vertical, 3)
+            .frame(minWidth: 44, maxHeight: .infinity, alignment: .top)
+            .ribbonHighlight(isSelected: paint.activeSlot == slot)
+        }
+        .buttonStyle(.plain)
+        .help("\(title): \(color.hexString)")
+        .accessibilityLabel("\(title), \(color.hexString)")
+        .contextMenu {
+            Button("Copy hex code \(color.hexString)") { Clipboard.write(text: color.hexString) }
         }
     }
 

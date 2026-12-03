@@ -195,10 +195,10 @@ struct ToolGrid: View {
                 toolButton(.eraser, icon: .eraser)
                 #if os(macOS)
                 RibbonSmallButton(title: "Colour picker", showsTitle: false, isSelected: paint.tool == .pickColor,
-                                  action: editor.pickColourWithMagnifier) {
+                                  action: pickColour) {
                     RibbonIcon(kind: .colorPicker)
                 }
-                .help("Colour picker: pick a colour from the picture, or from anywhere on screen with the magnifier. Press Escape to put the magnifier away; then right-click the picture for Colour 2.")
+                .help("Colour picker: click the picture for Colour 1, right-click for Colour 2. To pick from another app, move the pointer out of the window, or click this button again.")
                 #else
                 toolButton(.pickColor, icon: .colorPicker)
                 #endif
@@ -213,6 +213,18 @@ struct ToolGrid: View {
             }
         }
     }
+
+    #if os(macOS)
+    /// Picks the Colour picker; clicked again, opens the macOS magnifier for
+    /// picking from anywhere on screen.
+    private func pickColour() {
+        if paint.tool == .pickColor {
+            editor.pickColourWithMagnifier()
+        } else {
+            paint.select(.pickColor)
+        }
+    }
+    #endif
 
     private func toolButton(_ tool: Tool, icon: RibbonIcon.Kind) -> some View {
         RibbonSmallButton(title: tool.name, showsTitle: false, isSelected: paint.tool == tool) {
