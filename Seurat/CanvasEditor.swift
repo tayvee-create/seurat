@@ -38,6 +38,10 @@ final class CanvasEditor: ObservableObject {
     @Published private(set) var isFindingSubject = false
     /// Set when the subject finder couldn't help, for an alert.
     @Published var subjectProblem: String?
+    /// Copy Text is reading the picture.
+    @Published private(set) var isFindingText = false
+    /// What Copy Text found, shown for copying; "" when there was none.
+    @Published var foundText: String?
 
     private var stroke: Stroke?
     private var bitmapBeforeStroke: Bitmap?
@@ -549,6 +553,19 @@ final class CanvasEditor: ObservableObject {
                               at: origin)
                 replacePicture(with: picture, actionName: "Remove Background")
             }
+        }
+    }
+
+    /// Reads the words in the selection, or the whole picture if nothing is
+    /// selected, and shows them ready to copy.
+    func findText() {
+        guard !isFindingText else { return }
+        let source = selectionImage ?? document.bitmap
+        isFindingText = true
+        Task { @MainActor in
+            defer { isFindingText = false }
+            // A failure (text recognition missing) reads as no text found.
+            foundText = (try? await TextFinder.text(in: source)) ?? ""
         }
     }
 

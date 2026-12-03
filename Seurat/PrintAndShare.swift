@@ -83,6 +83,10 @@ struct FileCommands: Commands {
             Button("Export as JPEG…") { actions?.exportJPEG() }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
                 .disabled(actions == nil)
+            #if os(macOS)
+            Button("Set as Desktop Picture…") { actions?.setDesktopPicture() }
+                .disabled(actions == nil)
+            #endif
             Divider()
             Button("Image Properties…") { actions?.showProperties() }
                 .keyboardShortcut("e")
@@ -113,6 +117,7 @@ struct PictureActions {
     let print: () -> Void
     let showProperties: () -> Void
     let exportJPEG: () -> Void
+    let setDesktopPicture: () -> Void
 }
 
 private struct PictureActionsKey: FocusedValueKey {

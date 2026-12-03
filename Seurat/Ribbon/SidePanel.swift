@@ -98,6 +98,7 @@ struct ToolPanel: View {
                     }
                     section("Smart") {
                         SubjectButton(editor: editor, compact: true)
+                        CopyTextButton(editor: editor, compact: true)
                         CreateImageButton(editor: editor, compact: true)
                     }
                     section("Tools") {

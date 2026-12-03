@@ -21,6 +21,8 @@ struct ContentView: View {
     @State private var showsResizeDialog = false
     @State private var showsProperties = false
     @State private var showsJPEGExport = false
+    @State private var choosesDesktopFit = false
+    @State private var desktopProblem: String?
     @State private var importsImage = false
     #if os(macOS)
     @State private var fullScreenWindow = FullScreenWindow()
@@ -84,6 +86,23 @@ struct ContentView: View {
         .sheet(isPresented: $showsResizeDialog) {
             ResizeSkewDialog(editor: editor) { showsResizeDialog = false }
         }
+        .sheet(isPresented: Binding { editor.foundText != nil } set: { if !$0 { editor.foundText = nil } }) {
+            FoundTextDialog(text: editor.foundText ?? "") { editor.foundText = nil }
+        }
+        #if os(macOS)
+        .confirmationDialog("Set as desktop picture?", isPresented: $choosesDesktopFit) {
+            Button("Fill Screen") { setDesktopPicture(fillsScreen: true) }
+            Button("Fit to Screen") { setDesktopPicture(fillsScreen: false) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Fill Screen covers the whole screen, trimming the edges if the shapes differ. Fit to Screen shows all of the picture, with black bars if needed. It's set on every screen.")
+        }
+        .alert("Couldn't set the desktop picture", isPresented: Binding { desktopProblem != nil } set: { if !$0 { desktopProblem = nil } }) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(desktopProblem ?? "")
+        }
+        #endif
         .sheet(isPresented: $showsJPEGExport) {
             ExportJPEGDialog(bitmap: document.bitmap, name: pictureName) { showsJPEGExport = false }
         }
@@ -125,8 +144,19 @@ struct ContentView: View {
     private var actions: PictureActions {
         PictureActions(print: { [document, pictureName] in PicturePrinter.print(document.bitmap, name: pictureName) },
                        showProperties: { showsProperties = true },
-                       exportJPEG: { showsJPEGExport = true })
+                       exportJPEG: { showsJPEGExport = true },
+                       setDesktopPicture: { choosesDesktopFit = true })
     }
+
+    #if os(macOS)
+    private func setDesktopPicture(fillsScreen: Bool) {
+        do {
+            try DesktopPicture.set(document.bitmap, fillsScreen: fillsScreen)
+        } catch {
+            desktopProblem = error.localizedDescription
+        }
+    }
+    #endif
 
     /// An image dragged in from Finder, Photos or another app is pasted as a floating
     /// selection, ready to move into place.

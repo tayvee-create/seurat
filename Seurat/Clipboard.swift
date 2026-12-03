@@ -22,6 +22,15 @@ enum Clipboard {
         #endif
     }
 
+    static func write(text: String) {
+        #if os(macOS)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        #else
+        UIPasteboard.general.string = text
+        #endif
+    }
+
     /// The clipboard's image, flattened onto white, or nil if it doesn't hold one.
     static func readImage() -> Bitmap? {
         #if os(macOS)

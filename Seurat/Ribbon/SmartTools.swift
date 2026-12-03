@@ -59,6 +59,32 @@ struct SubjectButton: View {
     }
 }
 
+/// Reads the words in the selection (or the picture) and shows them to copy.
+struct CopyTextButton: View {
+    @ObservedObject var editor: CanvasEditor
+    var compact = false
+
+    var body: some View {
+        Group {
+            if compact {
+                RibbonSmallButton(title: "Copy text", action: editor.findText) { icon(size: 15) }
+            } else {
+                RibbonLargeButton(title: "Copy\ntext", action: editor.findText) { icon(size: 24) }
+            }
+        }
+        .disabled(editor.isFindingText)
+        .help("Read the words in the picture, such as a sign or a document, ready to copy. Works on the selection, or the whole picture if nothing is selected.")
+    }
+
+    @ViewBuilder private func icon(size: CGFloat) -> some View {
+        if editor.isFindingText {
+            ProgressView().controlSize(.small)
+        } else {
+            Image(systemName: "text.viewfinder").font(.system(size: size)).foregroundStyle(Color.accentColor)
+        }
+    }
+}
+
 /// Image Playground, on Macs and iPads with Apple Intelligence: describe a picture
 /// and it's made on the device, then pasted in to move into place. The selection,
 /// if there is one, is offered as a starting point.

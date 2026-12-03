@@ -14,6 +14,7 @@ struct HomeTab: View {
             RibbonGroup(title: "Smart") {
                 HStack(alignment: .top, spacing: 2) {
                     SubjectButton(editor: editor)
+                    CopyTextButton(editor: editor)
                     CreateImageButton(editor: editor)
                 }
             }
@@ -123,6 +124,7 @@ struct SelectMenuItems: View {
 struct ImageButtons: View {
     @ObservedObject var editor: CanvasEditor
     @Binding var showsResizeDialog: Bool
+    @State private var showsRotateDialog = false
 
     var body: some View {
         RibbonSmallButton(title: "Crop", isEnabled: editor.hasSelection, action: editor.crop) { RibbonIcon(kind: .crop) }
@@ -131,11 +133,15 @@ struct ImageButtons: View {
             Button("Rotate right 90°") { editor.transform("Rotate") { $0.rotated(.right) } }
             Button("Rotate left 90°") { editor.transform("Rotate") { $0.rotated(.left) } }
             Button("Rotate 180°") { editor.transform("Rotate") { $0.rotated(.halfTurn) } }
+            Button("Rotate by angle…") { showsRotateDialog = true }
             Divider()
             Button("Flip vertical") { editor.transform("Flip") { $0.flipped(horizontally: false) } }
             Button("Flip horizontal") { editor.transform("Flip") { $0.flipped(horizontally: true) } }
         } label: {
             RibbonSmallButtonLabel(title: "Rotate", showsMenuIndicator: true) { RibbonIcon(kind: .rotate) }
+        }
+        .sheet(isPresented: $showsRotateDialog) {
+            RotateDialog(editor: editor) { showsRotateDialog = false }
         }
     }
 }

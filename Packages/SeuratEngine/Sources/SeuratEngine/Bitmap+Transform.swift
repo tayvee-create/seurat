@@ -169,7 +169,7 @@ extension Bitmap {
 
     // MARK: Sampling
 
-    private func sampleNearest(_ x: Double, _ y: Double) -> UInt32 {
+    func sampleNearest(_ x: Double, _ y: Double) -> UInt32 {
         let ix = Int(x.rounded(.down)), iy = Int(y.rounded(.down))
         guard ix >= 0, iy >= 0, ix < width, iy < height else { return 0 }
         return pixels[iy * width + ix]
@@ -177,7 +177,7 @@ extension Bitmap {
 
     /// Bilinear blend of the four nearest pixel centres. Pixels are stored
     /// premultiplied, so blending channel by channel is correct, see-through included.
-    private func sampleBilinear(_ x: Double, _ y: Double) -> UInt32 {
+    func sampleBilinear(_ x: Double, _ y: Double) -> UInt32 {
         let x0 = Int(x.rounded(.down)), y0 = Int(y.rounded(.down))
         let fx = x - Double(x0), fy = y - Double(y0)
         func at(_ px: Int, _ py: Int) -> UInt32 {
