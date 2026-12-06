@@ -23,6 +23,7 @@ struct EditColorsDialog: View {
         case generator = "Palette Generator"
         case harmonies = "Colours that go"
         case ui = "UI palette"
+        case accessible = "Accessible"
 
         /// The name on the tab.
         var title: String {
@@ -41,6 +42,12 @@ struct EditColorsDialog: View {
     @ObservedObject private var savedSets = SavedUIPalettes.shared
     /// The save slot waiting for "Replace?" to be answered.
     @State private var pendingSave: Int?
+
+    /// Accessible: what the colour is checked against (remembered).
+    @AppStorage("accessibleAgainst") private var against = Against.white
+    enum Against: String, CaseIterable {
+        case white, black, otherSlot
+    }
 
     /// The harmony whose name was clicked in Colour harmonies, to explain it.
     @State private var explainedHarmony: ColourHarmony?
@@ -106,6 +113,7 @@ struct EditColorsDialog: View {
                             case .generator: generatorGrid
                             case .harmonies: harmonyGrid
                             case .ui: uiPaletteGrid
+                            case .accessible: accessibleGrid
                             }
                         }
                     Text("Custom colours:").padding(.top, 6)
@@ -455,6 +463,210 @@ struct EditColorsDialog: View {
             Button("Cancel", role: .cancel) { pendingSave = nil }
         } message: {
             Text("Set \((pendingSave ?? 0) + 1) already holds a palette. Replace it with the one showing now?")
+        }
+    }
+
+    // MARK: Accessible
+
+    /// The colour the reference is checked against: white, black or the other colour slot.
+    private var background: Color32 {
+        switch against {
+        case .white: .white
+        case .black: .black
+        case .otherSlot: paint.activeSlot == .one ? paint.settings.background : paint.settings.foreground
+        }
+    }
+
+    private var otherSlotName: String { paint.activeSlot == .one ? "Colour 2" : "Colour 1" }
+
+    /// Accessible colours: how clearly the reference reads against a background
+    /// (WCAG contrast, with pass or fail for each level), the nearest colour that
+    /// reads clearly, colours that go with it and read clearly on it, and how the
+    /// pair looks with colour blindness.
+    private var accessibleGrid: some View {
+        let ratio = AccessibleColours.contrast(reference, background)
+        return VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 6) {
+                swatchButton(reference, fromPalette: true, name: "Reference")
+                Text(reference.hexString).lineLimit(1)
+                Text("against").foregroundStyle(.secondary)
+                Picker("Against", selection: $against) {
+                    Text("White").tag(Against.white)
+                    Text("Black").tag(Against.black)
+                    Text(otherSlotName).tag(Against.otherSlot)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                .help("The background to check against. \(otherSlotName) is \((paint.activeSlot == .one ? paint.settings.background : paint.settings.foreground).hexString).")
+                Spacer(minLength: 8)
+                useNewColourButton
+            }
+            HStack(alignment: .top, spacing: 14) {
+                accessibleSample
+                    .frame(width: 210, height: 112)
+                contrastChecks(ratio)
+                    .frame(width: 190, alignment: .leading)
+                colourBlindnessChecks
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            accessibleVersions(ratio)
+            accessiblePartners
+        }
+        .frame(width: Self.wideTabWidth, alignment: .leading)
+    }
+
+    /// The reference as a heading, text, a button and an icon on the background.
+    private var accessibleSample: some View {
+        let ink = Color(cgColor: reference.cgColor)
+        return VStack(alignment: .leading, spacing: 5) {
+            Text("Heading").font(.system(size: 22, weight: .bold))
+            Text("Ordinary text reads like this, at a normal size.")
+                .font(.system(size: 11))
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                Text("Button")
+                    .font(.system(size: 11, weight: .semibold))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 3)
+                    .overlay(Capsule().strokeBorder(ink, lineWidth: 1.5))
+                Image(systemName: "star.fill")
+                Image(systemName: "heart.fill")
+            }
+        }
+        .foregroundStyle(ink)
+        .padding(10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color(cgColor: background.cgColor), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.secondary.opacity(0.4)))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Sample of \(reference.hexString) on \(background.hexString)")
+    }
+
+    /// The contrast ratio, and pass or fail for each WCAG level (in words as well
+    /// as colour, so it reads for everyone).
+    private func contrastChecks(_ ratio: Double) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Contrast \(String(format: "%.2f", ratio)) : 1")
+                .font(.system(size: 15, weight: .semibold))
+                .help("From 1:1 (no difference) to 21:1 (black on white)")
+            ForEach(AccessibleColours.Level.allCases, id: \.self) { level in
+                let passes = ratio >= level.minimum
+                HStack(spacing: 5) {
+                    Image(systemName: passes ? "checkmark.circle.fill" : "xmark.circle.fill")
+                        .foregroundStyle(passes ? Color.green : Color.red)
+                    Text(level.rawValue)
+                    Spacer(minLength: 4)
+                    Text(passes ? "Pass" : "Fail")
+                        .foregroundStyle(passes ? Color.primary : Color.red)
+                        .fontWeight(passes ? .regular : .semibold)
+                }
+                .help(level.explanation)
+            }
+        }
+    }
+
+    /// The reference and the background as people with each kind of colour
+    /// blindness see them.
+    private var colourBlindnessChecks: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Colour blindness")
+                .font(.system(size: 12, weight: .semibold))
+            ForEach(AccessibleColours.Vision.allCases, id: \.self) { vision in
+                let ink = AccessibleColours.simulate(reference, as: vision)
+                let paper = AccessibleColours.simulate(background, as: vision)
+                let clear = AccessibleColours.difference(ink, paper) >= 0.12
+                HStack(spacing: 6) {
+                    Text("Aa")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(Color(cgColor: ink.cgColor))
+                        .frame(width: 40, height: 22)
+                        .background(Color(cgColor: paper.cgColor), in: RoundedRectangle(cornerRadius: 4))
+                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.secondary.opacity(0.4)))
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(vision.rawValue)
+                        Text(clear ? "Easy to tell apart" : "Hard to tell apart")
+                            .font(.system(size: 10))
+                            .foregroundStyle(clear ? Color.secondary : Color.red)
+                    }
+                }
+                .help("\(vision.rawValue): \(vision.description)")
+            }
+        }
+    }
+
+    /// The nearest colour to the reference that reads clearly as text, at AA and AAA.
+    private func accessibleVersions(_ ratio: Double) -> some View {
+        HStack(spacing: 10) {
+            Text("Readable version:").fontWeight(.semibold)
+            ForEach([AccessibleColours.Level.textAA, .textAAA], id: \.self) { level in
+                if ratio >= level.minimum {
+                    Label("\(level == .textAA ? "AA" : "AAA"): already passes", systemImage: "checkmark")
+                        .foregroundStyle(.secondary)
+                } else if let fixed = AccessibleColours.nearest(to: reference, against: background, ratio: level.minimum) {
+                    Button { pick(fixed, fromPalette: true) } label: {
+                        HStack(spacing: 5) {
+                            Swatch(color: fixed).frame(width: 22, height: 17)
+                            Text("\(level == .textAA ? "AA" : "AAA")  \(fixed.hexString)")
+                                .font(.system(size: 12).monospaced())
+                            Text(String(format: "%.1f:1", AccessibleColours.contrast(fixed, background)))
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(3)
+                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(fixed == color ? Color.primary : Color.secondary.opacity(0.4)))
+                    }
+                    .buttonStyle(.plain)
+                    .help("The nearest shade of your colour that passes \(level.rawValue). Click to use it.")
+                } else {
+                    Text("\(level == .textAA ? "AA" : "AAA"): no shade of this colour gets there; try black or white")
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    /// Colours that go with the reference and read clearly on it, each shown as
+    /// "Aa" on the reference. Click one to use it.
+    private var accessiblePartners: some View {
+        let partners = AccessibleColours.partners(for: reference)
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 6) {
+                Text("Goes with it, and readable on it:").fontWeight(.semibold)
+                Text("each at least 4.5:1 with \(reference.hexString)").foregroundStyle(.secondary)
+                Spacer(minLength: 4)
+                Button { Self.copyToClipboard(([reference] + partners.map(\.colour)).map(\.hexString).joined(separator: "\n")) } label: {
+                    Image(systemName: "doc.on.doc")
+                }
+                .help("Copy your colour and these as hex codes")
+                .accessibilityLabel("Copy colours")
+            }
+            HStack(alignment: .top, spacing: 8) {
+                ForEach(partners, id: \.colour) { partner in
+                    Button { pick(partner.colour, fromPalette: true) } label: {
+                        VStack(spacing: 2) {
+                            Text("Aa")
+                                .font(.system(size: 18, weight: .bold))
+                                .foregroundStyle(Color(cgColor: partner.colour.cgColor))
+                                .frame(width: 76, height: 38)
+                                .background(Color(cgColor: reference.cgColor), in: RoundedRectangle(cornerRadius: 6))
+                                .overlay(RoundedRectangle(cornerRadius: 6)
+                                    .strokeBorder(partner.colour == color ? Color.primary : Color.secondary.opacity(0.4),
+                                                  lineWidth: partner.colour == color ? 2 : 1))
+                            Text(partner.name).font(.system(size: 10)).lineLimit(1)
+                            Text("\(partner.colour.hexString) \(String(format: "%.1f", partner.contrast))")
+                                .font(.system(size: 9.5).monospaced())
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                        .frame(width: 78)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("\(partner.name) \(partner.colour.hexString): \(String(format: "%.1f", partner.contrast)):1 on your colour. Click to use it.")
+                    .accessibilityLabel("\(partner.name) \(partner.colour.hexString)")
+                }
+            }
         }
     }
 
