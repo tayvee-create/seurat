@@ -29,8 +29,15 @@ final class SeuratDocument: ReferenceFileDocument {
     /// copy the whole image on every mouse movement.
     private(set) var bitmap: Bitmap
 
+    /// A new picture: the size of the image on the clipboard if there is one (on
+    /// the Mac), ready to paste into, otherwise the usual new-picture size.
     init() {
-        let size = Self.newPictureSize
+        var size = Self.newPictureSize
+        #if os(macOS)
+        if let copied = Clipboard.imagePixelSize {
+            size = (min(copied.width, CanvasEditor.maximumSide), min(copied.height, CanvasEditor.maximumSide))
+        }
+        #endif
         bitmap = Bitmap(width: size.width, height: size.height)
     }
 

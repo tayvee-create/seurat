@@ -1,3 +1,4 @@
+import ImageIO
 import SeuratEngine
 #if os(macOS)
 import AppKit
@@ -43,6 +44,34 @@ enum Clipboard {
         return image.pngData().flatMap { Bitmap(imageData: $0) }
         #endif
     }
+
+    #if os(macOS)
+    /// The size in pixels of the image on the clipboard, if there is one, read
+    /// without decoding it. A file copied in Finder counts by its own size if it's
+    /// a picture (not by the icon Finder copies with it), and not at all otherwise.
+    static var imagePixelSize: (width: Int, height: Int)? {
+        let pasteboard = NSPasteboard.general
+        func size(of source: CGImageSource?) -> (width: Int, height: Int)? {
+            guard let source, let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+                  var width = properties[kCGImagePropertyPixelWidth] as? Int,
+                  var height = properties[kCGImagePropertyPixelHeight] as? Int, width > 0, height > 0 else { return nil }
+            // Orientations 5 to 8 are turned a quarter, so the picture is the other way round.
+            if let orientation = properties[kCGImagePropertyOrientation] as? Int, orientation >= 5 { swap(&width, &height) }
+            return (width, height)
+        }
+        if let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
+           let url = urls.first {
+            return size(of: CGImageSourceCreateWithURL(url as CFURL, nil))
+        }
+        for type in [NSPasteboard.PasteboardType.png, .tiff, NSPasteboard.PasteboardType("public.jpeg"),
+                     NSPasteboard.PasteboardType("public.heic")] {
+            if let data = pasteboard.data(forType: type), let found = size(of: CGImageSourceCreateWithData(data as CFData, nil)) {
+                return found
+            }
+        }
+        return nil
+    }
+    #endif
 
     /// Whether there's an image to paste, checked without reading it (which on iPad
     /// would ask permission).
