@@ -104,14 +104,12 @@ struct ColourDot: View {
     }
 }
 
-/// A flat colour square with a thin border, for the dialogs.
+/// A colour square with softly rounded corners and a faint edge, for the dialogs.
 struct Swatch: View {
     let color: Color32
 
     var body: some View {
-        Rectangle()
-            .fill(Color(cgColor: color.cgColor))
-            .overlay(Rectangle().strokeBorder(RibbonStyle.swatchBorder, lineWidth: 1))
+        RoundedSwatch(color: color)
     }
 }
 

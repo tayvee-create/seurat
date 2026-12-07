@@ -43,6 +43,12 @@ struct EditColorsDialog: View {
     /// The save slot waiting for "Replace?" to be answered.
     @State private var pendingSave: Int?
 
+    /// Whether the number fields show red, green and blue or hue, sat and lum (remembered).
+    @AppStorage("editColoursModel") private var model = ColourModel.rgb
+    enum ColourModel: String, CaseIterable {
+        case rgb = "RGB", hsl = "HSL"
+    }
+
     /// Accessible: what the colour is checked against (remembered).
     @AppStorage("accessibleAgainst") private var against = Against.white
     enum Against: String, CaseIterable {
@@ -82,73 +88,115 @@ struct EditColorsDialog: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Edit Colours").font(.headline)
-                .onChange(of: hsl) { _, _ in
-                    if keepReference { keepReference = false } else { reference = color }
-                }
-            HStack(alignment: .top, spacing: 20) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Picker("Palette", selection: $palette) {
-                        ForEach(Palette.allCases, id: \.self) { Text($0.title).tag($0) }
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Edit colours")
+                    .font(.system(size: 20, weight: .semibold))
+                    .onChange(of: hsl) { _, _ in
+                        if keepReference { keepReference = false } else { reference = color }
                     }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
-                    .padding(.bottom, 4)
-                    // The Better grid always sets the size, and the other palettes sit
-                    // on top of it as an overlay (which can't change the size), so
-                    // switching palettes never makes the dialog jump.
-                    betterGrid
-                        .opacity(palette == .better ? 1 : 0)
-                        .allowsHitTesting(palette == .better)
-                        .accessibilityHidden(palette != .better)
-                        // Room under every palette (so the dialog stays one size) for
-                        // Colour harmonies' explanation of the harmony names.
-                        .padding(.bottom, Self.harmonyMeaningHeight)
-                        .overlay(alignment: .topLeading) {
-                            switch palette {
-                            case .better: EmptyView()
-                            case .paint: paintGrid
-                            case .generator: generatorGrid
-                            case .harmonies: harmonyGrid
-                            case .ui: uiPaletteGrid
-                            case .accessible: accessibleGrid
+                Picker("Palette", selection: $palette) {
+                    ForEach(Palette.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                HStack(alignment: .top, spacing: 28) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        // The Better grid always sets the size, and the other palettes sit
+                        // on top of it as an overlay (which can't change the size), so
+                        // switching palettes never makes the dialog jump.
+                        betterGrid
+                            .opacity(palette == .better ? 1 : 0)
+                            .allowsHitTesting(palette == .better)
+                            .accessibilityHidden(palette != .better)
+                            // Room under every palette (so the dialog stays one size) for
+                            // Colour harmonies' explanation of the harmony names.
+                            .padding(.bottom, Self.harmonyMeaningHeight)
+                            .overlay(alignment: .topLeading) {
+                                switch palette {
+                                case .better: EmptyView()
+                                case .paint: paintGrid
+                                case .generator: generatorGrid
+                                case .harmonies: harmonyGrid
+                                case .ui: uiPaletteGrid
+                                case .accessible: accessibleGrid
+                                }
                             }
-                        }
-                    Text("Custom colours:").padding(.top, 6)
-                    swatchGrid(paint.customColors, slots: PaintState.customColorLimit)
-                }
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(alignment: .top, spacing: 8) {
-                        ColorWheel(hsl: $hsl, marks: harmonyMarks)
-                            .frame(width: 220, height: 190)
-                        LuminanceSlider(hsl: $hsl)
-                            .frame(width: 26, height: 190)
+                        customColours
                     }
-                    HStack(alignment: .top, spacing: 12) {
-                        preview
-                        numberFields
-                    }
-                    HexField(color: color) { hsl = HSL($0) }
+                    // As wide as the widest palette, so the dialog fits an iPad popover.
+                    .frame(width: Self.wideTabWidth, alignment: .leading)
+                    pickerColumn
                 }
             }
-            HStack {
-                Button("Add to custom colours") { paint.addCustomColor(color) }
+            .padding(22)
+            Divider()
+            HStack(spacing: 10) {
                 Spacer()
                 Button("Cancel", role: .cancel, action: dismiss)
                     .keyboardShortcut(.cancelAction)
-                Button("OK") {
+                    .frame(minWidth: 90)
+                Button {
                     paint.choose(color)
                     paint.addCustomColor(color)
                     dismiss()
+                } label: {
+                    Text("OK").frame(minWidth: 70)
                 }
+                .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
             }
+            .controlSize(.large)
+            .padding(.horizontal, 22)
+            .padding(.vertical, 14)
+            .background(Color.primary.opacity(0.03))
         }
         .font(.system(size: 12))
-        .padding(16)
         .fixedSize()
+    }
+
+    /// The custom colours, with a button to add the colour being edited.
+    private var customColours: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Text("Custom colours").font(.system(size: 13))
+                Button { paint.addCustomColor(color) } label: {
+                    Image(systemName: "plus").font(.system(size: 11, weight: .semibold))
+                }
+                .controlSize(.small)
+                .help("Add \(color.hexString) to the custom colours")
+                .accessibilityLabel("Add to custom colours")
+            }
+            .padding(.top, 8)
+            swatchGrid(paint.customColors, slots: PaintState.customColorLimit)
+        }
+    }
+
+    /// The wheel and brightness slider, with the preview, hex code and number
+    /// fields underneath.
+    private var pickerColumn: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .top, spacing: 16) {
+                ColorWheel(hsl: $hsl, marks: harmonyMarks)
+                    .frame(width: 210, height: 210)
+                LuminanceSlider(hsl: $hsl)
+                    .frame(width: 20, height: 210)
+            }
+            HStack(alignment: .top, spacing: 16) {
+                preview
+                VStack(alignment: .leading, spacing: 8) {
+                    HexField(color: color) { hsl = HSL($0) }
+                    Picker("Colour model", selection: $model) {
+                        ForEach(ColourModel.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(width: 120)
+                    numberFields
+                }
+            }
+        }
     }
 
     /// Better colours: one column per hue, with gaps setting off the top row and the
@@ -798,10 +846,10 @@ struct EditColorsDialog: View {
 
     private func swatchButton(_ swatch: Color32, fromPalette: Bool = false, name: String? = nil) -> some View {
         Button { pick(swatch, fromPalette: fromPalette) } label: {
-            Swatch(color: swatch)
+            RoundedSwatch(color: swatch)
                 .frame(width: 22, height: 17)
                 .padding(2)
-                .overlay(Rectangle().strokeBorder(swatch == color ? Color.primary : .clear, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(swatch == color ? Color.accentColor : .clear, lineWidth: 1.5))
         }
         .buttonStyle(.plain)
         .help(name.map { "\($0)  \(swatch.hexString)" } ?? swatch.hexString)
@@ -833,9 +881,8 @@ struct EditColorsDialog: View {
                 if index < colors.count {
                     swatchButton(colors[index])
                 } else {
-                    Rectangle()
-                        .fill(Color.white)
-                        .overlay(Rectangle().strokeBorder(RibbonStyle.swatchBorder))
+                    RoundedRectangle(cornerRadius: 3)
+                        .strokeBorder(RibbonStyle.swatchBorder, style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
                         .frame(width: 22, height: 17)
                         .padding(2)
                 }
@@ -844,36 +891,36 @@ struct EditColorsDialog: View {
         .frame(width: 8 * 22 + 7 * 5 + 16)
     }
 
-    /// Current colour beside the new one.
+    /// The new colour over the current one. Click the current colour to go back to it.
     private var preview: some View {
-        VStack(spacing: 3) {
-            HStack(spacing: 0) {
-                Swatch(color: original)
-                Swatch(color: color)
+        VStack(spacing: 4) {
+            Text("New").font(.system(size: 10)).foregroundStyle(.secondary)
+            VStack(spacing: 0) {
+                Color(cgColor: color.cgColor)
+                Button { hsl = HSL(original) } label: {
+                    Color(cgColor: original.cgColor)
+                }
+                .buttonStyle(.plain)
+                .help("Go back to the current colour, \(original.hexString)")
             }
-            .frame(width: 96, height: 48)
-            HStack(spacing: 0) {
-                Text("Current").frame(width: 48)
-                Text("New").frame(width: 48)
-            }
-            .font(.system(size: 10))
-            .foregroundStyle(.secondary)
+            .frame(width: 56, height: 118)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(RibbonStyle.swatchBorder))
+            Text("Current").font(.system(size: 10)).foregroundStyle(.secondary)
         }
     }
 
     private var numberFields: some View {
-        Grid(alignment: .trailing, horizontalSpacing: 6, verticalSpacing: 6) {
-            GridRow {
-                Text("Hue:"); field(hsl240(\.hue, max: 239))
-                Text("Red:"); field(channel(\.red))
-            }
-            GridRow {
-                Text("Sat:"); field(hsl240(\.saturation, max: 240))
-                Text("Green:"); field(channel(\.green))
-            }
-            GridRow {
-                Text("Lum:"); field(hsl240(\.luminance, max: 240))
-                Text("Blue:"); field(channel(\.blue))
+        Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 6) {
+            switch model {
+            case .rgb:
+                GridRow { field(channel(\.red)); Text("Red") }
+                GridRow { field(channel(\.green)); Text("Green") }
+                GridRow { field(channel(\.blue)); Text("Blue") }
+            case .hsl:
+                GridRow { field(hsl240(\.hue, max: 239)); Text("Hue") }
+                GridRow { field(hsl240(\.saturation, max: 240)); Text("Saturation") }
+                GridRow { field(hsl240(\.luminance, max: 240)); Text("Luminance") }
             }
         }
     }
@@ -917,7 +964,7 @@ struct NumberField: View {
         TextField("", text: $text)
             .textFieldStyle(.roundedBorder)
             .multilineTextAlignment(.trailing)
-            .frame(width: 48)
+            .frame(width: 60)
             .focused($isFocused)
             .selectsAllOnFocus($isFocused)
             #if os(iOS)
@@ -948,12 +995,13 @@ private struct HexField: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        HStack(spacing: 6) {
-            Text("Hex:")
+        HStack(spacing: 8) {
             TextField("#RRGGBB", text: $text)
                 .textFieldStyle(.roundedBorder)
-                .font(.system(size: 12).monospaced())
-                .frame(width: 90)
+                .font(.system(size: 13).monospaced())
+                .frame(width: 120)
+                .help("Hex code: type or paste one, such as #FF7F27")
+                .accessibilityLabel("Hex code")
                 .focused($isFocused)
                 .selectsAllOnFocus($isFocused)
                 .autocorrectionDisabled()
@@ -1064,17 +1112,15 @@ private struct ColorWheel: View {
     }
 }
 
-/// Four short black bars around the chosen point.
+/// A white ring with a faint dark edge, marking the chosen point.
 private struct Crosshair: View {
     var body: some View {
-        Path { path in
-            for (dx, dy) in [(-1.0, 0.0), (1, 0), (0, -1), (0, 1)] {
-                path.move(to: CGPoint(x: 9 + dx * 3, y: 9 + dy * 3))
-                path.addLine(to: CGPoint(x: 9 + dx * 9, y: 9 + dy * 9))
-            }
-        }
-        .stroke(Color.black, lineWidth: 2)
-        .frame(width: 18, height: 18)
+        Circle()
+            .strokeBorder(Color.white, lineWidth: 2.5)
+            .overlay(Circle().strokeBorder(Color.black.opacity(0.45), lineWidth: 1).padding(-1))
+            .frame(width: 16, height: 16)
+            .shadow(color: .black.opacity(0.25), radius: 1.5)
+            .allowsHitTesting(false)
     }
 }
 
@@ -1103,36 +1149,48 @@ private struct HarmonyMark: View {
     }
 }
 
-/// White at the top, the chosen hue in the middle, black at the bottom, with an
-/// arrow marking the current luminance.
+/// White at the top, the chosen hue in the middle, black at the bottom, with a
+/// round handle at the current luminance.
 private struct LuminanceSlider: View {
     @Binding var hsl: HSL
 
     var body: some View {
         GeometryReader { geometry in
-            let height = geometry.size.height
+            let size = geometry.size
+            let knob: CGFloat = 18
             let middle = HSL(hue: hsl.hue, saturation: hsl.saturation, luminance: 0.5).color
-            HStack(spacing: 2) {
-                LinearGradient(colors: [.white, Color(cgColor: middle.cgColor), .black], startPoint: .top, endPoint: .bottom)
-                    .frame(width: 14)
-                    .overlay(Rectangle().strokeBorder(RibbonStyle.swatchBorder))
-                Path { path in
-                    path.move(to: CGPoint(x: 0, y: 5))
-                    path.addLine(to: CGPoint(x: 8, y: 0))
-                    path.addLine(to: CGPoint(x: 8, y: 10))
-                    path.closeSubpath()
-                }
-                .fill(Color.primary)
-                .frame(width: 8, height: 10)
-                .position(x: 4, y: (1 - hsl.luminance) * height)
-                .frame(width: 10)
+            ZStack {
+                Capsule()
+                    .fill(LinearGradient(colors: [.white, Color(cgColor: middle.cgColor), .black],
+                                         startPoint: .top, endPoint: .bottom))
+                    .overlay(Capsule().strokeBorder(RibbonStyle.swatchBorder))
+                    .frame(width: 12)
+                    .padding(.vertical, knob / 2 - 6)
+                Circle()
+                    .fill(Color(cgColor: hsl.color.cgColor))
+                    .overlay(Circle().strokeBorder(Color.white, lineWidth: 3))
+                    .overlay(Circle().strokeBorder(Color.black.opacity(0.3), lineWidth: 0.5))
+                    .shadow(color: .black.opacity(0.3), radius: 1.5, y: 0.5)
+                    .frame(width: knob, height: knob)
+                    .position(x: size.width / 2, y: knob / 2 + (1 - hsl.luminance) * (size.height - knob))
             }
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
-                hsl.luminance = min(max(1 - drag.location.y / height, 0), 1)
+                hsl.luminance = min(max(1 - (drag.location.y - knob / 2) / (size.height - knob), 0), 1)
             })
         }
         .accessibilityLabel("Luminance")
+    }
+}
+
+/// A colour square with softly rounded corners and a faint edge.
+struct RoundedSwatch: View {
+    let color: Color32
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 3)
+            .fill(Color(cgColor: color.cgColor))
+            .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(RibbonStyle.swatchBorder, lineWidth: 1))
     }
 }
 
