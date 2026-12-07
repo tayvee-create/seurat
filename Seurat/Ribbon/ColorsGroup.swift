@@ -29,8 +29,8 @@ struct ColorsGroup: View {
         }
     }
 
-    /// A colour slot: a large circle with its hex code underneath; the active one
-    /// is ringed. The code is ordinary text, so it can be selected and copied
+    /// A colour slot: a rounded square with its hex code underneath; the active one
+    /// is outlined. The code is ordinary text, so it can be selected and copied
     /// (double-click it, then ⌘C), and right-clicking the circle copies it too.
     private func slotButton(_ slot: PaintState.ColorSlot, title: String, color: Color32) -> some View {
         let isActive = paint.activeSlot == slot

@@ -2,61 +2,46 @@ import Combine
 import SeuratEngine
 import SwiftUI
 
-/// Undo, Redo and Share in the Mac window's title bar. iPad keeps them in the
-/// paint toolbar instead (navigation-bar items kept vanishing there).
-struct WindowToolbar: ToolbarContent {
-    let undoManager: UndoManager?
-    let picture: SharedPicture
-    let actions: PictureActions
-    let paint: PaintState
-    @Binding var zoom: CGFloat
-    let view: ViewOptions
-
-    var body: some ToolbarContent {
-        #if os(macOS)
-        ToolbarItem(placement: .navigation) {
-            UndoRedoButtons(undoManager: undoManager)
-        }
-        ToolbarItem(placement: .primaryAction) {
-            ShareLink(item: picture, preview: SharePreview(picture.name))
-                .help("Share")
-        }
-        #endif
-    }
-}
-
 /// Undo and Redo, greyed out when there's nothing to undo or redo.
 struct UndoRedoButtons: View {
     let undoManager: UndoManager?
-    /// Bumped whenever the undo stack changes, since UndoManager isn't observable.
+    let document: SeuratDocument
+    /// Bumped whenever the undo stack may have changed, since UndoManager isn't observable.
     @State private var revision = 0
 
     var body: some View {
-        ControlGroup {
-            Button { undoManager?.undo() } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
-                .disabled(undoManager?.canUndo != true)
-                .help("Undo")
-            Button { undoManager?.redo() } label: { Label("Redo", systemImage: "arrow.uturn.forward") }
-                .disabled(undoManager?.canRedo != true)
-                .help("Redo")
+        HStack(spacing: ToolbarMetrics.gap) {
+            ToolbarButton(title: "Undo", systemImage: "arrow.uturn.backward", isEnabled: undoManager?.canUndo == true) {
+                undoManager?.undo()
+            }
+            ToolbarButton(title: "Redo", systemImage: "arrow.uturn.forward", isEnabled: undoManager?.canRedo == true) {
+                undoManager?.redo()
+            }
         }
         .id(revision)
         .onReceive(undoChanges) { _ in revision += 1 }
     }
 
-    private var undoChanges: some Publisher<Notification, Never> {
+    /// The undo manager's own notifications, plus every change to the picture: Revert
+    /// clears the undo stack without any undo notification. A change to the picture
+    /// is announced just before it lands, so the check waits a turn of the run loop.
+    private var undoChanges: some Publisher<Void, Never> {
         let center = NotificationCenter.default
-        return Publishers.MergeMany([
-            Notification.Name.NSUndoManagerDidCloseUndoGroup, .NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange,
-        ].map { center.publisher(for: $0, object: undoManager) })
+        let names: [Notification.Name] = [.NSUndoManagerDidCloseUndoGroup, .NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange]
+        // With no undo manager, listen to none rather than to every window's.
+        let notifications = undoManager.map { manager in
+            Publishers.MergeMany(names.map { center.publisher(for: $0, object: manager) }).map { _ in () }.eraseToAnyPublisher()
+        } ?? Empty().eraseToAnyPublisher()
+        return notifications
+            .merge(with: document.objectWillChange.receive(on: DispatchQueue.main).map { _ in () })
     }
 }
 
-#if os(iOS)
-/// iPad's end of the paint toolbar: Undo, Redo, Share and a menu with the View
-/// options and picture commands, which the Mac keeps in its title and menu bars.
+/// The start of the paint toolbar: Undo, Redo and Share, and on iPad a menu with
+/// the View options and picture commands, which the Mac keeps in its menu bar.
 struct PictureButtons: View {
     let undoManager: UndoManager?
+    let document: SeuratDocument
     let picture: SharedPicture
     let actions: PictureActions
     let paint: PaintState
@@ -65,19 +50,22 @@ struct PictureButtons: View {
 
     var body: some View {
         HStack(spacing: ToolbarMetrics.gap) {
-            UndoRedoButtons(undoManager: undoManager)
-                .labelStyle(.iconOnly)
-                .fixedSize()
+            UndoRedoButtons(undoManager: undoManager, document: document)
             ShareLink(item: picture, preview: SharePreview(picture.name)) {
                 ToolbarSymbol(name: "square.and.arrow.up")
                     .frame(width: ToolbarMetrics.button, height: ToolbarMetrics.button)
                     .ribbonHighlight()
             }
             .buttonStyle(.plain)
+            .help("Share")
+            #if os(iOS)
             PictureMenu(actions: actions, paint: paint, zoom: $zoom, view: view)
+            #endif
         }
     }
 }
+
+#if os(iOS)
 
 private struct PictureMenu: View {
     let actions: PictureActions

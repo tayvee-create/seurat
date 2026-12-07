@@ -4,12 +4,12 @@ A free recreation of the Windows 10-era ribbon bitmap painter for Mac (and later
 
 ## Current focus
 
-**Mac app only for now.** Leave the iPad code (`Seurat/Canvas/CanvasScrollView+iOS.swift` and the `#if os(iOS)` branches) compiling, but don't build, test or extend it unless asked.
+**Mac first, iPad alongside.** The Mac app is the priority; keep the iPad build (`Seurat/Canvas/CanvasScrollView+iOS.swift` and the `#if os(iOS)` branches) working with each change, and check it on the iPad simulator when a change touches the shared UI.
 
 ## Layout
 
 - `Packages/SeuratEngine/` — UI-free drawing engine: `Bitmap` (premultiplied 0xAARRGGBB pixels), tools, `ShapeSession`, `SelectionSession`, brushes, transforms, file formats. Has the unit tests.
-- `Seurat/` — the SwiftUI document app. `CanvasEditor` turns pointer input into engine calls and owns undo; `Seurat/Canvas/` holds the platform canvas views; `Seurat/Ribbon/` the ribbon UI.
+- `Seurat/` — the SwiftUI document app. `CanvasEditor` turns pointer input into engine calls and owns undo; `Seurat/Canvas/` holds the platform canvas views; `Seurat/Ribbon/` the toolbar (`Toolbar.swift`, one row of captioned groups, with Undo, Redo and Share first; the Mac window has no toolbar of its own, as one hid the window buttons in full screen) and the dialogs.
 - `project.yml` — xcodegen spec. The `.xcodeproj` is generated: edit `project.yml`, then run `xcodegen generate`. Never hand-edit `project.pbxproj`.
 
 ## Commands
@@ -21,6 +21,9 @@ cd Packages/SeuratEngine && swift test
 # Mac build
 xcodegen generate
 xcodebuild -scheme Seurat -destination 'platform=macOS' -derivedDataPath build CODE_SIGN_IDENTITY=- build
+
+# iPad build (then delete build-ios)
+xcodebuild -scheme Seurat -destination 'generic/platform=iOS Simulator' -derivedDataPath build-ios CODE_SIGNING_ALLOWED=NO build
 ```
 
 Run `swift test` after any engine change and the Mac build after any app change, before saying a change is done.

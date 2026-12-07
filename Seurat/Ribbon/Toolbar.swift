@@ -8,13 +8,15 @@ struct PaintToolbar: View {
     @ObservedObject var editor: CanvasEditor
     @Binding var showsResizeDialog: Bool
     @Binding var importsImage: Bool
-    #if os(iOS)
     let undoManager: UndoManager?
     let picture: SharedPicture
     let actions: PictureActions
     @Binding var zoom: CGFloat
     let view: ViewOptions
-    #endif
+
+    /// The width of the groups without the Text group, and of the Text group, measured.
+    @State private var baseWidth: CGFloat = 0
+    @State private var textWidth: CGFloat = 0
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,8 +24,15 @@ struct PaintToolbar: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     groups
                         .padding(.horizontal, 6)
-                        // Centred in a wide window; scrolls in a narrow one.
-                        .frame(minWidth: proxy.size.width)
+                        .measureWidth(into: Binding { baseWidth } set: { width in
+                            // Measured only while the Text group is away, so showing it
+                            // never waits on a new measurement.
+                            if paint.tool != .text { baseWidth = width }
+                        })
+                        .padding(.leading, leadingInset(in: proxy.size.width))
+                        // Hidden until measured, so it doesn't open off to one side.
+                        .opacity(baseWidth > 0 ? 1 : 0)
+                        .frame(minWidth: proxy.size.width, alignment: .leading)
                 }
             }
             .frame(height: ToolbarMetrics.content + 28)
@@ -32,20 +41,29 @@ struct PaintToolbar: View {
         .background(RibbonStyle.background)
     }
 
+    /// Centred in a wide window, as if the Text group weren't there: it opens to the
+    /// right, so choosing the Text tool doesn't slide the buttons under the pointer.
+    /// Moves left only as far as it must to fit, and scrolls in a narrow window.
+    private func leadingInset(in available: CGFloat) -> CGFloat {
+        let width = baseWidth + (paint.tool == .text ? textWidth : 0)
+        return max(0, min((available - baseWidth) / 2, available - width))
+    }
+
     private var groups: some View {
         HStack(alignment: .top, spacing: 0) {
-            #if os(iOS)
-            // First on iPad, so Undo stays in view in portrait.
+            // First, so Undo stays in view in a narrow window or iPad portrait. Kept out
+            // of the Mac's title bar: a window toolbar there hid the window buttons in
+            // full screen.
             ToolbarGroup(title: "Picture") {
-                PictureButtons(undoManager: undoManager, picture: picture, actions: actions, paint: paint,
+                PictureButtons(undoManager: undoManager, document: editor.document, picture: picture, actions: actions, paint: paint,
                                zoom: $zoom, view: view)
             }
-            #endif
             ToolbarGroup(title: "Selection") { SelectButton(paint: paint, editor: editor, importsImage: $importsImage) }
             ToolbarGroup(title: "Image") { ImageButtons(editor: editor, showsResizeDialog: $showsResizeDialog) }
             ToolbarGroup(title: "Tools") { ToolGrid(paint: paint, editor: editor) }
             if paint.tool == .text {
                 ToolbarGroup(title: "Text") { TextOptions(paint: paint) }
+                    .measureWidth(into: $textWidth)
             }
             ToolbarGroup(title: "Brushes") { BrushesButton(paint: paint) }
             ToolbarGroup(title: "Shapes") {
@@ -64,6 +82,17 @@ struct PaintToolbar: View {
                 }
             }
         }
+    }
+}
+
+extension View {
+    /// Keeps a binding up to date with this view's width.
+    func measureWidth(into width: Binding<CGFloat>) -> some View {
+        background(GeometryReader { proxy in
+            Color.clear
+                .onAppear { width.wrappedValue = proxy.size.width }
+                .onChange(of: proxy.size.width) { _, newWidth in width.wrappedValue = newWidth }
+        })
     }
 }
 

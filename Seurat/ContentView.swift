@@ -36,12 +36,8 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 0) {
             if !isFullScreen {
-                #if os(macOS)
-                PaintToolbar(paint: paint, editor: editor, showsResizeDialog: $showsResizeDialog, importsImage: $importsImage)
-                #else
                 PaintToolbar(paint: paint, editor: editor, showsResizeDialog: $showsResizeDialog, importsImage: $importsImage,
                              undoManager: undoManager, picture: picture, actions: actions, zoom: $zoom, view: viewOptions)
-                #endif
             }
             CanvasScrollView(editor: editor, paint: paint, status: status, zoom: $zoom, undoManager: undoManager,
                              showsGrid: showsGridlines, showsRulers: showsRulers && !isFullScreen)
@@ -62,13 +58,7 @@ struct ContentView: View {
             fullScreenWindow.set(isFullScreen) { self.isFullScreen = false }
             #endif
         }
-        .toolbar {
-            WindowToolbar(undoManager: undoManager, picture: picture, actions: actions, paint: paint,
-                          zoom: $zoom, view: viewOptions)
-        }
-        #if os(macOS)
-        .toolbar(isFullScreen ? .hidden : .automatic, for: .windowToolbar)
-        #else
+        #if os(iOS)
         .toolbar(isFullScreen ? .hidden : .automatic, for: .navigationBar)
         .statusBarHidden(isFullScreen)
         #endif
@@ -200,7 +190,9 @@ final class FullScreenWindow {
 
     func set(_ isFullScreen: Bool, onExit: @escaping () -> Void) {
         if isFullScreen {
-            guard let window = NSApp.keyWindow else { return }
+            // No window to fill the screen with: back out, rather than leave the
+            // toolbar hidden in a window that isn't full screen.
+            guard let window = NSApp.keyWindow else { return onExit() }
             self.window = window
             if !window.styleMask.contains(.fullScreen) {
                 enteredWindowFullScreen = true
@@ -257,10 +249,10 @@ struct ZoomCommands: Commands {
         CommandGroup(after: .toolbar) {
             Button("Zoom In") { zoom.map { zoom = Zoom.next(above: $0) } }
                 .keyboardShortcut("=")
-                .disabled(zoom == nil)
+                .disabled(zoom.map { $0 >= Zoom.levels.last! - 0.001 } ?? true)
             Button("Zoom Out") { zoom.map { zoom = Zoom.previous(below: $0) } }
                 .keyboardShortcut("-")
-                .disabled(zoom == nil)
+                .disabled(zoom.map { $0 <= Zoom.levels.first! + 0.001 } ?? true)
             Button("Actual Size") { zoom = 1 }
                 .keyboardShortcut("0")
                 .disabled(zoom == nil)
