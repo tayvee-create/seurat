@@ -15,7 +15,8 @@ struct ColorsGroup: View {
     /// The toolbar shows the most recent custom colours in one row of ten.
     static let customSlots = 10
 
-    private static let dot: CGFloat = 14
+    /// The palette swatches: the Edit colours dialog's rounded rectangles, a little smaller.
+    private static let swatch = CGSize(width: 18, height: 14)
 
     var body: some View {
         HStack(spacing: 10) {
@@ -35,11 +36,11 @@ struct ColorsGroup: View {
         let isActive = paint.activeSlot == slot
         return VStack(spacing: 5) {
             Button { paint.activeSlot = slot } label: {
-                ColourDot(color: color)
-                    .frame(width: 28, height: 28)
+                RoundedSwatch(color: color, cornerRadius: 5)
+                    .frame(width: 34, height: 26)
                     .padding(3)
-                    .overlay(Circle().strokeBorder(isActive ? Color.accentColor : .clear, lineWidth: 2))
-                    .contentShape(Circle())
+                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(isActive ? Color.accentColor : .clear, lineWidth: 2))
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help("\(title): \(color.hexString). Click to choose colours for it; right-click to copy the code.")
@@ -57,7 +58,7 @@ struct ColorsGroup: View {
     }
 
     private var paletteGrid: some View {
-        Grid(horizontalSpacing: 5, verticalSpacing: 5) {
+        Grid(horizontalSpacing: 4, verticalSpacing: 4) {
             ForEach(Self.palette.indices, id: \.self) { row in
                 GridRow {
                     ForEach(Self.palette[row], id: \.argb) { color in
@@ -71,9 +72,9 @@ struct ColorsGroup: View {
                     if index < recent.count {
                         paletteButton(recent[index])
                     } else {
-                        Circle()
+                        RoundedRectangle(cornerRadius: 3)
                             .strokeBorder(RibbonStyle.swatchBorder, style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
-                            .frame(width: Self.dot, height: Self.dot)
+                            .frame(width: Self.swatch.width, height: Self.swatch.height)
                             .help("Custom colours you pick or mix appear here")
                     }
                 }
@@ -83,26 +84,15 @@ struct ColorsGroup: View {
 
     private func paletteButton(_ color: Color32) -> some View {
         Button { paint.choose(color) } label: {
-            ColourDot(color: color)
-                .frame(width: Self.dot, height: Self.dot)
+            RoundedSwatch(color: color)
+                .frame(width: Self.swatch.width, height: Self.swatch.height)
                 .padding(1)
-                .contentShape(Circle())
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .padding(-1)
         .help(color.hexString)
         .accessibilityLabel("Colour \(color.hexString)")
-    }
-}
-
-/// A round colour swatch with a faint edge, so white shows on the light toolbar.
-struct ColourDot: View {
-    let color: Color32
-
-    var body: some View {
-        Circle()
-            .fill(Color(cgColor: color.cgColor))
-            .overlay(Circle().strokeBorder(RibbonStyle.swatchBorder, lineWidth: 1))
     }
 }
 

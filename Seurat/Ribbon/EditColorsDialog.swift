@@ -1187,11 +1187,12 @@ private struct LuminanceSlider: View {
 /// A colour square with softly rounded corners and a faint edge.
 struct RoundedSwatch: View {
     let color: Color32
+    var cornerRadius: CGFloat = 3
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 3)
+        RoundedRectangle(cornerRadius: cornerRadius)
             .fill(Color(cgColor: color.cgColor))
-            .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(RibbonStyle.swatchBorder, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(RibbonStyle.swatchBorder, lineWidth: 1))
     }
 }
 
