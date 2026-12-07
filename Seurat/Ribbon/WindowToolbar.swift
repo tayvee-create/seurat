@@ -60,10 +60,67 @@ struct PictureButtons: View {
             .help("Share")
             #if os(iOS)
             PictureMenu(actions: actions, paint: paint, zoom: $zoom, view: view)
+            #else
+            ExitFullScreenButton()
             #endif
         }
     }
 }
+
+#if os(macOS)
+/// Shown while the window is full screen. With the menu bar set to always show,
+/// macOS hides a full-screen window's title bar, buttons and all, so this is the
+/// one-click way back.
+private struct ExitFullScreenButton: View {
+    @State private var window: NSWindow?
+    @State private var isFullScreen = false
+
+    var body: some View {
+        HStack(spacing: 0) {
+            if isFullScreen {
+                ToolbarButton(title: "Exit full screen", systemImage: "arrow.down.right.and.arrow.up.left") {
+                    window?.toggleFullScreen(nil)
+                }
+            }
+        }
+        .background(WindowReader { window in
+            self.window = window
+            isFullScreen = window?.styleMask.contains(.fullScreen) ?? false
+        })
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEnterFullScreenNotification)) { note in
+            if note.object as? NSWindow === window { isFullScreen = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willExitFullScreenNotification)) { note in
+            if note.object as? NSWindow === window { isFullScreen = false }
+        }
+    }
+}
+
+/// Reports the window a view is in, and again if it moves to another.
+private struct WindowReader: NSViewRepresentable {
+    let onChange: (NSWindow?) -> Void
+
+    func makeNSView(context: Context) -> ReaderView {
+        let view = ReaderView()
+        view.onChange = onChange
+        return view
+    }
+
+    func updateNSView(_ view: ReaderView, context: Context) {
+        view.onChange = onChange
+    }
+
+    final class ReaderView: NSView {
+        var onChange: ((NSWindow?) -> Void)?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            // After this layout pass, as it changes SwiftUI state.
+            DispatchQueue.main.async { [weak self] in self?.onChange?(self?.window) }
+        }
+    }
+}
+#endif
 
 #if os(iOS)
 
