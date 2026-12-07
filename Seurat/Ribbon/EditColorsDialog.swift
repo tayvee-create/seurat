@@ -1,7 +1,7 @@
 import SeuratEngine
 import SwiftUI
 
-/// The Edit Colours dialog: a choice of palettes (Basic or Better colours, the Palette
+/// The Edit colours dialog: a choice of palettes (Basic or Better colours, the Palette
 /// Generator, Colour harmonies, or UI palette) and the custom colours on the left, the colour
 /// wheel, luminance slider and number fields on the right, plus a hex field.
 /// OK sets the selected colour slot and adds the colour to the custom colours.
@@ -29,6 +29,7 @@ struct EditColorsDialog: View {
         var title: String {
             switch self {
             case .paint: "Basic colours"
+            case .generator: "Palette generator"
             case .harmonies: "Colour harmonies"
             default: rawValue
             }
@@ -391,7 +392,7 @@ struct EditColorsDialog: View {
     private func harmonyPill(_ swatch: Color32, name: String) -> some View {
         let pale = OKLCH(swatch).lightness > 0.62
         return Button { pick(swatch, fromPalette: true) } label: {
-            Capsule()
+            RoundedRectangle(cornerRadius: 10)
                 .fill(Color(cgColor: swatch.cgColor))
                 .overlay(alignment: .topLeading) {
                     Text(swatch.hexString)
@@ -401,11 +402,11 @@ struct EditColorsDialog: View {
                         .padding(.leading, 15)
                         .padding(.top, 9)
                 }
-                .overlay(Capsule().strokeBorder(swatch == color ? Color.white : Color.white.opacity(0.06),
-                                                lineWidth: swatch == color ? 2 : 1))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(swatch == color ? Color.white : Color.white.opacity(0.06),
+                                                                         lineWidth: swatch == color ? 2 : 1))
                 .shadow(color: .black.opacity(0.45), radius: 3, y: -2)
                 .frame(height: 48)
-                .contentShape(Capsule())
+                .contentShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain)
         .help("\(name)  \(swatch.hexString)")
@@ -773,8 +774,8 @@ struct EditColorsDialog: View {
                     .accessibilityLabel("Clear Set \(slot + 1)")
             } else {
                 ForEach(0..<UIPalette.Role.allCases.count, id: \.self) { _ in
-                    Rectangle()
-                        .strokeBorder(Color.secondary.opacity(0.5), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 3)
+                        .strokeBorder(RibbonStyle.swatchBorder, style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
                         .frame(width: 22, height: 17)
                         .padding(2)
                 }
@@ -789,7 +790,7 @@ struct EditColorsDialog: View {
     private func paletteCapsule(_ swatch: Color32, role: UIPalette.Role) -> some View {
         let pale = OKLCH(swatch).lightness > 0.6
         return Button { pick(swatch, fromPalette: true) } label: {
-            Capsule()
+            RoundedRectangle(cornerRadius: 12)
                 .fill(Color(cgColor: swatch.cgColor))
                 .overlay(alignment: .topLeading) {
                     Text(swatch.hexString)
@@ -798,11 +799,11 @@ struct EditColorsDialog: View {
                         .padding(.leading, 20)
                         .padding(.top, 10)
                 }
-                .overlay(Capsule().strokeBorder(swatch == color ? Color.white : Color.white.opacity(0.06),
-                                                lineWidth: swatch == color ? 2 : 1))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(swatch == color ? Color.white : Color.white.opacity(0.06),
+                                                                         lineWidth: swatch == color ? 2 : 1))
                 .shadow(color: .black.opacity(0.45), radius: 4, y: -2)
                 .frame(height: 56)
-                .contentShape(Capsule())
+                .contentShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
         .help("\(role.rawValue): \(role.use.lowercased())  \(swatch.hexString)")
