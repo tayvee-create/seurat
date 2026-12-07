@@ -1,17 +1,31 @@
 import SwiftUI
 
-/// Colours for the ribbon, with dark-mode counterparts.
+/// The toolbar's colours, with dark-mode counterparts. One flat surface, hairline
+/// dividers, grey captions; the selected tool takes the system accent colour.
 enum RibbonStyle {
-    static let background = Color(light: 0xF5F6F7, dark: 0x2B2B2B)
-    static let tabBackground = Color(light: 0xFFFFFF, dark: 0x202020)
-    static let separator = Color(light: 0xE2E3E4, dark: 0x3C3C3C)
-    static let caption = Color(light: 0x6D6D6D, dark: 0xA0A0A0)
-    static let hover = Color(light: 0xE5F1FB, dark: 0x3A3F45)
-    static let hoverBorder = Color(light: 0xCCE4F7, dark: 0x4A5560)
-    static let selected = Color(light: 0xCCE8FF, dark: 0x25465F)
-    static let selectedBorder = Color(light: 0x99D1FF, dark: 0x3C7AAB)
-    static let swatchBorder = Color(light: 0xA0A0A0, dark: 0x707070)
+    static let background = Color(light: 0xF6F6F7, dark: 0x2B2B2D)
+    static let tabBackground = Color(light: 0xFFFFFF, dark: 0x1F1F21)
+    static let separator = Color(light: 0xE2E2E5, dark: 0x3B3B3E)
+    static let caption = Color(light: 0x6E6E73, dark: 0x9A9AA0)
+    static let hover = Color.primary.opacity(0.07)
+    static let hoverBorder = Color.clear
+    static let selected = Color.accentColor.opacity(0.16)
+    static let selectedBorder = Color.accentColor.opacity(0.55)
+    static let swatchBorder = Color.primary.opacity(0.18)
     static let statusBar = Color(light: 0xF0F0F0, dark: 0x252525)
+}
+
+/// Sizes shared by every toolbar control, so the gaps all match.
+enum ToolbarMetrics {
+    /// The height every group's controls sit in, above its caption.
+    static let content: CGFloat = 56
+    /// A square button.
+    static let button: CGFloat = 28
+    /// An icon inside a square button.
+    static let icon: CGFloat = 20
+    /// The gap between buttons.
+    static let gap: CGFloat = 4
+    static let cornerRadius: CGFloat = 6
 }
 
 extension Color {
@@ -37,33 +51,37 @@ extension Color {
     }
 }
 
-/// A captioned section of the ribbon, with a separator on its trailing edge.
-struct RibbonGroup<Content: View>: View {
+/// A captioned group of the toolbar, with a short hairline after it.
+struct ToolbarGroup<Content: View>: View {
     let title: String
+    var divider = true
     @ViewBuilder let content: Content
 
     var body: some View {
         HStack(spacing: 0) {
-            VStack(spacing: 2) {
+            VStack(spacing: 3) {
                 content
-                    .frame(maxHeight: .infinity)
+                    .frame(height: ToolbarMetrics.content)
                 Text(title)
                     .font(.system(size: 11))
                     .foregroundStyle(RibbonStyle.caption)
                     .lineLimit(1)
                     .fixedSize()
             }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 4)
-            Rectangle()
-                .fill(RibbonStyle.separator)
-                .frame(width: 1)
-                .padding(.vertical, 4)
+            .padding(.horizontal, 12)
+            .padding(.top, 6)
+            .padding(.bottom, 5)
+            if divider {
+                Rectangle()
+                    .fill(RibbonStyle.separator)
+                    .frame(width: 1, height: ToolbarMetrics.content - 4)
+                    .padding(.bottom, 14)
+            }
         }
     }
 }
 
-/// The hover/selected highlight shared by every ribbon button.
+/// The hover and selected highlight shared by every toolbar button.
 struct RibbonHighlight: ViewModifier {
     var isSelected = false
     var isEnabled = true
@@ -71,11 +89,11 @@ struct RibbonHighlight: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background(fill, in: RoundedRectangle(cornerRadius: 3))
-            .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(border, lineWidth: 1))
+            .background(fill, in: RoundedRectangle(cornerRadius: ToolbarMetrics.cornerRadius))
+            .overlay(RoundedRectangle(cornerRadius: ToolbarMetrics.cornerRadius).strokeBorder(border, lineWidth: 1))
             .contentShape(Rectangle())
             .onHover { isHovering = $0 && isEnabled }
-            .opacity(isEnabled ? 1 : 0.4)
+            .opacity(isEnabled ? 1 : 0.35)
     }
 
     private var fill: Color {
@@ -83,7 +101,7 @@ struct RibbonHighlight: ViewModifier {
     }
 
     private var border: Color {
-        isSelected ? RibbonStyle.selectedBorder : isHovering ? RibbonStyle.hoverBorder : .clear
+        isSelected ? RibbonStyle.selectedBorder : .clear
     }
 }
 
@@ -93,45 +111,9 @@ extension View {
     }
 }
 
-/// A tall button: large icon with its label underneath (Paste, Select, Brushes, Size…).
-struct RibbonLargeButton<Icon: View>: View {
+/// A square icon button; its name is the tooltip.
+struct ToolbarButton<Icon: View>: View {
     let title: String
-    var isSelected = false
-    var isEnabled = true
-    var showsMenuIndicator = false
-    let action: () -> Void
-    @ViewBuilder let icon: Icon
-
-    var body: some View {
-        Button(action: action) { label }
-            .buttonStyle(.plain)
-            .disabled(!isEnabled)
-            .help(title)
-    }
-
-    var label: some View {
-        VStack(spacing: 2) {
-            icon.frame(width: 32, height: 32)
-            Text(title)
-                .font(.system(size: 12))
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-                .fixedSize()
-            if showsMenuIndicator {
-                Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold))
-            }
-        }
-        .padding(.horizontal, 5)
-        .padding(.vertical, 3)
-        .frame(minWidth: 44, maxHeight: .infinity, alignment: .top)
-        .ribbonHighlight(isSelected: isSelected, isEnabled: isEnabled)
-    }
-}
-
-/// A one-line button: small icon and an optional label (Cut, Copy, Crop…).
-struct RibbonSmallButton<Icon: View>: View {
-    let title: String
-    var showsTitle = true
     var isSelected = false
     var isEnabled = true
     let action: () -> Void
@@ -139,15 +121,10 @@ struct RibbonSmallButton<Icon: View>: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 4) {
-                icon.frame(width: 20, height: 20)
-                if showsTitle {
-                    Text(title).font(.system(size: 12)).fixedSize()
-                }
-            }
-            .padding(.horizontal, 3)
-            .padding(.vertical, 1)
-            .ribbonHighlight(isSelected: isSelected, isEnabled: isEnabled)
+            icon
+                .frame(width: ToolbarMetrics.icon, height: ToolbarMetrics.icon)
+                .frame(width: ToolbarMetrics.button, height: ToolbarMetrics.button)
+                .ribbonHighlight(isSelected: isSelected, isEnabled: isEnabled)
         }
         .buttonStyle(.plain)
         .disabled(!isEnabled)
@@ -156,33 +133,80 @@ struct RibbonSmallButton<Icon: View>: View {
     }
 }
 
-/// The look of a small ribbon button without the button, for menus.
-struct RibbonSmallButtonLabel<Icon: View>: View {
-    let title: String
-    var showsMenuIndicator = false
+extension ToolbarButton where Icon == AnyView {
+    /// A square button with an SF Symbol.
+    init(title: String, systemImage: String, isSelected: Bool = false, isEnabled: Bool = true,
+         action: @escaping () -> Void) {
+        self.init(title: title, isSelected: isSelected, isEnabled: isEnabled, action: action) {
+            AnyView(ToolbarSymbol(name: systemImage))
+        }
+    }
+}
+
+/// An SF Symbol drawn at the toolbar's icon weight.
+struct ToolbarSymbol: View {
+    let name: String
+    var size: CGFloat = 15
+
+    var body: some View {
+        Image(systemName: name)
+            .font(.system(size: size, weight: .regular))
+            .foregroundStyle(.primary)
+    }
+}
+
+/// A small down arrow, for buttons that open a menu.
+struct MenuChevron: View {
+    var body: some View {
+        Image(systemName: "chevron.down")
+            .font(.system(size: 7, weight: .semibold))
+            .foregroundStyle(.secondary)
+    }
+}
+
+/// The look of an icon button that opens a menu: the icon with a small arrow.
+struct ToolbarMenuLabel<Icon: View>: View {
+    var isSelected = false
+    var isEnabled = true
     @ViewBuilder let icon: Icon
 
     var body: some View {
-        HStack(spacing: 4) {
-            icon.frame(width: 20, height: 20)
-            Text(title).font(.system(size: 12)).fixedSize()
-            if showsMenuIndicator {
-                Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold))
-            }
+        HStack(spacing: 2) {
+            icon.frame(width: ToolbarMetrics.icon, height: ToolbarMetrics.icon)
+            MenuChevron()
         }
-        .padding(.horizontal, 3)
-        .padding(.vertical, 1)
-        .ribbonHighlight()
+        .padding(.leading, 4)
+        .padding(.trailing, 5)
+        .frame(height: ToolbarMetrics.button)
+        .ribbonHighlight(isSelected: isSelected, isEnabled: isEnabled)
     }
 }
 
-extension RibbonSmallButton where Icon == AnyView {
-    /// A small button with an SF Symbol icon.
-    init(title: String, systemImage: String, showsTitle: Bool = true, isSelected: Bool = false,
-         isEnabled: Bool = true, tint: Color = .primary, action: @escaping () -> Void) {
-        self.init(title: title, showsTitle: showsTitle, isSelected: isSelected, isEnabled: isEnabled, action: action) {
-            AnyView(Image(systemName: systemImage).font(.system(size: 14)).foregroundStyle(tint))
+/// A tall button for a group of its own (Select, Brushes, Size): a big icon with
+/// the menu arrow underneath.
+struct ToolbarLargeLabel<Icon: View>: View {
+    var isSelected = false
+    var isEnabled = true
+    @ViewBuilder let icon: Icon
+
+    var body: some View {
+        VStack(spacing: 4) {
+            icon.frame(width: 26, height: 26)
+            MenuChevron()
         }
+        .frame(width: 42, height: ToolbarMetrics.content - 4)
+        .ribbonHighlight(isSelected: isSelected, isEnabled: isEnabled)
     }
 }
 
+/// A button that opens a menu, styled for the toolbar.
+func toolbarMenu<Items: View, Label: View>(_ title: String, @ViewBuilder items: () -> Items,
+                                           @ViewBuilder label: () -> Label) -> some View {
+    Menu(content: items, label: label)
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(title)
+        .accessibilityLabel(title)
+}

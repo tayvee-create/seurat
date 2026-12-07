@@ -16,7 +16,6 @@ struct ContentView: View {
     @AppStorage("showsStatusBar") private var showsStatusBar = true
     @AppStorage("showsGridlines") private var showsGridlines = false
     @AppStorage("showsRulers") private var showsRulers = false
-    @AppStorage(AppLayout.storageKey) private var layout = AppLayout.standard
     @State private var isFullScreen = false
     @State private var showsResizeDialog = false
     @State private var showsProperties = false
@@ -37,23 +36,11 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 0) {
             if !isFullScreen {
-                switch layout {
-                case .ribbon:
-                    Ribbon(paint: paint, editor: editor, zoom: $zoom, view: viewOptions,
-                           showsResizeDialog: $showsResizeDialog, importsImage: $importsImage, undoManager: undoManager,
-                           picture: picture, actions: actions)
-                case .sidePanel:
-                    ColourBar(paint: paint, editor: editor, undoManager: undoManager, picture: picture, actions: actions)
-                }
+                PaintToolbar(paint: paint, editor: editor, showsResizeDialog: $showsResizeDialog, importsImage: $importsImage)
             }
-            HStack(spacing: 0) {
-                if layout == .sidePanel && !isFullScreen {
-                    ToolPanel(paint: paint, editor: editor, showsResizeDialog: $showsResizeDialog, importsImage: $importsImage)
-                }
-                CanvasScrollView(editor: editor, paint: paint, status: status, zoom: $zoom, undoManager: undoManager,
-                                 showsGrid: showsGridlines, showsRulers: showsRulers && !isFullScreen)
-                    .onDrop(of: [.image, .fileURL], isTargeted: nil, perform: drop)
-            }
+            CanvasScrollView(editor: editor, paint: paint, status: status, zoom: $zoom, undoManager: undoManager,
+                             showsGrid: showsGridlines, showsRulers: showsRulers && !isFullScreen)
+                .onDrop(of: [.image, .fileURL], isTargeted: nil, perform: drop)
             if showsStatusBar && !isFullScreen {
                 StatusBar(document: document, status: status, paint: paint, zoom: $zoom, fileType: fileType)
             }
@@ -70,7 +57,13 @@ struct ContentView: View {
             fullScreenWindow.set(isFullScreen) { self.isFullScreen = false }
             #endif
         }
-        #if os(iOS)
+        .toolbar {
+            WindowToolbar(undoManager: undoManager, picture: picture, actions: actions, paint: paint,
+                          zoom: $zoom, view: viewOptions)
+        }
+        #if os(macOS)
+        .toolbar(isFullScreen ? .hidden : .automatic, for: .windowToolbar)
+        #else
         .toolbar(isFullScreen ? .hidden : .automatic, for: .navigationBar)
         .statusBarHidden(isFullScreen)
         #endif
@@ -184,7 +177,7 @@ struct ContentView: View {
     }
 }
 
-/// The View tab's show-or-hide options.
+/// The show-or-hide options, for the View menu and iPad's options menu.
 struct ViewOptions {
     @Binding var statusBar: Bool
     @Binding var gridlines: Bool
@@ -245,25 +238,18 @@ enum Zoom {
     }
 }
 
-/// The View menu: zoom, which layout to use, and the View tab's show-or-hide
-/// options (the side-panel layout has no View tab, so this is where they live).
-/// Routed to the frontmost document window.
+/// The View menu: zoom and the show-or-hide options. Routed to the frontmost
+/// document window.
 struct ZoomCommands: Commands {
     @FocusedBinding(\.zoom) private var zoom
     @FocusedBinding(\.fullScreen) private var fullScreen
     @FocusedBinding(\.smoothEdges) private var smoothEdges
-    @AppStorage(AppLayout.storageKey) private var layout = AppLayout.standard
     @AppStorage("showsStatusBar") private var showsStatusBar = true
     @AppStorage("showsGridlines") private var showsGridlines = false
     @AppStorage("showsRulers") private var showsRulers = false
 
     var body: some Commands {
         CommandGroup(after: .toolbar) {
-            Picker("Layout", selection: $layout) {
-                ForEach(AppLayout.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.inline)
-            Divider()
             Button("Zoom In") { zoom.map { zoom = Zoom.next(above: $0) } }
                 .keyboardShortcut("=")
                 .disabled(zoom == nil)

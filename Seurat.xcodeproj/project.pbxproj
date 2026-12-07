@@ -17,6 +17,7 @@
 		485CA3D1316C0387E00D74A0 /* ExportJPEGDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6719E0F97B38716749345A6F /* ExportJPEGDialog.swift */; };
 		5095CBFED9D1218053880619 /* AIEnlarger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FEBD5EAD114C901C473B048 /* AIEnlarger.swift */; };
 		56EB4E4DE5B926CA0F2BD42C /* DesktopPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2774F59C276D458502689566 /* DesktopPicture.swift */; };
+		5A139423EB51787B2E47858F /* WindowToolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B2B3A6D9FD8B590B76605A9 /* WindowToolbar.swift */; };
 		64080E11DE4CF72F8D61A58D /* SeuratEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 09EC63C80E629173F7D2716C /* SeuratEngine */; };
 		645A59E12A05C5A6B9E564E2 /* ResizeSkewDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61C8EEA5B0FF4C34BD37FAF6 /* ResizeSkewDialog.swift */; };
 		6837B75C2916AD78159C08BF /* TextBoxStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD495D22AB5B47B4E8F60740 /* TextBoxStyle.swift */; };
@@ -25,14 +26,12 @@
 		7493D3912861D2C837ED832B /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DD72ED86E2380E49FC00594 /* ContentView.swift */; };
 		82AC3B6822574B4C2C9D0E1E /* PaintState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6238E7120AE8902A3A4348B1 /* PaintState.swift */; };
 		85683D2A2686687210CB0BC1 /* TextFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BAC222D61A75D75D6BF6243 /* TextFinder.swift */; };
-		86D458934A9F55F204AA00E7 /* SidePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42F53F0323173C62DA3EDE80 /* SidePanel.swift */; };
 		872AA7AC733D6FA7B371681A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DB2DD69DCA2B7E0E6F9B13F2 /* Assets.xcassets */; };
 		8BE71628E2186EA1B15AA9DA /* SubjectFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 913982CC5A4DCDA073F2C752 /* SubjectFinder.swift */; };
 		8FB9F2AF854D6E467C356FC2 /* FoundTextDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05868521ECDD2DC19BFD83AD /* FoundTextDialog.swift */; };
 		8FFAB144C3A8E06E8EE2B13C /* BetterColours.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC0F7B14FECA5AC299B10769 /* BetterColours.swift */; };
 		90828C8E0B15F9693B04F27A /* SeuratDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 883CBC799C44A31586EF6FFE /* SeuratDocument.swift */; };
 		9938E5818146C4050A9EFF0B /* RotateDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 911085E4470D8E5F359CE887 /* RotateDialog.swift */; };
-		9AACDE7A8987020DD7F46B92 /* Ribbon.swift in Sources */ = {isa = PBXBuildFile; fileRef = D50CC2815BC4098008BF343C /* Ribbon.swift */; };
 		9C70C6F4FEC622F760485D38 /* RibbonIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C34EE4D255EC00D1D97AA17 /* RibbonIcons.swift */; };
 		A17EE732029CFB2D4F72FC7F /* CanvasEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77CB0B05CC11B7B80BA0C1CB /* CanvasEditor.swift */; };
 		AF05E98D77A98769194C4CAA /* SelectionOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF5D6D2512444CC72FC17C13 /* SelectionOverlay.swift */; };
@@ -43,7 +42,7 @@
 		E1CAA4B5B0993E01911B64D6 /* Credits.rtf in Resources */ = {isa = PBXBuildFile; fileRef = 8B8914204572ACD7814F1080 /* Credits.rtf */; };
 		E45C4AB7B1509B7E9DEAFE63 /* Enlarge4x.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = 77988D9F5A5D0D9C9369EB24 /* Enlarge4x.mlpackage */; };
 		ED3602F2279F634347A66C2C /* EditColorsDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBD1B6841188841D20B9448A /* EditColorsDialog.swift */; };
-		EF375BCA3E681962CB5AEC7B /* HomeTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4D9F64DF7DA0A8DEDED82F0 /* HomeTab.swift */; };
+		F7B3717534AE0ED96374027B /* Toolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44D0F9892EB29746B91DD332 /* Toolbar.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -56,9 +55,10 @@
 		28FBA289940C39370A878B57 /* SeuratApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeuratApp.swift; sourceTree = "<group>"; };
 		3BAC222D61A75D75D6BF6243 /* TextFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextFinder.swift; sourceTree = "<group>"; };
 		413C2822C12449D6506A861E /* CanvasTiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasTiles.swift; sourceTree = "<group>"; };
-		42F53F0323173C62DA3EDE80 /* SidePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidePanel.swift; sourceTree = "<group>"; };
+		44D0F9892EB29746B91DD332 /* Toolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Toolbar.swift; sourceTree = "<group>"; };
 		4C34EE4D255EC00D1D97AA17 /* RibbonIcons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RibbonIcons.swift; sourceTree = "<group>"; };
 		5225A8486250FB681C5A27C0 /* SmartTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartTools.swift; sourceTree = "<group>"; };
+		5B2B3A6D9FD8B590B76605A9 /* WindowToolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowToolbar.swift; sourceTree = "<group>"; };
 		61C8EEA5B0FF4C34BD37FAF6 /* ResizeSkewDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResizeSkewDialog.swift; sourceTree = "<group>"; };
 		6238E7120AE8902A3A4348B1 /* PaintState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaintState.swift; sourceTree = "<group>"; };
 		6719E0F97B38716749345A6F /* ExportJPEGDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportJPEGDialog.swift; sourceTree = "<group>"; };
@@ -72,7 +72,6 @@
 		913982CC5A4DCDA073F2C752 /* SubjectFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubjectFinder.swift; sourceTree = "<group>"; };
 		946AFC2DBCB2FCB7EC63861B /* SeuratEngine */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SeuratEngine; path = Packages/SeuratEngine; sourceTree = SOURCE_ROOT; };
 		9FEBD5EAD114C901C473B048 /* AIEnlarger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIEnlarger.swift; sourceTree = "<group>"; };
-		A4D9F64DF7DA0A8DEDED82F0 /* HomeTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeTab.swift; sourceTree = "<group>"; };
 		A8FBA7F23701F413967707E5 /* PrintAndShare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrintAndShare.swift; sourceTree = "<group>"; };
 		AC0F7B14FECA5AC299B10769 /* BetterColours.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BetterColours.swift; sourceTree = "<group>"; };
 		BE49898B7559380A9D29F633 /* CanvasScrollView+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CanvasScrollView+iOS.swift"; sourceTree = "<group>"; };
@@ -81,7 +80,6 @@
 		CBD1B6841188841D20B9448A /* EditColorsDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditColorsDialog.swift; sourceTree = "<group>"; };
 		CF5D6D2512444CC72FC17C13 /* SelectionOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionOverlay.swift; sourceTree = "<group>"; };
 		D1C288B75029669556C84A2C /* RibbonControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RibbonControls.swift; sourceTree = "<group>"; };
-		D50CC2815BC4098008BF343C /* Ribbon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ribbon.swift; sourceTree = "<group>"; };
 		DB2DD69DCA2B7E0E6F9B13F2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		E82B3E89028B025FA304565F /* ColorsGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorsGroup.swift; sourceTree = "<group>"; };
 		F5232E569D8EAA9C597A3A27 /* StatusBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBar.swift; sourceTree = "<group>"; };
@@ -120,15 +118,14 @@
 				7EC2BA99CD5A6DFAE819227F /* BrushGallery.swift */,
 				E82B3E89028B025FA304565F /* ColorsGroup.swift */,
 				CBD1B6841188841D20B9448A /* EditColorsDialog.swift */,
-				A4D9F64DF7DA0A8DEDED82F0 /* HomeTab.swift */,
 				8826D3CB9D1FEA75628A0C3E /* ImagePropertiesDialog.swift */,
 				61C8EEA5B0FF4C34BD37FAF6 /* ResizeSkewDialog.swift */,
-				D50CC2815BC4098008BF343C /* Ribbon.swift */,
 				D1C288B75029669556C84A2C /* RibbonControls.swift */,
 				4C34EE4D255EC00D1D97AA17 /* RibbonIcons.swift */,
 				911085E4470D8E5F359CE887 /* RotateDialog.swift */,
-				42F53F0323173C62DA3EDE80 /* SidePanel.swift */,
 				5225A8486250FB681C5A27C0 /* SmartTools.swift */,
+				44D0F9892EB29746B91DD332 /* Toolbar.swift */,
+				5B2B3A6D9FD8B590B76605A9 /* WindowToolbar.swift */,
 			);
 			path = Ribbon;
 			sourceTree = "<group>";
@@ -277,25 +274,24 @@
 				E45C4AB7B1509B7E9DEAFE63 /* Enlarge4x.mlpackage in Sources */,
 				485CA3D1316C0387E00D74A0 /* ExportJPEGDialog.swift in Sources */,
 				8FB9F2AF854D6E467C356FC2 /* FoundTextDialog.swift in Sources */,
-				EF375BCA3E681962CB5AEC7B /* HomeTab.swift in Sources */,
 				1EE6EF232A64F15E3071B2D0 /* ImagePropertiesDialog.swift in Sources */,
 				82AC3B6822574B4C2C9D0E1E /* PaintState.swift in Sources */,
 				B1CD8FEB3F5767285239DEA7 /* PickedColourTag.swift in Sources */,
 				6F7F3A54EBFB746431D661B8 /* PrintAndShare.swift in Sources */,
 				645A59E12A05C5A6B9E564E2 /* ResizeSkewDialog.swift in Sources */,
-				9AACDE7A8987020DD7F46B92 /* Ribbon.swift in Sources */,
 				741745A170FB568B1360F4AD /* RibbonControls.swift in Sources */,
 				9C70C6F4FEC622F760485D38 /* RibbonIcons.swift in Sources */,
 				9938E5818146C4050A9EFF0B /* RotateDialog.swift in Sources */,
 				AF05E98D77A98769194C4CAA /* SelectionOverlay.swift in Sources */,
 				3BA8DF58EAB5212E90BE8990 /* SeuratApp.swift in Sources */,
 				90828C8E0B15F9693B04F27A /* SeuratDocument.swift in Sources */,
-				86D458934A9F55F204AA00E7 /* SidePanel.swift in Sources */,
 				2C3006D62308DC7F05A382C3 /* SmartTools.swift in Sources */,
 				35236A279D5AE4AB0FE1E53F /* StatusBar.swift in Sources */,
 				8BE71628E2186EA1B15AA9DA /* SubjectFinder.swift in Sources */,
 				6837B75C2916AD78159C08BF /* TextBoxStyle.swift in Sources */,
 				85683D2A2686687210CB0BC1 /* TextFinder.swift in Sources */,
+				F7B3717534AE0ED96374027B /* Toolbar.swift in Sources */,
+				5A139423EB51787B2E47858F /* WindowToolbar.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
