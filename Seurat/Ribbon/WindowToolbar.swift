@@ -2,9 +2,8 @@ import Combine
 import SeuratEngine
 import SwiftUI
 
-/// Undo, Redo and Share in the window's title bar (the navigation bar on iPad).
-/// iPad also gets a menu with the View options and picture commands that live in
-/// the Mac's menu bar.
+/// Undo, Redo and Share in the Mac window's title bar. iPad keeps them in the
+/// paint toolbar instead (navigation-bar items kept vanishing there).
 struct WindowToolbar: ToolbarContent {
     let undoManager: UndoManager?
     let picture: SharedPicture
@@ -21,12 +20,6 @@ struct WindowToolbar: ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
             ShareLink(item: picture, preview: SharePreview(picture.name))
                 .help("Share")
-        }
-        #else
-        ToolbarItemGroup(placement: .primaryAction) {
-            UndoRedoButtons(undoManager: undoManager)
-            ShareLink(item: picture, preview: SharePreview(picture.name))
-            PictureMenu(actions: actions, paint: paint, zoom: $zoom, view: view)
         }
         #endif
     }
@@ -60,7 +53,32 @@ struct UndoRedoButtons: View {
 }
 
 #if os(iOS)
-/// iPad's View options and picture commands, which the Mac keeps in its menu bar.
+/// iPad's end of the paint toolbar: Undo, Redo, Share and a menu with the View
+/// options and picture commands, which the Mac keeps in its title and menu bars.
+struct PictureButtons: View {
+    let undoManager: UndoManager?
+    let picture: SharedPicture
+    let actions: PictureActions
+    let paint: PaintState
+    @Binding var zoom: CGFloat
+    let view: ViewOptions
+
+    var body: some View {
+        HStack(spacing: ToolbarMetrics.gap) {
+            UndoRedoButtons(undoManager: undoManager)
+                .labelStyle(.iconOnly)
+                .fixedSize()
+            ShareLink(item: picture, preview: SharePreview(picture.name)) {
+                ToolbarSymbol(name: "square.and.arrow.up")
+                    .frame(width: ToolbarMetrics.button, height: ToolbarMetrics.button)
+                    .ribbonHighlight()
+            }
+            .buttonStyle(.plain)
+            PictureMenu(actions: actions, paint: paint, zoom: $zoom, view: view)
+        }
+    }
+}
+
 private struct PictureMenu: View {
     let actions: PictureActions
     @ObservedObject var paint: PaintState
@@ -87,8 +105,13 @@ private struct PictureMenu: View {
                 Button("Print", systemImage: "printer", action: actions.print)
             }
         } label: {
-            Label("View and picture options", systemImage: "ellipsis.circle")
+            ToolbarSymbol(name: "ellipsis.circle")
+                .frame(width: ToolbarMetrics.button, height: ToolbarMetrics.button)
+                .ribbonHighlight()
         }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .accessibilityLabel("View and picture options")
     }
 }
 #endif

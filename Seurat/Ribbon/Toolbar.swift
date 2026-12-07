@@ -8,6 +8,13 @@ struct PaintToolbar: View {
     @ObservedObject var editor: CanvasEditor
     @Binding var showsResizeDialog: Bool
     @Binding var importsImage: Bool
+    #if os(iOS)
+    let undoManager: UndoManager?
+    let picture: SharedPicture
+    let actions: PictureActions
+    @Binding var zoom: CGFloat
+    let view: ViewOptions
+    #endif
 
     var body: some View {
         VStack(spacing: 0) {
@@ -27,6 +34,13 @@ struct PaintToolbar: View {
 
     private var groups: some View {
         HStack(alignment: .top, spacing: 0) {
+            #if os(iOS)
+            // First on iPad, so Undo stays in view in portrait.
+            ToolbarGroup(title: "Picture") {
+                PictureButtons(undoManager: undoManager, picture: picture, actions: actions, paint: paint,
+                               zoom: $zoom, view: view)
+            }
+            #endif
             ToolbarGroup(title: "Selection") { SelectButton(paint: paint, editor: editor, importsImage: $importsImage) }
             ToolbarGroup(title: "Image") { ImageButtons(editor: editor, showsResizeDialog: $showsResizeDialog) }
             ToolbarGroup(title: "Tools") { ToolGrid(paint: paint, editor: editor) }

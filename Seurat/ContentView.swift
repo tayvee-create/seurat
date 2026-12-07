@@ -36,7 +36,12 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 0) {
             if !isFullScreen {
+                #if os(macOS)
                 PaintToolbar(paint: paint, editor: editor, showsResizeDialog: $showsResizeDialog, importsImage: $importsImage)
+                #else
+                PaintToolbar(paint: paint, editor: editor, showsResizeDialog: $showsResizeDialog, importsImage: $importsImage,
+                             undoManager: undoManager, picture: picture, actions: actions, zoom: $zoom, view: viewOptions)
+                #endif
             }
             CanvasScrollView(editor: editor, paint: paint, status: status, zoom: $zoom, undoManager: undoManager,
                              showsGrid: showsGridlines, showsRulers: showsRulers && !isFullScreen)
