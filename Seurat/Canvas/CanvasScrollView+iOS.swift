@@ -467,11 +467,11 @@ enum CanvasStyle {
     /// The gap between the picture and the edge of the workspace.
     static let margin: CGFloat = 6
 
-    /// The soft blue-grey workspace behind the picture, darker in dark mode.
+    /// The soft grey workspace behind the picture, darker in dark mode.
     static let workspace = UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 0x1E / 255, green: 0x1F / 255, blue: 0x22 / 255, alpha: 1)
-            : UIColor(red: 0xC9 / 255, green: 0xD3 / 255, blue: 0xE2 / 255, alpha: 1)
+            : UIColor(red: 0xDE / 255, green: 0xDE / 255, blue: 0xE1 / 255, alpha: 1)
     }
 }
 #endif

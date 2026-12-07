@@ -14,9 +14,12 @@ final class PaintState: ObservableObject {
     @Published private(set) var customColors: [Color32] = []
 
     static let customColorLimit = 16
+    /// Colour 1 when a window opens: a soft teal.
+    static let startingColour = Color32(argb: 0xFF83_CED0)
     private static let smoothEdgesKey = "smoothEdges"
 
     init() {
+        settings.foreground = Self.startingColour
         settings.smoothEdges = UserDefaults.standard.object(forKey: Self.smoothEdgesKey) as? Bool ?? true
     }
 

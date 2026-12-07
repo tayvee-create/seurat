@@ -29,29 +29,31 @@ struct ColorsGroup: View {
     }
 
     /// A colour slot: a large circle with its hex code underneath; the active one
-    /// is ringed. Right-click to copy the code.
+    /// is ringed. The code is ordinary text, so it can be selected and copied
+    /// (double-click it, then ⌘C), and right-clicking the circle copies it too.
     private func slotButton(_ slot: PaintState.ColorSlot, title: String, color: Color32) -> some View {
         let isActive = paint.activeSlot == slot
-        return Button { paint.activeSlot = slot } label: {
-            VStack(spacing: 5) {
+        return VStack(spacing: 5) {
+            Button { paint.activeSlot = slot } label: {
                 ColourDot(color: color)
                     .frame(width: 28, height: 28)
                     .padding(3)
                     .overlay(Circle().strokeBorder(isActive ? Color.accentColor : .clear, lineWidth: 2))
-                Text(color.hexString)
-                    .font(.system(size: 10, design: .monospaced))
-                    .foregroundStyle(isActive ? .primary : .secondary)
-                    .fixedSize()
+                    .contentShape(Circle())
             }
-            .frame(width: 58)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .help("\(title): \(color.hexString). Click to choose colours for it; right-click to copy the code.")
+            .accessibilityLabel("\(title), \(color.hexString)")
+            .contextMenu {
+                Button("Copy hex code \(color.hexString)") { Clipboard.write(text: color.hexString) }
+            }
+            Text(color.hexString)
+                .font(.system(size: 10, design: .monospaced))
+                .foregroundStyle(isActive ? .primary : .secondary)
+                .fixedSize()
+                .textSelection(.enabled)
         }
-        .buttonStyle(.plain)
-        .help("\(title): \(color.hexString). Click to choose colours for it; right-click to copy the code.")
-        .accessibilityLabel("\(title), \(color.hexString)")
-        .contextMenu {
-            Button("Copy hex code \(color.hexString)") { Clipboard.write(text: color.hexString) }
-        }
+        .frame(width: 58)
     }
 
     private var paletteGrid: some View {
