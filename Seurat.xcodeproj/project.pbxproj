@@ -42,12 +42,14 @@
 		E1CAA4B5B0993E01911B64D6 /* Credits.rtf in Resources */ = {isa = PBXBuildFile; fileRef = 8B8914204572ACD7814F1080 /* Credits.rtf */; };
 		E45C4AB7B1509B7E9DEAFE63 /* Enlarge4x.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = 77988D9F5A5D0D9C9369EB24 /* Enlarge4x.mlpackage */; };
 		ED3602F2279F634347A66C2C /* EditColorsDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBD1B6841188841D20B9448A /* EditColorsDialog.swift */; };
+		EFD6BFDB701F3FEDE3C38CFD /* WebColours.swift in Sources */ = {isa = PBXBuildFile; fileRef = 125B8A124BA6DAA2C42E861D /* WebColours.swift */; };
 		F7B3717534AE0ED96374027B /* Toolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44D0F9892EB29746B91DD332 /* Toolbar.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		05868521ECDD2DC19BFD83AD /* FoundTextDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoundTextDialog.swift; sourceTree = "<group>"; };
 		0C3F3E3E9FA7B78A5B8CF5BD /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		125B8A124BA6DAA2C42E861D /* WebColours.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebColours.swift; sourceTree = "<group>"; };
 		18E7BFB9ED5F11E701232841 /* Seurat.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Seurat.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		1DD72ED86E2380E49FC00594 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		23837A1CB7C137BB74364F4B /* Clipboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clipboard.swift; sourceTree = "<group>"; };
@@ -125,6 +127,7 @@
 				911085E4470D8E5F359CE887 /* RotateDialog.swift */,
 				5225A8486250FB681C5A27C0 /* SmartTools.swift */,
 				44D0F9892EB29746B91DD332 /* Toolbar.swift */,
+				125B8A124BA6DAA2C42E861D /* WebColours.swift */,
 				5B2B3A6D9FD8B590B76605A9 /* WindowToolbar.swift */,
 			);
 			path = Ribbon;
@@ -291,6 +294,7 @@
 				6837B75C2916AD78159C08BF /* TextBoxStyle.swift in Sources */,
 				85683D2A2686687210CB0BC1 /* TextFinder.swift in Sources */,
 				F7B3717534AE0ED96374027B /* Toolbar.swift in Sources */,
+				EFD6BFDB701F3FEDE3C38CFD /* WebColours.swift in Sources */,
 				5A139423EB51787B2E47858F /* WindowToolbar.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

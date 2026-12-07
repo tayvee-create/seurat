@@ -1,7 +1,7 @@
 import SeuratEngine
 import SwiftUI
 
-/// The Edit colours dialog: a choice of palettes (Basic or Better colours, the Palette
+/// The Edit colours dialog: a choice of palettes (Basic, Better or Web colours, the Palette
 /// Generator, Colour harmonies, or UI palette) and the custom colours on the left, the colour
 /// wheel, luminance slider and number fields on the right, plus a hex field.
 /// OK sets the selected colour slot and adds the colour to the custom colours.
@@ -20,6 +20,7 @@ struct EditColorsDialog: View {
     /// visits, so they stay put even when a tab's name changes.
     enum Palette: String, CaseIterable {
         case paint = "Paint colours", better = "Better colours"
+        case web = "Web colours"
         case generator = "Palette Generator"
         case harmonies = "Colours that go"
         case ui = "UI palette"
@@ -122,6 +123,7 @@ struct EditColorsDialog: View {
                                 case .harmonies: harmonyGrid
                                 case .ui: uiPaletteGrid
                                 case .accessible: accessibleGrid
+                                case .web: webGrid
                                 }
                             }
                         customColours
@@ -231,6 +233,36 @@ struct EditColorsDialog: View {
         }
         // Lines up with the custom colour grid.
         .padding(.leading, 8)
+    }
+
+    /// Web colours: the web's named colours, a row per family, with the colour's
+    /// name underneath (if it has one), ready to select and copy into CSS.
+    private var webGrid: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(WebColours.families, id: \.name) { family in
+                HStack(spacing: 4) {
+                    Text(family.name)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 52, alignment: .trailing)
+                    ForEach(family.colours, id: \.name) { entry in
+                        swatchButton(entry.colour, name: WebColours.label(for: entry.name))
+                    }
+                }
+            }
+            HStack(spacing: 8) {
+                if let name = WebColours.name(of: color) {
+                    Text(WebColours.label(for: name))
+                        .font(.system(size: 12, design: .monospaced))
+                        .textSelection(.enabled)
+                    Text(color.hexString).foregroundStyle(.secondary)
+                } else {
+                    Text("\(color.hexString) has no web name. Pick a colour above to see its name.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(.leading, 56)
+            .padding(.top, 6)
+        }
     }
 
     /// Palette Generator: twelve colours round the wheel with the reference's own
