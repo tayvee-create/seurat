@@ -110,30 +110,46 @@ struct StatusBar: View {
 /// background exactly as saving does.
 final class FileSizeModel: ObservableObject {
     @Published private(set) var bytes: Int?
-    private var generation = 0
     private var subscription: AnyCancellable?
+    private weak var document: SeuratDocument?
+    private var type = UTType.png
+    /// Whether an encode is running. Only one runs at a time: on a big picture each
+    /// takes seconds and a full copy of the pixels, so they mustn't pile up.
+    private var isMeasuring = false
+    /// Set when the picture changes during an encode, whose answer is then out of
+    /// date: the picture is measured again, as it is by then, once it finishes.
+    private var isOutOfDate = false
 
     /// Measures `document` now, then again whenever drawing pauses (not on every
     /// pointer movement).
     func watch(_ document: SeuratDocument, as type: UTType) {
-        measure(document.bitmap, as: type)
+        self.document = document
+        self.type = type
+        measure()
         subscription = document.objectWillChange
             .debounce(for: .milliseconds(400), scheduler: RunLoop.main)
-            .sink { [weak self, weak document] _ in
-                guard let document else { return }
-                self?.measure(document.bitmap, as: type)
-            }
+            .sink { [weak self] _ in self?.measure() }
     }
 
-    func measure(_ bitmap: Bitmap, as type: UTType) {
-        generation += 1
-        let generation = generation
+    private func measure() {
+        guard let bitmap = document?.bitmap else { return }
+        guard !isMeasuring else {
+            isOutOfDate = true
+            return
+        }
+        isMeasuring = true
+        isOutOfDate = false
+        let type = type
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let count = bitmap.encoded(as: type)?.count
             DispatchQueue.main.async {
-                // A newer measurement has started; this one is out of date.
-                guard let self, generation == self.generation else { return }
-                self.bytes = count
+                guard let self else { return }
+                self.isMeasuring = false
+                if self.isOutOfDate {
+                    self.measure()
+                } else {
+                    self.bytes = count
+                }
             }
         }
     }

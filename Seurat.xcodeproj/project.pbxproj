@@ -36,6 +36,7 @@
 		A17EE732029CFB2D4F72FC7F /* CanvasEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77CB0B05CC11B7B80BA0C1CB /* CanvasEditor.swift */; };
 		AF05E98D77A98769194C4CAA /* SelectionOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF5D6D2512444CC72FC17C13 /* SelectionOverlay.swift */; };
 		B1CD8FEB3F5767285239DEA7 /* PickedColourTag.swift in Sources */ = {isa = PBXBuildFile; fileRef = C150460498902A52A60DC334 /* PickedColourTag.swift */; };
+		B7560A85C71CE240DDDEE0DA /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 35A8FC5BEAA3B3674F19362E /* PrivacyInfo.xcprivacy */; };
 		BF954F8D4497E78BD485AF10 /* CanvasScrollView+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = C60CEFC1B577076767667B15 /* CanvasScrollView+macOS.swift */; };
 		C32B3B48AECA8EBEEF15BD6C /* Clipboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23837A1CB7C137BB74364F4B /* Clipboard.swift */; };
 		C38B48AF1AA564930ED435CA /* BrushGallery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EC2BA99CD5A6DFAE819227F /* BrushGallery.swift */; };
@@ -55,6 +56,7 @@
 		23837A1CB7C137BB74364F4B /* Clipboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clipboard.swift; sourceTree = "<group>"; };
 		2774F59C276D458502689566 /* DesktopPicture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopPicture.swift; sourceTree = "<group>"; };
 		28FBA289940C39370A878B57 /* SeuratApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeuratApp.swift; sourceTree = "<group>"; };
+		35A8FC5BEAA3B3674F19362E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		3BAC222D61A75D75D6BF6243 /* TextFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextFinder.swift; sourceTree = "<group>"; };
 		413C2822C12449D6506A861E /* CanvasTiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasTiles.swift; sourceTree = "<group>"; };
 		44D0F9892EB29746B91DD332 /* Toolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Toolbar.swift; sourceTree = "<group>"; };
@@ -158,6 +160,7 @@
 				0C3F3E3E9FA7B78A5B8CF5BD /* Info.plist */,
 				6238E7120AE8902A3A4348B1 /* PaintState.swift */,
 				A8FBA7F23701F413967707E5 /* PrintAndShare.swift */,
+				35A8FC5BEAA3B3674F19362E /* PrivacyInfo.xcprivacy */,
 				28FBA289940C39370A878B57 /* SeuratApp.swift */,
 				883CBC799C44A31586EF6FFE /* SeuratDocument.swift */,
 				F5232E569D8EAA9C597A3A27 /* StatusBar.swift */,
@@ -252,6 +255,7 @@
 			files = (
 				872AA7AC733D6FA7B371681A /* Assets.xcassets in Resources */,
 				E1CAA4B5B0993E01911B64D6 /* Credits.rtf in Resources */,
+				B7560A85C71CE240DDDEE0DA /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

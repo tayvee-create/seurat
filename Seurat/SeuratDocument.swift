@@ -1,4 +1,3 @@
-import ImageIO
 import SeuratEngine
 import SwiftUI
 import UniformTypeIdentifiers
@@ -45,11 +44,7 @@ final class SeuratDocument: ReferenceFileDocument {
         guard let data = configuration.file.regularFileContents else {
             throw CocoaError(.fileReadCorruptFile)
         }
-        if let source = CGImageSourceCreateWithData(data as CFData, nil),
-           let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-           let width = properties[kCGImagePropertyPixelWidth] as? Int,
-           let height = properties[kCGImagePropertyPixelHeight] as? Int,
-           max(width, height) > CanvasEditor.maximumSide {
+        if let size = Bitmap.pixelSize(ofImageData: data), max(size.width, size.height) > CanvasEditor.maximumSide {
             throw CocoaError(.fileReadTooLarge)
         }
         guard let bitmap = Bitmap(imageData: data) else {
@@ -76,9 +71,14 @@ final class SeuratDocument: ReferenceFileDocument {
 
     private var pendingRedraw = PendingRedraw.everything
 
+    /// Goes up with every edit, so work that runs in the background (the subject
+    /// finder) can tell whether the picture changed while it ran.
+    private(set) var changeCount = 0
+
     /// An edit that may change any pixel, or the picture's size.
     func edit(_ change: (inout Bitmap) -> Void) {
         objectWillChange.send()
+        changeCount += 1
         change(&bitmap)
         pendingRedraw = .everything
     }
@@ -87,6 +87,7 @@ final class SeuratDocument: ReferenceFileDocument {
     /// screen only redraws that part. Strokes and live shapes use this.
     func edit(changing change: (inout Bitmap) -> PixelRect?) {
         objectWillChange.send()
+        changeCount += 1
         guard let region = change(&bitmap) else {
             pendingRedraw = .everything
             return
@@ -117,7 +118,9 @@ final class SeuratDocument: ReferenceFileDocument {
         guard let undoManager else { return nil }
         let record = UndoRecord(previous)
         if compactNow { record.compact(against: bitmap) }
-        undoManager.registerUndo(withTarget: self) { document in
+        // Weak, because the undo manager keeps this handler: a strong capture would
+        // make it keep itself, and with it every undo step, after the window closes.
+        undoManager.registerUndo(withTarget: self) { [weak undoManager] document in
             let current = document.bitmap
             document.edit { $0 = record.restored(from: current) }
             document.registerUndo(restoring: current, actionName: actionName, undoManager: undoManager)

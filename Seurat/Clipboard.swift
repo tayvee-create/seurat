@@ -32,15 +32,29 @@ enum Clipboard {
         #endif
     }
 
-    /// The clipboard's image, flattened onto white, or nil if it doesn't hold one.
+    /// The clipboard's image, upright and flattened onto white, or nil if it
+    /// doesn't hold one.
     static func readImage() -> Bitmap? {
         #if os(macOS)
-        guard let image = NSImage(pasteboard: NSPasteboard.general),
+        // The image file's own bytes first, so its orientation tag is honoured and
+        // its pixels arrive exactly; anything else through NSImage.
+        let pasteboard = NSPasteboard.general
+        // A file copied in Finder is pasted from the file, not the icon copied with it.
+        if let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
+           let url = urls.first {
+            return (try? Data(contentsOf: url)).flatMap { Bitmap(imageData: $0) }
+        }
+        for type in [NSPasteboard.PasteboardType.png, .tiff, NSPasteboard.PasteboardType("public.jpeg"),
+                     NSPasteboard.PasteboardType("public.heic")] {
+            if let data = pasteboard.data(forType: type), let bitmap = Bitmap(imageData: data) { return bitmap }
+        }
+        guard let image = NSImage(pasteboard: pasteboard),
               let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
         return Bitmap(cgImage: cgImage)
         #else
         guard let image = UIPasteboard.general.image else { return nil }
-        if let cgImage = image.cgImage { return Bitmap(cgImage: cgImage) }
+        // A UIImage's pixels can be stored turned, with the turn in imageOrientation.
+        if let cgImage = image.cgImage { return Bitmap(cgImage: cgImage, orientation: CGImagePropertyOrientation(image.imageOrientation)) }
         return image.pngData().flatMap { Bitmap(imageData: $0) }
         #endif
     }
@@ -83,3 +97,22 @@ enum Clipboard {
         #endif
     }
 }
+
+#if os(iOS)
+extension CGImagePropertyOrientation {
+    /// The same turn or mirror as UIKit's orientation.
+    init(_ orientation: UIImage.Orientation) {
+        switch orientation {
+        case .up: self = .up
+        case .upMirrored: self = .upMirrored
+        case .down: self = .down
+        case .downMirrored: self = .downMirrored
+        case .left: self = .left
+        case .leftMirrored: self = .leftMirrored
+        case .right: self = .right
+        case .rightMirrored: self = .rightMirrored
+        @unknown default: self = .up
+        }
+    }
+}
+#endif

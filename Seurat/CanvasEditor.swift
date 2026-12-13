@@ -459,8 +459,54 @@ final class CanvasEditor: ObservableObject {
 
     /// Pastes the clipboard's image, if it has one.
     func pasteFromClipboard() {
+        #if os(macOS)
+        // Refused before decoding: a huge image could run out of memory first.
+        if let size = Clipboard.imagePixelSize, max(size.width, size.height) > Self.maximumSide {
+            NSSound.beep()
+            return
+        }
+        #endif
         guard let image = Clipboard.readImage() else { return }
         paste(image)
+    }
+
+    /// The picture in an image file's data, or nil if it isn't one or is bigger
+    /// than the canvas can be. The size is read from the file's header first, so a
+    /// huge picture is refused before decoding it could run out of memory.
+    static func decodeImage(_ data: Data) -> Bitmap? {
+        guard let size = Bitmap.pixelSize(ofImageData: data),
+              max(size.width, size.height) <= maximumSide else { return nil }
+        return Bitmap(imageData: data)
+    }
+
+    /// Pastes the picture in an image file's data (a drop), decoding it in the
+    /// background. Beeps if it isn't a picture Seurat can paste.
+    func paste(imageData data: Data, actionName: String) {
+        paste(actionName: actionName) { Self.decodeImage(data) }
+    }
+
+    /// Pastes the picture in an image file (Paste From), reading and decoding it in
+    /// the background, so a big file doesn't freeze the window.
+    func paste(imageAt url: URL, actionName: String) {
+        paste(actionName: actionName) {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            return (try? Data(contentsOf: url)).flatMap(Self.decodeImage)
+        }
+    }
+
+    private func paste(actionName: String, decode: @escaping @Sendable () -> Bitmap?) {
+        Task { @MainActor [weak self] in
+            let image = await Task.detached(priority: .userInitiated, operation: decode).value
+            guard let self else { return }
+            guard let image else {
+                #if os(macOS)
+                NSSound.beep()
+                #endif
+                return
+            }
+            paste(image, actionName: actionName)
+        }
     }
 
     /// Floats `image` at the top-left of the visible picture, growing the picture if
@@ -527,6 +573,9 @@ final class CanvasEditor: ObservableObject {
             origin = PixelPoint(x: 0, y: 0)
         }
         isFindingSubject = true
+        // The finder works in the background while editing carries on. Its answer is
+        // for the picture as it was, so it's only used if nothing has changed since.
+        let changeCount = document.changeCount
         Task { @MainActor in
             defer { isFindingSubject = false }
             let mask: [UInt8]?
@@ -538,6 +587,10 @@ final class CanvasEditor: ObservableObject {
             }
             guard let mask, let box = SubjectCutout.subjectBounds(of: mask, width: source.width, height: source.height) else {
                 subjectProblem = "Seurat couldn't find a clear subject. Try selecting the area around it first."
+                return
+            }
+            if action != .copy, document.changeCount != changeCount {
+                subjectProblem = "The picture changed while Seurat was looking for the subject, so it was left as it is. Please try again."
                 return
             }
             switch action {
@@ -707,6 +760,17 @@ final class CanvasEditor: ObservableObject {
         undoObservers = [Notification.Name.NSUndoManagerWillUndoChange, .NSUndoManagerWillRedoChange].map { name in
             center.publisher(for: name, object: undoManager).sink { [weak self] _ in
                 guard let self, hasLiveItem else { return }
+                // A live item already drawn on the picture but without an undo step yet
+                // (a curve still being bent, a polygon still gaining corners) comes off
+                // first, so the undo starts from the picture without it rather than
+                // leaving it baked in.
+                if !liveUndoRegistered {
+                    if let session = shapeSession {
+                        document.edit { $0 = session.original }
+                    } else if let session = selectionSession, session.isModified {
+                        document.edit { $0 = session.original }
+                    }
+                }
                 shapeSession = nil
                 selectionSession = nil
                 liveUndoRecord = nil

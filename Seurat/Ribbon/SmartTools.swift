@@ -80,7 +80,7 @@ private struct PlaygroundButton: View {
                 ToolbarSymbol(name: "wand.and.sparkles")
             }
             .imagePlaygroundSheet(isPresented: $isPresented, sourceImage: startingPoint) { url in
-                guard let data = try? Data(contentsOf: url), var image = Bitmap(imageData: data) else { return }
+                guard let data = try? Data(contentsOf: url), var image = CanvasEditor.decodeImage(data) else { return }
                 // Image Playground makes big pictures (2048 pixels square); shrink one
                 // to fit inside the picture rather than growing the picture round it.
                 let picture = editor.document.bitmap

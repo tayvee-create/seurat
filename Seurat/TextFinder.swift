@@ -1,6 +1,6 @@
 import Foundation
 import SeuratEngine
-import Vision
+@preconcurrency import Vision
 
 /// Reads the words in a picture (a sign, a document, a screenshot) with the
 /// system's own text recognition, the one behind Live Text. It runs on the Mac or

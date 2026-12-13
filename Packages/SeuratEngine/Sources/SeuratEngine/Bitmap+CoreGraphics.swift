@@ -21,24 +21,62 @@ extension Bitmap {
     static let bitmapInfo = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
     static let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
 
-    /// Decodes any image format ImageIO understands. Transparent areas are flattened
-    /// onto white, because a classic bitmap has no alpha channel.
+    /// Decodes any image format ImageIO understands, turned upright as its
+    /// orientation tag says (phone photos are often stored sideways and tagged).
+    /// Transparent areas are flattened onto white, because a classic bitmap has no
+    /// alpha channel.
     public init?(imageData: Data) {
         guard let source = CGImageSourceCreateWithData(imageData as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
-        self.init(cgImage: image)
+        self.init(cgImage: image, orientation: Self.orientation(of: source))
     }
 
-    public init?(cgImage image: CGImage) {
-        let width = image.width, height = image.height
-        guard width > 0, height > 0 else { return nil }
+    /// The upright size of the image in `imageData`, read from its header without
+    /// decoding it, so callers can refuse a huge picture before it fills memory.
+    public static func pixelSize(ofImageData imageData: Data) -> (width: Int, height: Int)? {
+        guard let source = CGImageSourceCreateWithData(imageData as CFData, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Int,
+              let height = properties[kCGImagePropertyPixelHeight] as? Int else { return nil }
+        return orientation(of: source).isQuarterTurn ? (height, width) : (width, height)
+    }
+
+    private static func orientation(of source: CGImageSource) -> CGImagePropertyOrientation {
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let raw = (properties?[kCGImagePropertyOrientation] as? NSNumber)?.uint32Value ?? 1
+        return CGImagePropertyOrientation(rawValue: raw) ?? .up
+    }
+
+    /// `image` drawn upright: `orientation` says how its stored pixels must be
+    /// turned or mirrored to be seen the right way up. Pixels are moved, never
+    /// resampled, so a lossless file keeps its exact colours.
+    public init?(cgImage image: CGImage, orientation: CGImagePropertyOrientation = .up) {
+        let stored = (width: image.width, height: image.height)
+        guard stored.width > 0, stored.height > 0 else { return nil }
+        let width = orientation.isQuarterTurn ? stored.height : stored.width
+        let height = orientation.isQuarterTurn ? stored.width : stored.height
         var pixels = [UInt32](repeating: Color32.white.argb, count: width * height)
         let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
             guard let context = CGContext(data: buffer.baseAddress, width: width, height: height,
                                           bitsPerComponent: 8, bytesPerRow: width * 4,
                                           space: Self.colorSpace, bitmapInfo: Self.bitmapInfo) else { return false }
             context.interpolationQuality = .none
-            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            // Core Graphics is y-up here; turn first, then mirror, as the tag describes.
+            let w = CGFloat(width), h = CGFloat(height)
+            var transform = CGAffineTransform.identity
+            switch orientation {
+            case .down, .downMirrored: transform = transform.translatedBy(x: w, y: h).rotated(by: .pi)
+            case .left, .leftMirrored: transform = transform.translatedBy(x: w, y: 0).rotated(by: .pi / 2)
+            case .right, .rightMirrored: transform = transform.translatedBy(x: 0, y: h).rotated(by: -.pi / 2)
+            default: break
+            }
+            switch orientation {
+            case .upMirrored, .downMirrored: transform = transform.translatedBy(x: w, y: 0).scaledBy(x: -1, y: 1)
+            case .leftMirrored, .rightMirrored: transform = transform.translatedBy(x: h, y: 0).scaledBy(x: -1, y: 1)
+            default: break
+            }
+            context.concatenate(transform)
+            context.draw(image, in: CGRect(x: 0, y: 0, width: stored.width, height: stored.height))
             return true
         }
         guard drawn else { return nil }
@@ -89,6 +127,16 @@ extension Bitmap {
         let options: [CFString: Any] = type.conforms(to: .jpeg) || type.conforms(to: .heic) ? [kCGImageDestinationLossyCompressionQuality: 0.92] : [:]
         CGImageDestinationAddImage(destination, makeCGImage(), options as CFDictionary)
         return CGImageDestinationFinalize(destination) ? data as Data : nil
+    }
+}
+
+extension CGImagePropertyOrientation {
+    /// Orientations 5 to 8 turn the picture a quarter, swapping width and height.
+    var isQuarterTurn: Bool {
+        switch self {
+        case .left, .leftMirrored, .right, .rightMirrored: true
+        default: false
+        }
     }
 }
 

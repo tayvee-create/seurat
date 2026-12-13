@@ -22,6 +22,8 @@ targets:
     type: application
     supportedDestinations: [macOS, iOS]
     sources:
+      # Everything in Seurat/, including PrivacyInfo.xcprivacy (the App Store privacy
+      # manifest), which XcodeGen copies in as a resource.
       - Seurat
     dependencies:
       - package: SeuratEngine

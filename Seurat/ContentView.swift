@@ -100,11 +100,7 @@ struct ContentView: View {
         // Paste from: an image file dropped in as a floating selection.
         .fileImporter(isPresented: $importsImage, allowedContentTypes: [.image]) { result in
             guard case .success(let url) = result else { return }
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            if let data = try? Data(contentsOf: url), let image = Bitmap(imageData: data) {
-                editor.paste(image, actionName: "Paste From")
-            }
+            editor.paste(imageAt: url, actionName: "Paste From")
         }
         #if os(macOS)
         .frame(minWidth: 720, minHeight: 480)
@@ -152,8 +148,8 @@ struct ContentView: View {
         guard let provider = providers.first else { return false }
         let editor = editor
         func paste(_ data: Data?) {
-            guard let data, let image = Bitmap(imageData: data) else { return }
-            DispatchQueue.main.async { editor.paste(image, actionName: "Drop") }
+            guard let data else { return }
+            DispatchQueue.main.async { editor.paste(imageData: data, actionName: "Drop") }
         }
         if let type = provider.registeredTypeIdentifiers.first(where: { UTType($0)?.conforms(to: .image) == true }) {
             provider.loadDataRepresentation(forTypeIdentifier: type) { data, _ in paste(data) }
