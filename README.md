@@ -2,9 +2,24 @@
 
 A free recreation of the Windows 10-era bitmap painter (ribbon interface) for Mac and iPad, with Apple Pencil support. Smooth drawing by default, with a pixel-sharp option for a retro look. Named after Georges Seurat, whose pointillism was pixel art a century early.
 
+- **The classic ribbon painter**: pencil, fill, text, eraser, brushes, 15 shapes that stay editable after drawing, selections, crop, resize, skew and rotate
+- **Smooth or pixel-sharp**: anti-aliased drawing by default, or crisp pixels for a retro look
+- **Smart tools on the device**: lift a subject out or remove its background, copy the text in a picture, and AI Enlarge to make pictures bigger without blurring
+- **Opens and saves** PNG, JPEG, GIF, BMP, TIFF and HEIC, with photos turned the right way up
+- **A toolbar that fits the window**, from a big display down to a small one
+
+**[⬇ Download Seurat for Mac](https://github.com/tayvee-create/seurat/releases/latest/download/Seurat.dmg)**: free, signed and notarised, for macOS 14 or later.
+
 Coming to the Mac App Store as **Seurat Paint**. Support and privacy: [rowlands.wales/seurat](https://rowlands.wales/seurat/).
 
 ![Seurat on the Mac](appstore/mac-screenshots/1-paint.png)
+
+## Download
+
+**[⬇ Download Seurat for Mac](https://github.com/tayvee-create/seurat/releases/latest/download/Seurat.dmg)** (always the latest version). It runs on macOS 14 Sonoma or later, on Apple silicon and Intel Macs. Release notes and older versions are on the [Releases page](https://github.com/tayvee-create/seurat/releases).
+
+1. Open the `.dmg` and drag Seurat onto the Applications folder.
+2. Open Seurat. It's signed and notarised by Apple, so it opens straight away with no security warning.
 
 ## Layout
 
@@ -19,6 +34,8 @@ xcodegen generate
 xcodebuild -scheme Seurat -destination 'platform=macOS' -derivedDataPath build CODE_SIGN_IDENTITY=- build
 xcodebuild -scheme Seurat -destination 'platform=iOS Simulator,name=iPad Pro 13-inch (M5)' -derivedDataPath build build
 ```
+
+`scripts/build-dmg.sh` makes the signed, notarised download (`build/Seurat-<version>.dmg` and `build/Seurat.dmg`).
 
 ## Milestones
 
