@@ -9,7 +9,7 @@ A free recreation of the Windows 10-era ribbon bitmap painter for Mac (and later
 ## Layout
 
 - `Packages/SeuratEngine/` — UI-free drawing engine: `Bitmap` (premultiplied 0xAARRGGBB pixels), tools, `ShapeSession`, `SelectionSession`, brushes, transforms, file formats. Has the unit tests.
-- `Seurat/` — the SwiftUI document app. `CanvasEditor` turns pointer input into engine calls and owns undo; `Seurat/Canvas/` holds the platform canvas views; `Seurat/Ribbon/` the toolbar (`Toolbar.swift`, one row of captioned groups, with Undo, Redo and Share first; the Mac window has no toolbar of its own, as one hid the window buttons in full screen) and the dialogs.
+- `Seurat/` — the SwiftUI document app. `CanvasEditor` turns pointer input into engine calls and owns undo; `Seurat/Canvas/` holds the platform canvas views; `Seurat/Ribbon/` the toolbar (`Toolbar.swift`, one row of captioned groups, with Undo, Redo and Share first, that fits the window by taking the first of its regular, compact, tight and narrow layouts that fits, then scrolling; the Mac window has no toolbar of its own, as one hid the window buttons in full screen) and the dialogs.
 - `project.yml` — xcodegen spec. The `.xcodeproj` is generated: edit `project.yml`, then run `xcodegen generate`. Never hand-edit `project.pbxproj`.
 
 ## Commands

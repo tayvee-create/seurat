@@ -38,6 +38,40 @@ final class PaintState: ObservableObject {
     func select(_ newTool: Tool) {
         if newTool != tool { previousTool = tool }
         tool = newTool
+        if newTool.isShape { noteShapeUsed(newTool) }
+    }
+
+    // MARK: Recent shapes
+
+    /// How many shapes the toolbar shows; the rest are a click away in its menu.
+    static let recentShapeCount = 4
+    private static let recentShapesKey = "recentShapes"
+
+    /// The shapes shown in the toolbar, remembered between launches.
+    @Published private(set) var recentShapes: [Tool] = PaintState.savedRecentShapes()
+
+    private static func savedRecentShapes() -> [Tool] {
+        let saved = (UserDefaults.standard.stringArray(forKey: recentShapesKey) ?? []).compactMap(Tool.init(rawValue:))
+            .filter(\.isShape)
+        // Topped up from the gallery's start, so there are always four.
+        let filled = saved + Tool.shapes.filter { !saved.contains($0) }
+        return Array(filled.prefix(recentShapeCount))
+    }
+
+    /// The shown shapes, most recently used first.
+    private lazy var shapeUse: [Tool] = recentShapes
+
+    /// A shape from the full gallery takes the place of the shown one used longest
+    /// ago. The others keep their places, so the buttons don't shuffle under the
+    /// pointer.
+    private func noteShapeUsed(_ shape: Tool) {
+        shapeUse.removeAll { $0 == shape }
+        if !recentShapes.contains(shape), let oldest = shapeUse.last, let slot = recentShapes.firstIndex(of: oldest) {
+            shapeUse.removeLast()
+            recentShapes[slot] = shape
+        }
+        shapeUse.insert(shape, at: 0)
+        UserDefaults.standard.set(recentShapes.map(\.rawValue), forKey: Self.recentShapesKey)
     }
 
     /// Apple Pencil double-tap or squeeze set to "switch to eraser": eraser and back.

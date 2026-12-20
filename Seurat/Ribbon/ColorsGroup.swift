@@ -2,9 +2,12 @@ import SeuratEngine
 import SwiftUI
 
 /// Colour 1 and Colour 2 with their hex codes, the palette, the custom colours
-/// and Edit colours.
+/// and Edit colours. In a narrow window the palette and custom colours fold into a
+/// button that shows them in a popover.
 struct ColorsGroup: View {
     @ObservedObject var paint: PaintState
+    @Environment(\.toolbarLayout) private var layout
+    @State private var showsPalettePopover = false
 
     /// The standard two rows of ten.
     static let palette: [[Color32]] = [
@@ -24,7 +27,11 @@ struct ColorsGroup: View {
                 slotButton(.one, title: "Colour 1", color: paint.settings.foreground)
                 slotButton(.two, title: "Colour 2", color: paint.settings.background)
             }
-            paletteGrid
+            if layout == .regular {
+                paletteGrid
+            } else {
+                foldedPalette
+            }
             EditColorsButton(paint: paint)
         }
     }
@@ -48,13 +55,42 @@ struct ColorsGroup: View {
             .contextMenu {
                 Button("Copy hex code \(color.hexString)") { Clipboard.write(text: color.hexString) }
             }
-            Text(color.hexString)
-                .font(.system(size: 10, design: .monospaced))
-                .foregroundStyle(isActive ? .primary : .secondary)
-                .fixedSize()
-                .textSelection(.enabled)
+            if layout < .tight {
+                Text(color.hexString)
+                    .font(.system(size: 10, design: .monospaced))
+                    .foregroundStyle(isActive ? .primary : .secondary)
+                    .fixedSize()
+                    .textSelection(.enabled)
+            }
         }
-        .frame(width: 58)
+        .frame(width: layout >= .tight ? 40 : 58)
+    }
+
+    /// The folded palette: a few of its colours, with the arrow for the rest.
+    private var foldedPalette: some View {
+        Button { showsPalettePopover = true } label: {
+            ToolbarLargeLabel {
+                Grid(horizontalSpacing: 2, verticalSpacing: 2) {
+                    ForEach(0..<2, id: \.self) { row in
+                        GridRow {
+                            ForEach([3, 5, 7], id: \.self) { column in
+                                RoundedSwatch(color: Self.palette[row][column], cornerRadius: 2)
+                                    .frame(width: 8, height: 8)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .help("Palette and custom colours")
+        .accessibilityLabel("Palette and custom colours")
+        .popover(isPresented: $showsPalettePopover, arrowEdge: .bottom) {
+            paletteGrid
+                .padding(10)
+                .presentationCompactAdaptation(.popover)
+                .presentationBackground(RibbonStyle.background)
+        }
     }
 
     private var paletteGrid: some View {
@@ -83,7 +119,10 @@ struct ColorsGroup: View {
     }
 
     private func paletteButton(_ color: Color32) -> some View {
-        Button { paint.choose(color) } label: {
+        Button {
+            paint.choose(color)
+            showsPalettePopover = false
+        } label: {
             RoundedSwatch(color: color)
                 .frame(width: Self.swatch.width, height: Self.swatch.height)
                 .padding(1)

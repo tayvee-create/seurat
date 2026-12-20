@@ -56,6 +56,7 @@ struct ToolbarGroup<Content: View>: View {
     let title: String
     var divider = true
     @ViewBuilder let content: Content
+    @Environment(\.toolbarLayout) private var layout
 
     var body: some View {
         HStack(spacing: 0) {
@@ -68,7 +69,7 @@ struct ToolbarGroup<Content: View>: View {
                     .lineLimit(1)
                     .fixedSize()
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, layout >= .tight ? 7 : 12)
             .padding(.top, 6)
             .padding(.bottom, 5)
             if divider {

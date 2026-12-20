@@ -3,6 +3,11 @@ import SwiftUI
 
 /// The one toolbar across the top of the window, on the Mac and iPad: icons with
 /// tooltips, in captioned groups. The Text group appears while the Text tool is in use.
+///
+/// It fits itself to the window: the roomiest layout that fits is shown, the
+/// palette folds into a button when space runs short, then the groups close up and
+/// the colour codes go, then the Image and Smart groups fold into menus, and only a
+/// window too narrow even for that scrolls sideways.
 struct PaintToolbar: View {
     @ObservedObject var paint: PaintState
     @ObservedObject var editor: CanvasEditor
@@ -14,26 +19,26 @@ struct PaintToolbar: View {
     @Binding var zoom: CGFloat
     let view: ViewOptions
 
-    /// The width of the groups without the Text group, and of the Text group, measured.
-    @State private var baseWidth: CGFloat = 0
+    /// The width of the groups as shown, and of the Text group among them, measured.
+    @State private var rowWidth: CGFloat = 0
     @State private var textWidth: CGFloat = 0
 
     var body: some View {
         VStack(spacing: 0) {
             GeometryReader { proxy in
-                ScrollView(.horizontal, showsIndicators: false) {
-                    groups
-                        .padding(.horizontal, 6)
-                        .measureWidth(into: Binding { baseWidth } set: { width in
-                            // Measured only while the Text group is away, so showing it
-                            // never waits on a new measurement.
-                            if paint.tool != .text { baseWidth = width }
-                        })
-                        .padding(.leading, leadingInset(in: proxy.size.width))
-                        // Hidden until measured, so it doesn't open off to one side.
-                        .opacity(baseWidth > 0 ? 1 : 0)
-                        .frame(minWidth: proxy.size.width, alignment: .leading)
+                // The first that fits the width is shown.
+                ViewThatFits(in: .horizontal) {
+                    row(.regular, in: proxy.size.width)
+                    row(.compact, in: proxy.size.width)
+                    row(.tight, in: proxy.size.width)
+                    row(.narrow, in: proxy.size.width)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        groups(.narrow)
+                            .padding(.horizontal, 6)
+                            .measureWidth(into: $rowWidth)
+                    }
                 }
+                .frame(width: proxy.size.width, alignment: .leading)
             }
             .frame(height: ToolbarMetrics.content + 28)
             Rectangle().fill(RibbonStyle.separator).frame(height: 1)
@@ -41,15 +46,27 @@ struct PaintToolbar: View {
         .background(RibbonStyle.background)
     }
 
-    /// Centred in a wide window, as if the Text group weren't there: it opens to the
-    /// right, so choosing the Text tool doesn't slide the buttons under the pointer.
-    /// Moves left only as far as it must to fit, and scrolls in a narrow window.
-    private func leadingInset(in available: CGFloat) -> CGFloat {
-        let width = baseWidth + (paint.tool == .text ? textWidth : 0)
-        return max(0, min((available - baseWidth) / 2, available - width))
+    /// One layout at its natural width, centred in the space. The centring is an
+    /// offset, which doesn't change the width ViewThatFits sees.
+    private func row(_ layout: ToolbarLayout, in available: CGFloat) -> some View {
+        groups(layout)
+            .padding(.horizontal, 6)
+            .fixedSize()
+            .measureWidth(into: $rowWidth)
+            .offset(x: leadingInset(in: available))
+            // Hidden until measured, so it doesn't open off to one side.
+            .opacity(rowWidth > 0 ? 1 : 0)
     }
 
-    private var groups: some View {
+    /// Centred in a wide window, as if the Text group weren't there: it opens to the
+    /// right, so choosing the Text tool doesn't slide the buttons under the pointer.
+    /// Moves left only as far as it must to fit.
+    private func leadingInset(in available: CGFloat) -> CGFloat {
+        let base = rowWidth - (paint.tool == .text ? textWidth : 0)
+        return max(0, min((available - base) / 2, available - rowWidth))
+    }
+
+    private func groups(_ layout: ToolbarLayout) -> some View {
         HStack(alignment: .top, spacing: 0) {
             // First, so Undo stays in view in a narrow window or iPad portrait. Kept out
             // of the Mac's title bar: a window toolbar there hid the window buttons in
@@ -68,21 +85,35 @@ struct PaintToolbar: View {
             ToolbarGroup(title: "Brushes") { BrushesButton(paint: paint) }
             ToolbarGroup(title: "Shapes") {
                 HStack(spacing: 8) {
-                    ShapeGallery(paint: paint)
+                    RecentShapes(paint: paint)
                     ShapeOptionMenus(paint: paint)
                 }
             }
             ToolbarGroup(title: "Size") { SizeMenu(paint: paint) }
             ToolbarGroup(title: "Colours") { ColorsGroup(paint: paint) }
-            ToolbarGroup(title: "Smart", divider: false) {
-                HStack(spacing: ToolbarMetrics.gap) {
-                    SubjectButton(editor: editor)
-                    CopyTextButton(editor: editor)
-                    CreateImageButton(editor: editor)
-                }
-            }
+            ToolbarGroup(title: "Smart", divider: false) { SmartTools(editor: editor) }
         }
+        .environment(\.toolbarLayout, layout)
     }
+}
+
+/// How much the toolbar spreads out, from everything in view to as narrow as it goes.
+enum ToolbarLayout: Comparable {
+    /// Everything in view.
+    case regular
+    /// The palette and custom colours folded into a button.
+    case compact
+    /// Also closer-set groups, and Colour 1 and 2 without their hex codes (which
+    /// stay in their tooltips and the status bar).
+    case tight
+    /// Also the Image and Smart groups each folded into one menu button: they're
+    /// used now and then, so the extra click costs little. Undo, Redo and the
+    /// tools, used all the time, always stay one click away.
+    case narrow
+}
+
+extension EnvironmentValues {
+    @Entry var toolbarLayout = ToolbarLayout.regular
 }
 
 extension View {
@@ -171,13 +202,52 @@ struct SelectMenuItems: View {
 
 // MARK: - Image
 
-/// Crop and Resize over the Rotate and Flip menus.
+/// Crop and Resize over the Rotate and Flip menus, or all four in one menu when
+/// the toolbar is narrow.
 struct ImageButtons: View {
     @ObservedObject var editor: CanvasEditor
     @Binding var showsResizeDialog: Bool
     @State private var showsRotateDialog = false
+    @Environment(\.toolbarLayout) private var layout
 
     var body: some View {
+        Group {
+            if layout == .narrow {
+                folded
+            } else {
+                grid
+            }
+        }
+        .sheet(isPresented: $showsRotateDialog) {
+            RotateDialog(editor: editor) { showsRotateDialog = false }
+        }
+    }
+
+    private var folded: some View {
+        toolbarMenu("Image: crop, resize, rotate and flip") {
+            Button("Crop to the selection", action: editor.crop).disabled(!editor.hasSelection)
+            Button("Resize and skew…") { showsResizeDialog = true }
+            Menu("Rotate") { rotateItems }
+            Menu("Flip") { flipItems }
+        } label: {
+            ToolbarLargeLabel { RibbonIcon(kind: .resize) }
+        }
+    }
+
+    @ViewBuilder private var rotateItems: some View {
+        Button("Rotate right 90°") { editor.transform("Rotate") { $0.rotated(.right) } }
+        Button("Rotate left 90°") { editor.transform("Rotate") { $0.rotated(.left) } }
+        Button("Rotate 180°") { editor.transform("Rotate") { $0.rotated(.halfTurn) } }
+        Divider()
+        Button("Rotate by angle…") { showsRotateDialog = true }
+    }
+
+    @ViewBuilder private var flipItems: some View {
+        Button("Flip vertical") { editor.transform("Flip") { $0.flipped(horizontally: false) } }
+        Button("Flip horizontal") { editor.transform("Flip") { $0.flipped(horizontally: true) } }
+    }
+
+    private var grid: some View {
         Grid(horizontalSpacing: ToolbarMetrics.gap, verticalSpacing: ToolbarMetrics.gap) {
             GridRow {
                 ToolbarButton(title: "Crop to the selection", isEnabled: editor.hasSelection, action: editor.crop) {
@@ -189,24 +259,16 @@ struct ImageButtons: View {
             }
             GridRow {
                 toolbarMenu("Rotate") {
-                    Button("Rotate right 90°") { editor.transform("Rotate") { $0.rotated(.right) } }
-                    Button("Rotate left 90°") { editor.transform("Rotate") { $0.rotated(.left) } }
-                    Button("Rotate 180°") { editor.transform("Rotate") { $0.rotated(.halfTurn) } }
-                    Divider()
-                    Button("Rotate by angle…") { showsRotateDialog = true }
+                    rotateItems
                 } label: {
                     ToolbarMenuLabel { RibbonIcon(kind: .rotate) }
                 }
                 toolbarMenu("Flip") {
-                    Button("Flip vertical") { editor.transform("Flip") { $0.flipped(horizontally: false) } }
-                    Button("Flip horizontal") { editor.transform("Flip") { $0.flipped(horizontally: true) } }
+                    flipItems
                 } label: {
                     ToolbarMenuLabel { ToolbarSymbol(name: "arrow.left.and.right.righttriangle.left.righttriangle.right", size: 14) }
                 }
             }
-        }
-        .sheet(isPresented: $showsRotateDialog) {
-            RotateDialog(editor: editor) { showsRotateDialog = false }
         }
     }
 }
@@ -342,9 +404,47 @@ struct BrushesButton: View {
 
 // MARK: - Shapes
 
-/// Every shape, in two rows of eight on a white field.
+/// The four shapes used most recently, on a white field, with an arrow beside them
+/// that opens every shape.
+struct RecentShapes: View {
+    @ObservedObject var paint: PaintState
+    @State private var showsAll = false
+
+    var body: some View {
+        HStack(spacing: 2) {
+            Grid(horizontalSpacing: 2, verticalSpacing: 2) {
+                ForEach(0..<2, id: \.self) { row in
+                    GridRow {
+                        ForEach(Array(paint.recentShapes.dropFirst(row * 2).prefix(2)), id: \.self) { tool in
+                            ShapeButton(tool: tool, paint: paint)
+                        }
+                    }
+                }
+            }
+            Button { showsAll = true } label: {
+                MenuChevron()
+                    .frame(width: 14, height: 50)
+                    .ribbonHighlight()
+            }
+            .buttonStyle(.plain)
+            .help("All shapes")
+            .accessibilityLabel("All shapes")
+        }
+        .shapeField()
+        .popover(isPresented: $showsAll, arrowEdge: .bottom) {
+            ShapeGallery(paint: paint) { showsAll = false }
+                .padding(8)
+                .presentationCompactAdaptation(.popover)
+                .presentationBackground(RibbonStyle.background)
+        }
+    }
+}
+
+/// Every shape, in two rows of eight on a white field. Picking one puts it among
+/// the toolbar's recent shapes.
 struct ShapeGallery: View {
     @ObservedObject var paint: PaintState
+    var onPick: () -> Void = {}
     private static let columns = 8
 
     var body: some View {
@@ -352,21 +452,42 @@ struct ShapeGallery: View {
             ForEach(0..<(Tool.shapes.count + Self.columns - 1) / Self.columns, id: \.self) { row in
                 GridRow {
                     ForEach(Array(Tool.shapes.dropFirst(row * Self.columns).prefix(Self.columns)), id: \.self) { tool in
-                        Button { paint.select(tool) } label: {
-                            ShapeIcon(tool: tool)
-                                .frame(width: 24, height: 24)
-                                .ribbonHighlight(isSelected: paint.tool == tool)
-                        }
-                        .buttonStyle(.plain)
-                        .help(tool.name)
-                        .accessibilityLabel(tool.name)
+                        ShapeButton(tool: tool, paint: paint, onPick: onPick)
                     }
                 }
             }
         }
-        .padding(3)
-        .background(RibbonStyle.tabBackground, in: RoundedRectangle(cornerRadius: ToolbarMetrics.cornerRadius + 1))
-        .overlay(RoundedRectangle(cornerRadius: ToolbarMetrics.cornerRadius + 1).strokeBorder(RibbonStyle.separator))
+        .shapeField()
+    }
+}
+
+/// One shape's button, highlighted while it's the tool in use.
+private struct ShapeButton: View {
+    let tool: Tool
+    @ObservedObject var paint: PaintState
+    var onPick: () -> Void = {}
+
+    var body: some View {
+        Button {
+            paint.select(tool)
+            onPick()
+        } label: {
+            ShapeIcon(tool: tool)
+                .frame(width: 24, height: 24)
+                .ribbonHighlight(isSelected: paint.tool == tool)
+        }
+        .buttonStyle(.plain)
+        .help(tool.name)
+        .accessibilityLabel(tool.name)
+    }
+}
+
+private extension View {
+    /// The white field the shapes sit on.
+    func shapeField() -> some View {
+        padding(3)
+            .background(RibbonStyle.tabBackground, in: RoundedRectangle(cornerRadius: ToolbarMetrics.cornerRadius + 1))
+            .overlay(RoundedRectangle(cornerRadius: ToolbarMetrics.cornerRadius + 1).strokeBorder(RibbonStyle.separator))
     }
 }
 

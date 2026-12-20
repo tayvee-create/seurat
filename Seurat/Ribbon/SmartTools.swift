@@ -53,33 +53,96 @@ struct CopyTextButton: View {
     }
 }
 
-/// Image Playground, on Macs and iPads with Apple Intelligence: describe a picture
-/// and it's made on the device, then pasted in to move into place. The selection,
-/// if there is one, is offered as a starting point.
-struct CreateImageButton: View {
+/// The Smart group: Subject over Copy Text and Create Image, or all of them in one
+/// menu when the toolbar is narrow.
+struct SmartTools: View {
     @ObservedObject var editor: CanvasEditor
+    @Environment(\.toolbarLayout) private var layout
+    @State private var createsImage = false
+    @State private var startingPoint: Image?
+
+    var body: some View {
+        Group {
+            if layout == .narrow {
+                folded
+            } else {
+                VStack(alignment: .leading, spacing: ToolbarMetrics.gap) {
+                    SubjectButton(editor: editor)
+                    HStack(spacing: ToolbarMetrics.gap) {
+                        CopyTextButton(editor: editor)
+                        IfImagePlayground {
+                            ToolbarButton(title: "Create image: describe a picture and Image Playground makes it. The selection, if there is one, is the starting point.",
+                                          action: createImage) {
+                                ToolbarSymbol(name: "wand.and.sparkles")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // On the group rather than a button, so the folded menu can open it too.
+        .modifier(CreateImageSheet(editor: editor, isPresented: $createsImage, startingPoint: startingPoint))
+    }
+
+    private var folded: some View {
+        toolbarMenu("Smart: find the subject, copy text or create an image") {
+            SubjectMenuItems(editor: editor)
+                .disabled(editor.isFindingSubject)
+            Section {
+                Button("Copy text", action: editor.findText).disabled(editor.isFindingText)
+                IfImagePlayground {
+                    Button("Create image…", action: createImage)
+                }
+            }
+        } label: {
+            ToolbarLargeLabel {
+                if editor.isFindingSubject || editor.isFindingText {
+                    ProgressView().controlSize(.small)
+                } else {
+                    ToolbarSymbol(name: "sparkles", size: 18)
+                }
+            }
+        }
+    }
+
+    /// Image Playground starts from the selection, if there is one.
+    private func createImage() {
+        startingPoint = editor.selectionImage.map { Image(decorative: $0.makeCGImage(), scale: 1) }
+        createsImage = true
+    }
+}
+
+/// Shows its content only on Macs and iPads with Image Playground (Apple Intelligence).
+private struct IfImagePlayground<Content: View>: View {
+    @ViewBuilder let content: () -> Content
 
     var body: some View {
         if #available(macOS 15.1, iOS 18.1, *) {
-            PlaygroundButton(editor: editor)
+            PlaygroundCheck(content: content)
         }
     }
 }
 
 @available(macOS 15.1, iOS 18.1, *)
-private struct PlaygroundButton: View {
-    @ObservedObject var editor: CanvasEditor
+private struct PlaygroundCheck<Content: View>: View {
     @Environment(\.supportsImagePlayground) private var supportsImagePlayground
-    @State private var isPresented = false
-    @State private var startingPoint: Image?
+    let content: () -> Content
 
     var body: some View {
-        if supportsImagePlayground {
-            ToolbarButton(title: "Create image: describe a picture and Image Playground makes it. The selection, if there is one, is the starting point.",
-                          action: open) {
-                ToolbarSymbol(name: "wand.and.sparkles")
-            }
-            .imagePlaygroundSheet(isPresented: $isPresented, sourceImage: startingPoint) { url in
+        if supportsImagePlayground { content() }
+    }
+}
+
+/// Image Playground: describe a picture and it's made on the device, then pasted in
+/// to move into place.
+private struct CreateImageSheet: ViewModifier {
+    let editor: CanvasEditor
+    @Binding var isPresented: Bool
+    let startingPoint: Image?
+
+    func body(content: Content) -> some View {
+        if #available(macOS 15.1, iOS 18.1, *) {
+            content.imagePlaygroundSheet(isPresented: $isPresented, sourceImage: startingPoint) { url in
                 guard let data = try? Data(contentsOf: url), var image = CanvasEditor.decodeImage(data) else { return }
                 // Image Playground makes big pictures (2048 pixels square); shrink one
                 // to fit inside the picture rather than growing the picture round it.
@@ -92,11 +155,8 @@ private struct PlaygroundButton: View {
                 editor.paste(image, at: PixelPoint(x: (picture.width - image.width) / 2, y: (picture.height - image.height) / 2),
                              actionName: "Create Image")
             }
+        } else {
+            content
         }
-    }
-
-    private func open() {
-        startingPoint = editor.selectionImage.map { Image(decorative: $0.makeCGImage(), scale: 1) }
-        isPresented = true
     }
 }

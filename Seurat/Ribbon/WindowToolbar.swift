@@ -2,7 +2,7 @@ import Combine
 import SeuratEngine
 import SwiftUI
 
-/// Undo and Redo, greyed out when there's nothing to undo or redo.
+/// Undo and Redo side by side, greyed out when there's nothing to undo or redo.
 struct UndoRedoButtons: View {
     let undoManager: UndoManager?
     let document: SeuratDocument
@@ -37,8 +37,9 @@ struct UndoRedoButtons: View {
     }
 }
 
-/// The start of the paint toolbar: Undo, Redo and Share, and on iPad a menu with
-/// the View options and picture commands, which the Mac keeps in its menu bar.
+/// The start of the paint toolbar, in two rows like the Image group: Undo and Redo
+/// over Share and, on iPad, a menu with the View options and picture commands
+/// (which the Mac keeps in its menu bar), or on the Mac in full screen, the way out.
 struct PictureButtons: View {
     let undoManager: UndoManager?
     let document: SeuratDocument
@@ -49,21 +50,27 @@ struct PictureButtons: View {
     let view: ViewOptions
 
     var body: some View {
-        HStack(spacing: ToolbarMetrics.gap) {
+        VStack(alignment: .leading, spacing: ToolbarMetrics.gap) {
             UndoRedoButtons(undoManager: undoManager, document: document)
-            ShareLink(item: picture, preview: SharePreview(picture.name)) {
-                ToolbarSymbol(name: "square.and.arrow.up")
-                    .frame(width: ToolbarMetrics.button, height: ToolbarMetrics.button)
-                    .ribbonHighlight()
+            HStack(spacing: ToolbarMetrics.gap) {
+                shareButton
+                #if os(iOS)
+                PictureMenu(actions: actions, paint: paint, zoom: $zoom, view: view)
+                #else
+                ExitFullScreenButton()
+                #endif
             }
-            .buttonStyle(.plain)
-            .help("Share")
-            #if os(iOS)
-            PictureMenu(actions: actions, paint: paint, zoom: $zoom, view: view)
-            #else
-            ExitFullScreenButton()
-            #endif
         }
+    }
+
+    private var shareButton: some View {
+        ShareLink(item: picture, preview: SharePreview(picture.name)) {
+            ToolbarSymbol(name: "square.and.arrow.up")
+                .frame(width: ToolbarMetrics.button, height: ToolbarMetrics.button)
+                .ribbonHighlight()
+        }
+        .buttonStyle(.plain)
+        .help("Share")
     }
 }
 
