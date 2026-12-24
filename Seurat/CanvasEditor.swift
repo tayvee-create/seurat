@@ -223,9 +223,18 @@ final class CanvasEditor: ObservableObject {
             paint.applyPicked(picked, for: stroke.button)
         } else if before != document.bitmap {
             document.registerUndo(restoring: before, actionName: stroke.tool.name, undoManager: undoManager)
+            if stroke.tool == .step { setStepNumber(stroke.settings.stepNumber + 1) }
         }
         self.stroke = nil
         bitmapBeforeStroke = nil
+    }
+
+    /// Counts on to the next numbered step, as part of the same undo step as the badge,
+    /// so undoing a badge gives its number back.
+    private func setStepNumber(_ number: Int) {
+        let previous = paint.settings.stepNumber
+        undoManager?.registerUndo(withTarget: self) { $0.setStepNumber(previous) }
+        paint.settings.stepNumber = min(number, ToolSettings.stepNumbers.upperBound)
     }
 
     /// Abandons the current drag, e.g. when a second finger turns a touch into a pan.
@@ -406,6 +415,9 @@ final class CanvasEditor: ObservableObject {
         case .brush:
             let width = settings.brushKind.width(for: settings.lineWidth)
             guard width >= 3 else { return nil }
+            return CGPath(ellipseIn: CGRect(x: c.x - width / 2, y: c.y - width / 2, width: width, height: width), transform: nil)
+        case .step:
+            let width = Double(settings.stepSize)
             return CGPath(ellipseIn: CGRect(x: c.x - width / 2, y: c.y - width / 2, width: width, height: width), transform: nil)
         case .eraser: side = Double(settings.eraserSize)
         case .pencil where settings.pencilSize > 1: side = Double(settings.pencilSize)
@@ -717,6 +729,18 @@ final class CanvasEditor: ObservableObject {
         commitLive()
         let background = paint.settings.background
         replacePicture(with: transform(document.bitmap).flattened(onto: background), actionName: actionName)
+    }
+
+    /// Hides what's selected, such as a name or a face in a screenshot.
+    func hideSelection(_ hiding: Bitmap.Hiding) {
+        guard hasSelection else { return }
+        transform("Hide") { $0.hidden(by: hiding) }
+    }
+
+    /// Puts `picture` in a new, empty document as an edit, so the document counts as
+    /// changed and closing it offers to save.
+    func startWith(_ picture: Bitmap) {
+        replacePicture(with: picture, actionName: "New from Clipboard")
     }
 
     /// The size Resize and Skew starts from: the selection's, or the picture's.
