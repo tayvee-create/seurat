@@ -2,8 +2,10 @@
 
 A free recreation of the Windows 10-era bitmap painter (ribbon interface) for Mac and iPad, with Apple Pencil support. Smooth drawing by default, with a pixel-sharp option for a retro look. Named after Georges Seurat, whose pointillism was pixel art a century early.
 
-- **The classic ribbon painter**: pencil, fill, text, eraser, brushes, 15 shapes that stay editable after drawing, selections, crop, resize, skew and rotate
+- **The classic ribbon painter**: pencil, fill, text, eraser, brushes, 22 shapes that stay editable after drawing, selections, crop, resize, skew and rotate
 - **Smooth or pixel-sharp**: anti-aliased drawing by default, or crisp pixels for a retro look
+- **Erase object**: click something in a photo, or brush over it, and Seurat takes it out and fills in behind it
+- **Hide** part of a screenshot: blur, pixelate or black it out
 - **Smart tools on the device**: lift a subject out or remove its background, copy the text in a picture, and AI Enlarge to make pictures bigger without blurring
 - **Opens and saves** PNG, JPEG, GIF, BMP, TIFF and HEIC, with photos turned the right way up
 - **A toolbar that fits the window**, from a big display down to a small one
@@ -49,11 +51,13 @@ xcodebuild -scheme Seurat -destination 'platform=iOS Simulator,name=iPad Pro 13-
 8. **Brushes & Apple Pencil** — brush types, magnifier, pressure, double-tap/squeeze, hover, gestures ✅
 - **Pre-launch extras** — BMP/JPEG/GIF/TIFF/HEIC, big-picture performance, app icon, brush gallery, print, share, Image Properties and canvas handles, drag and drop, rulers, gridlines, full screen, zoom to 2000% ✅
 9. Beta & App Store launch
-10. Remaining shapes & extras — stars, callouts, heart, lightning; textured outline/fill; set as wallpaper; invert colours
+- **1.1** — stars, speech bubbles, heart, lightning; Erase object; hide part of a picture; New from Clipboard; Include canvas in Resize and Skew ✅
+10. Extras — textured outline/fill; invert colours
 
 ## Credits
 
 AI Enlarge (Resize and Skew) runs Real-ESRGAN's compact general model,
 `realesr-general-x4v3` (© 2021 Xintao Wang, BSD 3-Clause), converted to Core ML
-as `Seurat/Enlarge4x.mlpackage`. The licence ships in `Seurat/Credits.rtf`, which the
-Mac About window shows.
+as `Seurat/Enlarge4x.mlpackage`. Erase object runs MI-GAN (© 2024 Picsart AI Research,
+MIT), converted to Core ML as `Seurat/EraseFill.mlpackage`. Both licences ship in
+`Seurat/Credits.rtf`, which the Mac About window shows.

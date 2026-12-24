@@ -8,8 +8,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "4"
+    MARKETING_VERSION: "1.1"
+    CURRENT_PROJECT_VERSION: "9"
     # Signing: the developer account's team; Xcode manages certificates and profiles.
     DEVELOPMENT_TEAM: K48P5T672A
     CODE_SIGN_STYLE: Automatic

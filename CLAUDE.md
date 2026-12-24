@@ -42,7 +42,7 @@ Run `swift test` after any engine change and the Mac build after any app change,
 
 ## Roadmap
 
-See README.md: milestones 1–8 are done. Next are 9 (beta and App Store launch) and 10 (more shapes, textured outlines, wallpaper, invert colours).
+See README.md: milestones 1–8 are done. Next are 9 (beta and App Store launch) and 10 (textured outlines, invert colours).
 
 ## Known issues
 
