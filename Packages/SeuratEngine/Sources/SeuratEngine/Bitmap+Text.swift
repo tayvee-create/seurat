@@ -93,7 +93,7 @@ extension Bitmap {
     }
 
     /// A Core Graphics context over the pixels in its natural y-up orientation.
-    private mutating func withUnflippedContext(_ body: (CGContext) -> Void) {
+    mutating func withUnflippedContext(_ body: (CGContext) -> Void) {
         let width = width, height = height
         pixels.withUnsafeMutableBytes { buffer in
             guard let context = CGContext(data: buffer.baseAddress, width: width, height: height,

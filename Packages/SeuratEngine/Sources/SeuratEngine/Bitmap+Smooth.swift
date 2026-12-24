@@ -22,7 +22,8 @@ extension Bitmap {
     }
 
     /// A shape in `rect` with an anti-aliased outline drawn inside its edge, and/or a fill.
-    public mutating func drawSmoothShape(_ kind: ShapeKind, in rect: PixelRect, outline: Color32?, fill: Color32?, lineWidth: Int = 1) {
+    public mutating func drawSmoothShape(_ kind: ShapeKind, in rect: PixelRect, outline: Color32?, fill: Color32?, lineWidth: Int = 1,
+                                         mirror: ShapeMirror = ShapeMirror()) {
         let bounds = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height)
         let w = CGFloat(max(lineWidth, 1))
         withGraphicsContext { context in
@@ -30,13 +31,13 @@ extension Bitmap {
                 // With an outline, fill only up to the middle of the outline so the
                 // fill's soft edge is hidden under it.
                 let fillBounds = outline == nil ? bounds : bounds.insetBy(dx: w / 2, dy: w / 2)
-                if let path = kind.path(in: fillBounds) {
+                if let path = kind.path(in: fillBounds, mirror: mirror) {
                     context.setFillColor(fill.cgColor)
                     context.addPath(path)
                     context.fillPath()
                 }
             }
-            if let outline, let path = kind.path(in: bounds.insetBy(dx: w / 2, dy: w / 2)) {
+            if let outline, let path = kind.path(in: bounds.insetBy(dx: w / 2, dy: w / 2), mirror: mirror) {
                 context.setStrokeColor(outline.cgColor)
                 context.setLineWidth(w)
                 // Very sharp corners get flattened rather than drawn as long spikes.

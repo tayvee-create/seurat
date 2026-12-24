@@ -61,10 +61,13 @@ public struct DrawnShape: Equatable, Sendable {
         switch geometry {
         case .box(let kind, let a, let b):
             let colors = settings.shapeColors(for: button)
+            let mirror = ShapeMirror(x: b.x < a.x, y: b.y < a.y)
             if smooth {
-                bitmap.drawSmoothShape(kind, in: PixelRect(a, b), outline: colors.outline, fill: colors.fill, lineWidth: settings.lineWidth)
+                bitmap.drawSmoothShape(kind, in: PixelRect(a, b), outline: colors.outline, fill: colors.fill,
+                                       lineWidth: settings.lineWidth, mirror: mirror)
             } else {
-                bitmap.drawShape(kind, in: PixelRect(a, b), outline: colors.outline, fill: colors.fill, lineWidth: settings.lineWidth)
+                bitmap.drawShape(kind, in: PixelRect(a, b), outline: colors.outline, fill: colors.fill,
+                                 lineWidth: settings.lineWidth, mirror: mirror)
             }
         case .line(let a, let b):
             let color = settings.color(for: button)
@@ -338,7 +341,10 @@ public struct ShapeSession {
         if [0, 1, 2].contains(handle) { y0 = point.y }
         if [4, 5, 6].contains(handle) { y1 = point.y }
 
-        if case .box(let kind, _, _) = start.geometry {
+        if case .box(let kind, let a, let b) = start.geometry {
+            // Keeps the way it was dragged, which says where a speech bubble's tail is.
+            if b.x < a.x { swap(&x0, &x1) }
+            if b.y < a.y { swap(&y0, &y1) }
             shape.geometry = .box(kind, PixelPoint(x: x0, y: y0), PixelPoint(x: x1, y: y1))
             return
         }
