@@ -4,6 +4,8 @@ public enum Tool: String, CaseIterable, Sendable {
     case pencil, fill, eraser, pickColor, magnifier, brush, text
     /// Drags the view round a zoomed-in picture; draws nothing.
     case hand
+    /// Marks an object to be erased; ObjectFill then fills in behind it.
+    case eraseObject
     case line, curve, ellipse, rectangle, roundedRectangle, polygon
     case triangle, rightTriangle, diamond, pentagon, hexagon
     case rightArrow, leftArrow, upArrow, downArrow
@@ -30,6 +32,7 @@ public enum Tool: String, CaseIterable, Sendable {
         case .pickColor: "Colour Picker"
         case .magnifier: "Magnifier"
         case .hand: "Hand"
+        case .eraseObject: "Erase Object"
         case .brush: "Brush"
         case .text: "Text"
         case .line: "Line"
@@ -111,6 +114,8 @@ public struct ToolSettings: Equatable, Sendable {
     /// Shared by the brush and the shapes, so the size stays put when switching between them.
     public static let lineWidths = Array(1...14)
     public static let eraserSizes = [4, 6, 8, 10]
+    /// Erase Object's brush. Bigger than the rest, as it's for photos.
+    public static let markSizes = [10, 20, 40, 80, 160]
 
     /// Colour 1.
     public var foreground = Color32.black
@@ -120,6 +125,7 @@ public struct ToolSettings: Equatable, Sendable {
     /// Shared by the brush and all the shapes.
     public var lineWidth = 3
     public var eraserSize = 8
+    public var markSize = 40
     /// Whether shapes get an outline (in the drawing colour) and a fill (in the other colour).
     public var shapeOutline = true
     public var shapeFill = false
@@ -153,6 +159,7 @@ public struct ToolSettings: Equatable, Sendable {
         switch tool {
         case .pencil: pencilSizes
         case .eraser: eraserSizes
+        case .eraseObject: markSizes
         case .fill, .pickColor, .magnifier, .select, .freeFormSelect, .text: []
         default: lineWidths
         }
@@ -163,6 +170,7 @@ public struct ToolSettings: Equatable, Sendable {
         switch tool {
         case .pencil: pencilSize
         case .eraser: eraserSize
+        case .eraseObject: markSize
         case .fill, .pickColor, .magnifier, .select, .freeFormSelect, .text: nil
         default: lineWidth
         }
@@ -172,6 +180,7 @@ public struct ToolSettings: Equatable, Sendable {
         switch tool {
         case .pencil: pencilSize = size
         case .eraser: eraserSize = size
+        case .eraseObject: markSize = size
         case .fill, .pickColor, .magnifier, .select, .freeFormSelect, .text: break
         default: lineWidth = size
         }
