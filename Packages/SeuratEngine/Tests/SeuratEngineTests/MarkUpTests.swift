@@ -2,7 +2,7 @@ import CoreGraphics
 import XCTest
 @testable import SeuratEngine
 
-/// The tools for marking up screenshots: hiding, numbered steps and speech bubbles.
+/// The tools for marking up screenshots: hiding and speech bubbles.
 final class MarkUpTests: XCTestCase {
     private func p(_ x: Int, _ y: Int) -> PixelPoint { PixelPoint(x: x, y: y) }
     private let red = Color32(red: 255, green: 0, blue: 0)
@@ -58,61 +58,6 @@ final class MarkUpTests: XCTestCase {
             let hidden = Bitmap(width: 1, height: 30, fill: .black).hidden(by: hiding)
             XCTAssertEqual(hidden, Bitmap(width: 1, height: 30, fill: .black))
         }
-    }
-
-    // MARK: Numbered steps
-
-    private func step(_ number: Int, at point: PixelPoint, on bitmap: inout Bitmap) -> Stroke {
-        var settings = ToolSettings()
-        settings.foreground = red
-        settings.stepNumber = number
-        return Stroke(tool: .step, button: .primary, settings: settings, at: point, on: &bitmap)
-    }
-
-    func testStepDrawsAColouredDiscWithItsNumber() {
-        for number in [1, 10, 999] {
-            var bitmap = Bitmap(width: 80, height: 80, fill: Color32(red: 0, green: 0, blue: 200))
-            _ = step(number, at: p(40, 40), on: &bitmap)
-            XCTAssertEqual(bitmap[p(40, 24)], red, "the disc, above the number")
-            XCTAssertGreaterThan(bitmap.pixels.filter { $0 == Color32.white.argb }.count, 60, "the number and ring")
-            XCTAssertEqual(bitmap[p(10, 10)], Color32(red: 0, green: 0, blue: 200))
-        }
-    }
-
-    func testStepNumberIsCentred() {
-        var bitmap = Bitmap(width: 80, height: 80, fill: red)
-        bitmap.drawStep(8, at: p(40, 40), diameter: 64, color: red, smooth: false)
-        // White inside the ring is the figure.
-        var xs: [Int] = [], ys: [Int] = []
-        for y in 14...66 {
-            for x in 14...66 where hypot(Double(x - 40), Double(y - 40)) < 28 && bitmap[p(x, y)] == .white {
-                xs.append(x); ys.append(y)
-            }
-        }
-        XCTAssertEqual(Double(xs.min()! + xs.max()!) / 2, 40, accuracy: 1)
-        XCTAssertEqual(Double(ys.min()! + ys.max()!) / 2, 40, accuracy: 1)
-    }
-
-    func testDraggingAStepMovesItAndReportsWhatChanged() {
-        let blank = Bitmap(width: 200, height: 120)
-        var moved = blank
-        var stroke = step(3, at: p(30, 30), on: &moved)
-        for point in [p(50, 40), p(150, 80), p(198, 118)] {
-            let before = moved
-            stroke.move(to: point, on: &moved)
-            let changed = stroke.lastChange!
-            for i in moved.pixels.indices where moved.pixels[i] != before.pixels[i] {
-                XCTAssertTrue(changed.edges.contains(p(i % 200, i / 200).centre), "changed outside lastChange")
-            }
-        }
-        var direct = blank
-        _ = step(3, at: p(198, 118), on: &direct)
-        XCTAssertEqual(moved, direct, "nothing left behind where it was dragged from")
-    }
-
-    func testLightStepsHaveBlackNumbers() {
-        XCTAssertFalse(Color32(red: 255, green: 220, blue: 0).prefersWhiteText)
-        XCTAssertTrue(red.prefersWhiteText)
     }
 
     // MARK: Shapes

@@ -2,8 +2,7 @@ import SeuratEngine
 import SwiftUI
 
 /// The one toolbar across the top of the window, on the Mac and iPad: icons with
-/// tooltips, in captioned groups. The Text or Steps group appears while that tool is
-/// in use.
+/// tooltips, in captioned groups. The Text group appears while the Text tool is in use.
 ///
 /// It fits itself to the window: the roomiest layout that fits is shown, the
 /// palette folds into a button when space runs short, then the groups close up and
@@ -20,10 +19,9 @@ struct PaintToolbar: View {
     @Binding var zoom: CGFloat
     let view: ViewOptions
 
-    /// The width of the groups as shown, and of the Text or Steps group among them,
-    /// measured.
+    /// The width of the groups as shown, and of the Text group among them, measured.
     @State private var rowWidth: CGFloat = 0
-    @State private var optionsWidth: CGFloat = 0
+    @State private var textWidth: CGFloat = 0
 
     var body: some View {
         VStack(spacing: 0) {
@@ -60,11 +58,11 @@ struct PaintToolbar: View {
             .opacity(rowWidth > 0 ? 1 : 0)
     }
 
-    /// Centred in a wide window, as if the Text or Steps group weren't there: it
-    /// opens to the right, so choosing the tool doesn't slide the buttons under the pointer.
+    /// Centred in a wide window, as if the Text group weren't there: it opens to the
+    /// right, so choosing the Text tool doesn't slide the buttons under the pointer.
     /// Moves left only as far as it must to fit.
     private func leadingInset(in available: CGFloat) -> CGFloat {
-        let base = rowWidth - (paint.tool == .text || paint.tool == .step ? optionsWidth : 0)
+        let base = rowWidth - (paint.tool == .text ? textWidth : 0)
         return max(0, min((available - base) / 2, available - rowWidth))
     }
 
@@ -82,11 +80,7 @@ struct PaintToolbar: View {
             ToolbarGroup(title: "Tools") { ToolGrid(paint: paint, editor: editor) }
             if paint.tool == .text {
                 ToolbarGroup(title: "Text") { TextOptions(paint: paint) }
-                    .measureWidth(into: $optionsWidth)
-            }
-            if paint.tool == .step {
-                ToolbarGroup(title: "Steps") { StepOptions(paint: paint) }
-                    .measureWidth(into: $optionsWidth)
+                    .measureWidth(into: $textWidth)
             }
             ToolbarGroup(title: "Brushes") { BrushesButton(paint: paint) }
             ToolbarGroup(title: "Shapes") {
@@ -294,8 +288,7 @@ struct ImageButtons: View {
 
 // MARK: - Tools
 
-/// Pencil, Fill, Text and Eraser over the Colour picker, Magnifier, Hand and
-/// Numbered steps.
+/// Pencil, Fill, Text and Eraser over the Colour picker, Magnifier and Hand.
 struct ToolGrid: View {
     @ObservedObject var paint: PaintState
     let editor: CanvasEditor
@@ -322,11 +315,6 @@ struct ToolGrid: View {
                     paint.select(.hand)
                 } icon: {
                     ToolbarSymbol(name: "hand.raised")
-                }
-                ToolbarButton(title: "Numbered steps: each click stamps the next number", isSelected: paint.tool == .step) {
-                    paint.select(.step)
-                } icon: {
-                    RibbonIcon(kind: .step)
                 }
             }
         }
@@ -388,29 +376,6 @@ struct TextOptions: View {
         ToolbarButton(title: title, systemImage: systemImage, isSelected: isOn.wrappedValue) {
             isOn.wrappedValue.toggle()
         }
-    }
-}
-
-// MARK: - Steps
-
-/// The number the next badge gets, and a way back to 1.
-struct StepOptions: View {
-    @ObservedObject var paint: PaintState
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: ToolbarMetrics.gap) {
-            Stepper(value: $paint.settings.stepNumber, in: ToolSettings.stepNumbers) {
-                Text("Next: \(paint.settings.stepNumber)")
-                    .monospacedDigit()
-                    // Room for three figures, so counting on doesn't move the toolbar.
-                    .frame(minWidth: 62, alignment: .leading)
-            }
-            Button("Start again at 1") { paint.settings.stepNumber = 1 }
-                .disabled(paint.settings.stepNumber == 1)
-        }
-        .font(.system(size: 12))
-        .controlSize(.small)
-        .fixedSize()
     }
 }
 

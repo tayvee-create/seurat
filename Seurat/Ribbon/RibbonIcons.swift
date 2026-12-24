@@ -5,7 +5,7 @@ import SwiftUI
 struct RibbonIcon: View {
     enum Kind {
         // Tools
-        case pencil, fill, text, eraser, colorPicker, magnifier, step
+        case pencil, fill, text, eraser, colorPicker, magnifier
         // Clipboard and Image
         case paste, cut, copy, select, crop, resize, rotate
         // Brushes, Shapes and Colours
@@ -26,7 +26,6 @@ struct RibbonIcon: View {
             case .eraser: Self.drawEraser(in: &context)
             case .colorPicker: Self.drawEyedropper(in: &context)
             case .magnifier: Self.drawMagnifier(in: &context)
-            case .step: Self.drawStep(in: &context)
             case .paste: Self.drawClipboard(in: &context)
             case .cut: Self.drawScissors(in: &context)
             case .copy: Self.drawPages(in: &context)
@@ -451,20 +450,6 @@ extension RibbonIcon {
         small.translateBy(x: 7.4, y: 7.4)
         small.scaleBy(x: 0.64, y: 0.64)
         drawBucket(in: &small)
-    }
-
-    // MARK: Numbered steps
-
-    /// A red badge numbered 1, with the next one behind it.
-    fileprivate static func drawStep(in context: inout GraphicsContext) {
-        func badge(_ number: String, centre: CGPoint, radius: CGFloat, colours: [Color]) {
-            let disc = Path(ellipseIn: CGRect(x: centre.x - radius, y: centre.y - radius, width: radius * 2, height: radius * 2))
-            context.fill(disc, with: vertical(colours, from: centre.y - radius, to: centre.y + radius))
-            context.stroke(disc, with: .color(.white), lineWidth: 0.9)
-            context.draw(Text(number).font(.system(size: radius * 1.5, weight: .bold)).foregroundColor(.white), at: centre, anchor: .center)
-        }
-        badge("2", centre: CGPoint(x: 14, y: 14), radius: 4.9, colours: [rgb(0x6FB1F5), rgb(0x2F7DE1)])
-        badge("1", centre: CGPoint(x: 7.4, y: 7.4), radius: 6.2, colours: [rgb(0xF2685E), rgb(0xD32F2F)])
     }
 
     // MARK: Edit colours
