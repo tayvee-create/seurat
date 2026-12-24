@@ -28,12 +28,29 @@ final class SeuratDocument: ReferenceFileDocument {
     /// copy the whole image on every mouse movement.
     private(set) var bitmap: Bitmap
 
+    #if os(macOS)
+    /// The clipboard's picture, for the next new document to start with: New from
+    /// Clipboard sets it just before asking macOS for a document.
+    static var pictureForNextDocument: Bitmap?
+    /// The picture this new document should start with, until its window takes it.
+    private var startingPicture: Bitmap?
+
+    func takeStartingPicture() -> Bitmap? {
+        defer { startingPicture = nil }
+        return startingPicture
+    }
+    #endif
+
     /// A new picture: the size of the image on the clipboard if there is one (on
     /// the Mac), ready to paste into, otherwise the usual new-picture size.
     init() {
         var size = Self.newPictureSize
         #if os(macOS)
-        if let copied = Clipboard.imagePixelSize {
+        startingPicture = Self.pictureForNextDocument
+        Self.pictureForNextDocument = nil
+        if let startingPicture {
+            size = (startingPicture.width, startingPicture.height)
+        } else if let copied = Clipboard.imagePixelSize {
             size = (min(copied.width, CanvasEditor.maximumSide), min(copied.height, CanvasEditor.maximumSide))
         }
         #endif

@@ -103,6 +103,11 @@ struct ContentView: View {
             editor.paste(imageAt: url, actionName: "Paste From")
         }
         #if os(macOS)
+        .onAppear {
+            guard let picture = document.takeStartingPicture() else { return }
+            editor.undoManager = undoManager
+            editor.startWith(picture)
+        }
         .frame(minWidth: 720, minHeight: 480)
         #endif
     }
