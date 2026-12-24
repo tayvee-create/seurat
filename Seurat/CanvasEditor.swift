@@ -750,14 +750,16 @@ final class CanvasEditor: ObservableObject {
         }
     }
 
-    /// Enlarges the selection (or the picture) `factor` times with the on-device
-    /// AI model, like Resize does but sharpening rather than blurring.
+    /// Enlarges the picture (or without `includingCanvas`, just the selection)
+    /// `factor` times with the on-device AI model, like Resize does but sharpening
+    /// rather than blurring.
     /// `beforeApplying` runs once the result is ready: Resize and Skew closes
     /// itself there, as the canvas misses size changes made under a sheet.
-    func enlargeWithAI(factor: Int, progress: @escaping @MainActor (Double) -> Void,
+    func enlargeWithAI(factor: Int, includingCanvas: Bool, progress: @escaping @MainActor (Double) -> Void,
                        beforeApplying: () -> Void) async throws {
         let source: Bitmap
-        if hasSelection, let content = selectionSession?.selectedContent(smooth: paint.settings.smoothEdges) {
+        if !includingCanvas, hasSelection,
+           let content = selectionSession?.selectedContent(smooth: paint.settings.smoothEdges) {
             source = content
         } else {
             source = document.bitmap
@@ -765,7 +767,7 @@ final class CanvasEditor: ObservableObject {
         let result = try await AIEnlarger.enlarge(source, factor: factor, background: paint.settings.background,
                                                   progress: progress)
         beforeApplying()
-        transform("AI Enlarge") { _ in result }
+        resize("AI Enlarge", includingCanvas: includingCanvas) { _ in result }
     }
 
     /// The biggest side AI Enlarge will make, to keep it quick and within memory.
@@ -847,6 +849,23 @@ final class CanvasEditor: ObservableObject {
         replacePicture(with: transform(document.bitmap).flattened(onto: background), actionName: actionName)
     }
 
+    /// Resizes or skews the whole picture, canvas and all, whatever's selected; or
+    /// without `includingCanvas`, just the image: the selection, or everything on the
+    /// canvas if nothing is selected, leaving the canvas the size it was.
+    func resize(_ actionName: String, includingCanvas: Bool, _ change: @escaping (Bitmap) -> Bitmap) {
+        if includingCanvas {
+            commitLive()
+        } else if !hasSelection {
+            selectAll()
+        }
+        transform(actionName, change)
+    }
+
+    /// The size Resize and Skew starts from.
+    func resizeTargetSize(includingCanvas: Bool) -> PixelSize {
+        includingCanvas ? PixelSize(width: document.bitmap.width, height: document.bitmap.height) : transformTargetSize
+    }
+
     /// Hides what's selected, such as a name or a face in a screenshot.
     func hideSelection(_ hiding: Bitmap.Hiding) {
         guard hasSelection else { return }
@@ -859,7 +878,7 @@ final class CanvasEditor: ObservableObject {
         replacePicture(with: picture, actionName: "New from Clipboard")
     }
 
-    /// The size Resize and Skew starts from: the selection's, or the picture's.
+    /// The size a transform starts from: the selection's, or the picture's.
     var transformTargetSize: PixelSize {
         if hasSelection, let box = selectionSession?.marquee {
             return PixelSize(width: Int(box.width), height: Int(box.height))

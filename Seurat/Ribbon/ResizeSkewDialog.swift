@@ -1,8 +1,8 @@
 import SeuratEngine
 import SwiftUI
 
-/// Resize and Skew: applies to the selection if there is one, otherwise to the
-/// whole picture.
+/// Resize and Skew: applies to the whole picture, or with Include canvas off, to
+/// just the image on it (the selection, if there is one).
 struct ResizeSkewDialog: View {
     enum Unit: String, CaseIterable {
         case percentage = "Percentage", pixels = "Pixels"
@@ -10,8 +10,10 @@ struct ResizeSkewDialog: View {
 
     let editor: CanvasEditor
     let dismiss: () -> Void
-    private let original: PixelSize
 
+    /// On every time the dialog opens: a pasted picture stays selected, and resizing
+    /// only that, leaving the canvas behind, is rarely what's wanted.
+    @State private var includesCanvas = true
     @State private var unit = Unit.percentage
     @State private var horizontal = 100
     @State private var vertical = 100
@@ -25,15 +27,26 @@ struct ResizeSkewDialog: View {
     init(editor: CanvasEditor, dismiss: @escaping () -> Void) {
         self.editor = editor
         self.dismiss = dismiss
-        original = editor.transformTargetSize
+    }
+
+    /// The size of what's being resized.
+    private var original: PixelSize { editor.resizeTargetSize(includingCanvas: includesCanvas) }
+
+    private var explanation: String {
+        let size = "\(original.width) × \(original.height)px"
+        if includesCanvas { return "Applies to the whole picture (\(size))." }
+        return editor.hasSelection ? "Applies to the selection only (\(size)). The canvas stays the same size."
+                                   : "Applies to the image only (\(size)). The canvas stays the same size."
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Resize and Skew").font(.headline)
-            Text(editor.hasSelection ? "Applies to the selection (\(original.width) × \(original.height)px)."
-                                     : "Applies to the whole picture (\(original.width) × \(original.height)px).")
+            Text(explanation)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Toggle("Include canvas", isOn: includesCanvasBinding)
+                .disabled(enlargeProgress != nil)
 
             GroupBox("Resize") {
                 VStack(alignment: .leading, spacing: 8) {
@@ -155,7 +168,7 @@ struct ResizeSkewDialog: View {
         dismiss()
         guard size != original || skewH != 0 || skewV != 0 else { return }
         let smooth = editor.paint.settings.smoothEdges
-        editor.transform("Resize and Skew") { image in
+        editor.resize("Resize and Skew", includingCanvas: includesCanvas) { image in
             image.resized(width: size.width, height: size.height, smooth: smooth)
                 .skewed(horizontal: skewH, vertical: skewV, smooth: smooth)
         }
@@ -166,7 +179,7 @@ struct ResizeSkewDialog: View {
         enlargeProgress = 0
         Task { @MainActor in
             do {
-                try await editor.enlargeWithAI(factor: factor, progress: { enlargeProgress = $0 }, beforeApplying: dismiss)
+                try await editor.enlargeWithAI(factor: factor, includingCanvas: includesCanvas, progress: { enlargeProgress = $0 }, beforeApplying: dismiss)
             } catch {
                 enlargeProgress = nil
                 enlargeProblem = error.localizedDescription
@@ -175,6 +188,24 @@ struct ResizeSkewDialog: View {
     }
 
     // MARK: Bindings
+
+    /// Switching what's resized keeps the same proportions: 50% stays 50%, and a size
+    /// in pixels becomes the matching one.
+    private var includesCanvasBinding: Binding<Bool> {
+        Binding {
+            includesCanvas
+        } set: { includes in
+            let before = original
+            includesCanvas = includes
+            guard unit == .pixels else { return }
+            let after = editor.resizeTargetSize(includingCanvas: includes)
+            func converted(_ value: Int, _ from: Int, _ to: Int) -> Int {
+                min(max(Int((Double(value) * Double(to) / Double(from)).rounded()), 1), maximum)
+            }
+            horizontal = converted(horizontal, before.width, after.width)
+            vertical = converted(vertical, before.height, after.height)
+        }
+    }
 
     /// Switching between percentage and pixels converts the current values.
     private var unitBinding: Binding<Unit> {
