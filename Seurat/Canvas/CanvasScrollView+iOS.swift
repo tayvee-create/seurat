@@ -154,6 +154,7 @@ final class TouchCanvasView: UIView {
         overlay = SelectionOverlay(in: layer)
         editor.onOverlayChange = { [weak self] in self?.updateOverlay() }
         editor.onTextBoxChange = { [weak self] in self?.updateTextView() }
+        editor.onMarksChange = { [weak self] in self.map { $0.overlay.updateMarks($0.editor.marks) } }
         editor.visibleOrigin = { [weak self] in
             guard let self, let scrollView else { return PixelPoint(x: 0, y: 0) }
             let origin = convert(scrollView.bounds.origin, from: scrollView)
@@ -333,6 +334,13 @@ final class TouchCanvasView: UIView {
     /// With a hardware keyboard, Return and Escape stamp a live shape or selection
     /// onto the picture, and Delete removes it.
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        if editor.hasMarks, let key = presses.first?.key {
+            switch key.keyCode {
+            case .keyboardReturnOrEnter, .keypadEnter, .keyboardDeleteOrBackspace, .keyboardDeleteForward: return editor.eraseMarked()
+            case .keyboardEscape: return editor.clearMarks()
+            default: break
+            }
+        }
         guard editor.hasLiveItem, let key = presses.first?.key else { return super.pressesBegan(presses, with: event) }
         switch key.keyCode {
         case .keyboardReturnOrEnter, .keypadEnter, .keyboardEscape: editor.commitLive()

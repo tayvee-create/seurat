@@ -1,4 +1,5 @@
 import QuartzCore
+import SeuratEngine
 
 /// The dashed box and square handles drawn over a live shape. They're layers on top
 /// of the canvas, in image coordinates, with line widths and handle sizes divided by
@@ -18,6 +19,8 @@ final class SelectionOverlay {
     /// Gridlines over the picture (View › Gridlines).
     private let grid = CAShapeLayer()
     private var gridKey: (size: CGSize, step: Int)?
+    /// The wash over what Erase Object is going to erase.
+    private let marks = CALayer()
 
     /// Screen points.
     private static let handleSize: CGFloat = 7
@@ -30,6 +33,11 @@ final class SelectionOverlay {
             layer.actions = ["path": NSNull(), "lineWidth": NSNull(), "contentsScale": NSNull()]
             parent.addSublayer(layer)
         }
+        marks.zPosition = 0.4
+        marks.magnificationFilter = .nearest
+        marks.isHidden = true
+        marks.actions = ["contents": NSNull(), "position": NSNull(), "bounds": NSNull(), "hidden": NSNull()]
+        parent.addSublayer(marks)
         boxBackground.strokeColor = CGColor(gray: 1, alpha: 1)
         boxDashes.strokeColor = CGColor(red: 0.1, green: 0.35, blue: 0.8, alpha: 1)
         pathBackground.strokeColor = boxBackground.strokeColor
@@ -146,6 +154,22 @@ final class SelectionOverlay {
             path.addLine(to: CGPoint(x: size.width, y: CGFloat(y)))
         }
         grid.path = path
+    }
+
+    /// Shows what's marked for erasing in red, or hides it.
+    func updateMarks(_ objects: ObjectMarks?) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        guard let objects, let bounds = objects.bounds,
+              let wash = objects.highlight(Color32(red: 255, green: 45, blue: 85), opacity: 0.55) else {
+            marks.isHidden = true
+            marks.contents = nil
+            return
+        }
+        marks.contents = wash.makeCGImage()
+        marks.frame = bounds.edges
+        marks.isHidden = false
     }
 
     /// Shows `outline` (in image coordinates) as the pointer preview, or hides it.

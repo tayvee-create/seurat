@@ -199,6 +199,7 @@ final class MacCanvasView: NSView {
         overlay = SelectionOverlay(in: layer!)
         editor.onOverlayChange = { [weak self] in self?.updateOverlay() }
         editor.onTextBoxChange = { [weak self] in self?.updateTextView() }
+        editor.onMarksChange = { [weak self] in self.map { $0.overlay.updateMarks($0.editor.marks) } }
         editor.pixelOnScreen = { [weak self] screenPoint in self?.pixel(atScreenPoint: screenPoint) }
         editor.visibleOrigin = { [weak self] in
             guard let self else { return PixelPoint(x: 0, y: 0) }
@@ -416,6 +417,13 @@ final class MacCanvasView: NSView {
         if event.keyCode == 49 {                  // Space: the Hand while it's held
             if !event.isARepeat { spaceHeld = true }
             return
+        }
+        if editor.hasMarks {
+            switch event.keyCode {
+            case 36, 76, 51, 117: return editor.eraseMarked()   // Return, Enter, Delete, Forward Delete
+            case 53: return editor.clearMarks()                 // Escape
+            default: break
+            }
         }
         guard editor.hasLiveItem else { return super.keyDown(with: event) }
         switch event.keyCode {

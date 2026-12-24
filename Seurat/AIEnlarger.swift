@@ -46,6 +46,13 @@ enum AIEnlarger {
         }.value
     }
 
+    /// `image` made four times bigger straight away, for work that's already in the
+    /// background: Erase Object sharpens its fills with it.
+    static func enlargedNow(_ image: Bitmap) throws -> Bitmap {
+        let model = try model.get()
+        return try EnlargeTiles.enlarge(image) { try enlargeTile($0, with: model) }
+    }
+
     /// One 256 × 256 tile through the model.
     private static func enlargeTile(_ tile: Bitmap, with model: MLModel) throws -> Bitmap {
         let input = try pixelBuffer(from: tile)

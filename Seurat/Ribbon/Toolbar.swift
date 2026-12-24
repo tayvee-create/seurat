@@ -91,7 +91,7 @@ struct PaintToolbar: View {
             }
             ToolbarGroup(title: "Size") { SizeMenu(paint: paint) }
             ToolbarGroup(title: "Colours") { ColorsGroup(paint: paint) }
-            ToolbarGroup(title: "Smart", divider: false) { SmartTools(editor: editor) }
+            ToolbarGroup(title: "Smart", divider: false) { SmartTools(editor: editor, paint: paint) }
         }
         .environment(\.toolbarLayout, layout)
     }

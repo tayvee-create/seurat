@@ -43,6 +43,33 @@ final class CanvasEditor: ObservableObject {
     /// What Copy Text found, shown for copying; "" when there was none.
     @Published var foundText: String?
 
+    /// Whether Erase Object has anything marked to erase.
+    @Published private(set) var hasMarks = false
+    /// The object finder is working on a click.
+    @Published private(set) var isPickingObject = false
+    /// Erase Object is filling in behind what's marked.
+    @Published private(set) var isErasing = false
+    /// Set when Erase Object couldn't do what was asked, for an alert.
+    @Published var eraseProblem: String?
+    /// What Erase Object is going to erase. Not part of the picture, so marking
+    /// isn't an undo step.
+    private(set) var marks: ObjectMarks? {
+        didSet {
+            let marked = marks.map { !$0.isEmpty } ?? false
+            if hasMarks != marked { hasMarks = marked }
+            onMarksChange?()
+        }
+    }
+    /// Called whenever the marks change, to redraw their highlight.
+    var onMarksChange: (() -> Void)?
+    /// A press with Erase Object: a click picks an object, a drag brushes over it.
+    private var marking: (start: PixelPoint, last: PixelPoint, isDrag: Bool, button: PointerButton, slop: Double, before: ObjectMarks)?
+    /// Clicks the object finder hasn't answered yet.
+    private var picksWaiting = 0
+    /// Goes up when the marks are cleared, so a late answer to an earlier click
+    /// doesn't mark anything.
+    private var marksRound = 0
+
     private var stroke: Stroke?
     private var bitmapBeforeStroke: Bitmap?
     private(set) var shapeSession: ShapeSession? {
@@ -119,6 +146,12 @@ final class CanvasEditor: ObservableObject {
         }
         // The Hand only moves the view, which the canvas view does itself.
         if tool == .hand { return }
+        if tool == .eraseObject {
+            guard !isErasing else { return }
+            let marks = marks ?? ObjectMarks(width: document.bitmap.width, height: document.bitmap.height)
+            marking = (point, point, false, button, tolerance, marks)
+            return
+        }
         if tool == .text {
             textDrag = (point, PixelRect(point, point))
             onOverlayChange?()
@@ -153,6 +186,16 @@ final class CanvasEditor: ObservableObject {
             onOverlayChange?()
             return
         }
+        if var press = marking {
+            // A click with a slightly unsteady hand is still a click.
+            guard press.isDrag || hypot(Double(point.x - press.start.x), Double(point.y - press.start.y)) > press.slop else { return }
+            if marks == nil { marks = press.before }
+            marks?.paint(from: press.last, to: point, size: paint.settings.markSize, marking: press.button == .primary)
+            press.isDrag = true
+            press.last = point
+            marking = press
+            return
+        }
         if let drag = textDrag {
             textDrag = (drag.start, PixelRect(drag.start, point))
             onOverlayChange?()
@@ -185,6 +228,11 @@ final class CanvasEditor: ObservableObject {
             status?.liveSize = nil
             onOverlayChange?()
             setCanvasSize(drag.size)
+            return
+        }
+        if let press = marking {
+            marking = nil
+            if !press.isDrag { clickedToMark(at: press.start, button: press.button, before: press.before) }
             return
         }
         if let drag = textDrag {
@@ -234,6 +282,11 @@ final class CanvasEditor: ObservableObject {
             canvasDrag = nil
             status?.liveSize = nil
             onOverlayChange?()
+            return
+        }
+        if let press = marking {
+            if press.isDrag { marks = press.before }
+            marking = nil
             return
         }
         if var session = shapeSession {
@@ -406,6 +459,9 @@ final class CanvasEditor: ObservableObject {
         case .brush:
             let width = settings.brushKind.width(for: settings.lineWidth)
             guard width >= 3 else { return nil }
+            return CGPath(ellipseIn: CGRect(x: c.x - width / 2, y: c.y - width / 2, width: width, height: width), transform: nil)
+        case .eraseObject:
+            let width = Double(settings.markSize)
             return CGPath(ellipseIn: CGRect(x: c.x - width / 2, y: c.y - width / 2, width: width, height: width), transform: nil)
         case .eraser: side = Double(settings.eraserSize)
         case .pencil where settings.pencilSize > 1: side = Double(settings.pencilSize)
@@ -609,6 +665,78 @@ final class CanvasEditor: ObservableObject {
         }
     }
 
+    // MARK: Erase Object
+
+    /// A click marks the object there (or a brush-sized spot, where the system has no
+    /// object finder). A right-click takes away the mark it lands on.
+    private func clickedToMark(at point: PixelPoint, button: PointerButton, before: ObjectMarks) {
+        guard document.bitmap.contains(point) else { return }
+        var marked = before
+        if button == .secondary {
+            marked.removeMark(at: point)
+            marks = marked
+            return
+        }
+        guard ObjectPicker.isAvailable else {
+            marked.paint(from: point, to: point, size: paint.settings.markSize)
+            marks = marked
+            return
+        }
+        let picture = document.bitmap, round = marksRound
+        picksWaiting += 1
+        isPickingObject = true
+        Task { @MainActor in
+            defer {
+                picksWaiting -= 1
+                isPickingObject = picksWaiting > 0
+            }
+            do {
+                let found = try await ObjectPicker.object(at: point, in: picture)
+                // Its answer is for the picture and marks as they were at the click.
+                guard round == marksRound, paint.tool == .eraseObject else { return }
+                guard let found else {
+                    eraseProblem = "Seurat couldn't find an object there. Try brushing over it instead."
+                    return
+                }
+                var marked = marks ?? ObjectMarks(width: picture.width, height: picture.height)
+                marked.add(found: found)
+                marks = marked
+            } catch {
+                guard round == marksRound, paint.tool == .eraseObject else { return }
+                eraseProblem = "The object finder isn't available right now. You can brush over what you want to erase instead."
+            }
+        }
+    }
+
+    func clearMarks() {
+        marksRound += 1
+        marking = nil
+        if marks != nil { marks = nil }
+    }
+
+    /// Erases what's marked, filling in what might have been behind it, as one undo
+    /// step.
+    func eraseMarked() {
+        guard let marks, hasMarks, !isErasing, !isPickingObject else { return }
+        let picture = document.bitmap, changeCount = document.changeCount
+        isErasing = true
+        Task { @MainActor in
+            defer { isErasing = false }
+            do {
+                let erased = try await ObjectEraser.erase(marks, from: picture) { _ in }
+                guard document.changeCount == changeCount else {
+                    eraseProblem = "The picture changed while Seurat was erasing, so it was left as it is. Please try again."
+                    return
+                }
+                replacePicture(with: erased, actionName: "Erase Object")
+            } catch is ObjectFill.NothingLeft {
+                eraseProblem = "Too much is marked. Leave some of the picture around the object, so Seurat can see what to fill in with."
+            } catch {
+                eraseProblem = error.localizedDescription
+            }
+        }
+    }
+
     /// Reads the words in the selection, or the whole picture if nothing is
     /// selected, and shows them ready to copy.
     func findText() {
@@ -740,6 +868,8 @@ final class CanvasEditor: ObservableObject {
     }
 
     private func replacePicture(with picture: Bitmap, actionName: String) {
+        // The marks are for the picture as it was.
+        clearMarks()
         let before = document.bitmap
         document.edit { $0 = picture }
         document.registerUndo(restoring: before, actionName: actionName, undoManager: undoManager)
@@ -754,6 +884,16 @@ final class CanvasEditor: ObservableObject {
                 guard let self else { return }
                 if tool != .text { commitText() }
                 if let session = shapeSession, tool != session.tool { commitLive() }
+                if tool != .eraseObject { clearMarks() }
+                // Going to Erase Object with something selected marks it. Not if it's
+                // been moved or pasted: then it's something being put in, not taken out.
+                if tool == .eraseObject, let session = selectionSession, !session.isEmpty, !session.isModified,
+                   let area = session.selectedPixels(smooth: false) {
+                    commitLive()
+                    var marked = ObjectMarks(width: document.bitmap.width, height: document.bitmap.height)
+                    marked.add(area, at: PixelPoint(x: session.frame.minX, y: session.frame.minY))
+                    marks = marked
+                }
                 if let session = selectionSession, tool != (session.mode == .rectangle ? .select : .freeFormSelect) { commitLive() }
             },
             // Colour, size, outline/fill, smoothing and transparency restyle it.
@@ -771,7 +911,9 @@ final class CanvasEditor: ObservableObject {
         // Undo or redo replaces the picture, so whatever was live simply stops being live.
         undoObservers = [Notification.Name.NSUndoManagerWillUndoChange, .NSUndoManagerWillRedoChange].map { name in
             center.publisher(for: name, object: undoManager).sink { [weak self] _ in
-                guard let self, hasLiveItem else { return }
+                guard let self else { return }
+                clearMarks()
+                guard hasLiveItem else { return }
                 // A live item already drawn on the picture but without an undo step yet
                 // (a curve still being bent, a polygon still gaining corners) comes off
                 // first, so the undo starts from the picture without it rather than

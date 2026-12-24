@@ -42,6 +42,9 @@ struct ContentView: View {
             CanvasScrollView(editor: editor, paint: paint, status: status, zoom: $zoom, undoManager: undoManager,
                              showsGrid: showsGridlines, showsRulers: showsRulers && !isFullScreen)
                 .onDrop(of: [.image, .fileURL], isTargeted: nil, perform: drop)
+                .overlay(alignment: .bottom) {
+                    if paint.tool == .eraseObject { EraseBar(editor: editor, paint: paint) }
+                }
             if showsStatusBar && !isFullScreen {
                 StatusBar(document: document, status: status, paint: paint, zoom: $zoom, fileType: fileType)
             }
@@ -70,6 +73,11 @@ struct ContentView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(editor.subjectProblem ?? "")
+        }
+        .alert("Couldn't erase that", isPresented: Binding { editor.eraseProblem != nil } set: { if !$0 { editor.eraseProblem = nil } }) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(editor.eraseProblem ?? "")
         }
         .sheet(isPresented: $showsResizeDialog) {
             ResizeSkewDialog(editor: editor) { showsResizeDialog = false }

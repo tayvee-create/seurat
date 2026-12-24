@@ -53,10 +53,11 @@ struct CopyTextButton: View {
     }
 }
 
-/// The Smart group: Subject over Copy Text and Create Image, or all of them in one
+/// The Smart group: Subject and Erase Object over Copy Text and Create Image, or all of them in one
 /// menu when the toolbar is narrow.
 struct SmartTools: View {
     @ObservedObject var editor: CanvasEditor
+    @ObservedObject var paint: PaintState
     @Environment(\.toolbarLayout) private var layout
     @State private var createsImage = false
     @State private var startingPoint: Image?
@@ -67,7 +68,15 @@ struct SmartTools: View {
                 folded
             } else {
                 VStack(alignment: .leading, spacing: ToolbarMetrics.gap) {
-                    SubjectButton(editor: editor)
+                    HStack(spacing: ToolbarMetrics.gap) {
+                        SubjectButton(editor: editor)
+                        ToolbarButton(title: "Erase object: take something out of a photo and fill in behind it",
+                                      isSelected: paint.tool == .eraseObject) {
+                            paint.select(.eraseObject)
+                        } icon: {
+                            ToolbarSymbol(name: "eraser.line.dashed")
+                        }
+                    }
                     HStack(spacing: ToolbarMetrics.gap) {
                         CopyTextButton(editor: editor)
                         IfImagePlayground {
@@ -85,17 +94,18 @@ struct SmartTools: View {
     }
 
     private var folded: some View {
-        toolbarMenu("Smart: find the subject, copy text or create an image") {
+        toolbarMenu("Smart: find the subject, erase an object, copy text or create an image") {
             SubjectMenuItems(editor: editor)
                 .disabled(editor.isFindingSubject)
             Section {
+                Button("Erase object") { paint.select(.eraseObject) }
                 Button("Copy text", action: editor.findText).disabled(editor.isFindingText)
                 IfImagePlayground {
                     Button("Create image…", action: createImage)
                 }
             }
         } label: {
-            ToolbarLargeLabel {
+            ToolbarLargeLabel(isSelected: paint.tool == .eraseObject) {
                 if editor.isFindingSubject || editor.isFindingText {
                     ProgressView().controlSize(.small)
                 } else {
