@@ -44,6 +44,7 @@ struct ContentView: View {
                 .onDrop(of: [.image, .fileURL], isTargeted: nil, perform: drop)
                 .overlay(alignment: .bottom) {
                     if paint.tool == .eraseObject { EraseBar(editor: editor, paint: paint) }
+                    if paint.tool == .clone { CloneBar(editor: editor) }
                 }
             if showsStatusBar && !isFullScreen {
                 StatusBar(document: document, status: status, paint: paint, zoom: $zoom, fileType: fileType)

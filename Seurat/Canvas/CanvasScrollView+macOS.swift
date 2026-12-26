@@ -182,6 +182,8 @@ final class MacCanvasView: NSView {
     var showsGrid = false {
         didSet { if showsGrid != oldValue { updateOverlay() } }
     }
+    /// Where the pointer last was over the canvas; nil once it's left.
+    private var pointer: PixelPoint?
     /// Where a Hand drag started: the pointer in the window and the view's origin.
     private var panStart: (pointer: NSPoint, origin: NSPoint)?
     /// Holding Space turns any tool into the Hand for as long as it's held.
@@ -239,6 +241,13 @@ final class MacCanvasView: NSView {
                        screenScale: screenScale)
         overlay.updateCanvasHandles(size: bounds.size, zoom: zoom, screenScale: screenScale)
         overlay.updateGrid(size: showsGrid ? bounds.size : nil, zoom: zoom, screenScale: screenScale)
+        updateCloneSpot()
+    }
+
+    /// Marks where Clone is copying from, which follows the pointer.
+    private func updateCloneSpot() {
+        overlay.updateCloneSpot(editor.cloneSpot(for: pointer)?.centre, brush: CGFloat(editor.paint.settings.cloneSize), zoom: zoom,
+                                screenScale: window?.backingScaleFactor ?? 2)
     }
 
     /// Whether `point`, in canvas coordinates, is on a canvas size handle.
@@ -335,15 +344,19 @@ final class MacCanvasView: NSView {
         status?.cursor = nil
         status?.colorUnderPointer = nil
         overlay.updateCursor(nil, zoom: zoom, screenScale: window?.backingScaleFactor ?? 2)
+        pointer = nil
+        updateCloneSpot()
     }
 
     /// Shows the pixel under the pointer in the status bar, or clears it off the
     /// image. With the colour picker, also shows the colour there.
     private func reportCursor(_ point: PixelPoint) {
+        pointer = point
         let bitmap = editor.document.bitmap
         status?.cursor = bitmap.contains(point) ? point : nil
         status?.colorUnderPointer = editor.paint.tool == .pickColor ? bitmap[point] : nil
         overlay.updateCursor(editor.previewOutline(at: point), zoom: zoom, screenScale: window?.backingScaleFactor ?? 2)
+        updateCloneSpot()
     }
 
     /// Pen pressure from a graphics tablet; mice and trackpads always press fully.
@@ -369,7 +382,8 @@ final class MacCanvasView: NSView {
         if beginPan(event) { return }
         // Handles are easy to grab: 5 screen points either way at any zoom.
         editor.begin(at: pixel(for: event), button: button, clickCount: event.clickCount, tolerance: 5 / zoom,
-                     pressure: pressure(for: event))
+                     pressure: pressure(for: event), picksSource: event.modifierFlags.contains(.option))
+        reportCursor(pixel(for: event))
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -425,6 +439,7 @@ final class MacCanvasView: NSView {
             default: break
             }
         }
+        if event.keyCode == 53, editor.paint.tool == .clone, editor.cloneSource != nil { return editor.clearCloneSource() }
         guard editor.hasLiveItem else { return super.keyDown(with: event) }
         switch event.keyCode {
         case 36, 76, 53: editor.commitLive()      // Return, Enter, Escape

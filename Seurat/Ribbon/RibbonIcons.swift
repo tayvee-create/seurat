@@ -5,7 +5,7 @@ import SwiftUI
 struct RibbonIcon: View {
     enum Kind {
         // Tools
-        case pencil, fill, text, eraser, colorPicker, magnifier
+        case pencil, fill, text, eraser, colorPicker, magnifier, clone
         // Clipboard and Image
         case paste, cut, copy, select, crop, resize, rotate
         // Brushes, Shapes and Colours
@@ -26,6 +26,7 @@ struct RibbonIcon: View {
             case .eraser: Self.drawEraser(in: &context)
             case .colorPicker: Self.drawEyedropper(in: &context)
             case .magnifier: Self.drawMagnifier(in: &context)
+            case .clone: Self.drawStamp(in: &context)
             case .paste: Self.drawClipboard(in: &context)
             case .cut: Self.drawScissors(in: &context)
             case .copy: Self.drawPages(in: &context)
@@ -188,6 +189,27 @@ struct RibbonIcon: View {
         c.stroke(face, with: .color(outline.opacity(0.7)), lineWidth: 0.6)
         c.stroke(Path { $0.move(to: CGPoint(x: 1.2, y: top.minY)); $0.addLine(to: CGPoint(x: 1.2, y: top.maxY)) },
                  with: .color(outline.opacity(0.45)), lineWidth: 0.5)
+    }
+
+    // MARK: Clone
+
+    /// A rubber stamp with a wooden handle, over the line it has printed.
+    private static func drawStamp(in context: inout GraphicsContext) {
+        let edge = GraphicsContext.Shading.color(outline.opacity(0.7))
+        let handle = Path {
+            $0.move(to: CGPoint(x: 8.6, y: 11))
+            $0.addCurve(to: CGPoint(x: 7, y: 4.6), control1: CGPoint(x: 9.2, y: 8.4), control2: CGPoint(x: 7, y: 7))
+            $0.addCurve(to: CGPoint(x: 13, y: 4.6), control1: CGPoint(x: 7, y: 0.6), control2: CGPoint(x: 13, y: 0.6))
+            $0.addCurve(to: CGPoint(x: 11.4, y: 11), control1: CGPoint(x: 13, y: 7), control2: CGPoint(x: 10.8, y: 8.4))
+            $0.closeSubpath()
+        }
+        context.fill(handle, with: vertical([rgb(0xE9B777), rgb(0xB9783A)], from: 1.5, to: 11))
+        context.stroke(handle, with: edge, lineWidth: 0.6)
+        let base = Path(roundedRect: CGRect(x: 3.4, y: 10.6, width: 13.2, height: 4.4), cornerRadius: 1.3)
+        context.fill(base, with: vertical([rgb(0x7DB4F0), rgb(0x2F6FC4)], from: 10.6, to: 15))
+        context.stroke(base, with: edge, lineWidth: 0.6)
+        context.fill(Path(roundedRect: CGRect(x: 3.4, y: 16.7, width: 13.2, height: 1.5), cornerRadius: 0.7),
+                     with: .color(rgb(0x2F6FC4)))
     }
 
     // MARK: Colour picker

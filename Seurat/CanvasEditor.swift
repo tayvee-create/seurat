@@ -70,6 +70,24 @@ final class CanvasEditor: ObservableObject {
     /// doesn't mark anything.
     private var marksRound = 0
 
+    /// Where the Clone tool copies from.
+    struct CloneSource: Equatable {
+        /// The spot that was picked.
+        var point: PixelPoint
+        /// From the brush to what it copies, set by the first stroke. Later strokes
+        /// keep it, so letting go part way through doesn't spoil the copy.
+        var offset: PixelPoint?
+        /// How many strokes have used that offset and not been undone.
+        var strokes = 0
+    }
+    @Published private(set) var cloneSource: CloneSource? {
+        didSet { if cloneSource != oldValue { onOverlayChange?() } }
+    }
+    /// The source's spot is being picked: dragging adjusts it until it's let go.
+    private var isPickingCloneSource = false
+    /// The source before the current press, to go back to if the press is abandoned.
+    private var cloneSourceBefore: CloneSource?
+
     private var stroke: Stroke?
     private var bitmapBeforeStroke: Bitmap?
     private(set) var shapeSession: ShapeSession? {
@@ -104,7 +122,9 @@ final class CanvasEditor: ObservableObject {
     /// `clickCount` is 2 for a double-click (it closes a polygon). `tolerance` is how
     /// many image pixels a press may miss a handle by, which depends on zoom.
     /// `pressure` is Apple Pencil force (1 for an ordinary press), used by brushes.
-    func begin(at point: PixelPoint, button: PointerButton, clickCount: Int = 1, tolerance: Double = 3, pressure: Double = 1) {
+    /// `picksSource` is Option held down: with Clone, it picks where to copy from.
+    func begin(at point: PixelPoint, button: PointerButton, clickCount: Int = 1, tolerance: Double = 3, pressure: Double = 1,
+               picksSource: Bool = false) {
         // Clicks inside the text box go to the text view, so this is a click outside.
         if textBox != nil {
             commitText()
@@ -152,6 +172,19 @@ final class CanvasEditor: ObservableObject {
             marking = (point, point, false, button, tolerance, marks)
             return
         }
+        var cloneOffset = PixelPoint(x: 0, y: 0)
+        if tool == .clone {
+            cloneSourceBefore = cloneSource
+            guard var source = cloneSource, button == .primary, !picksSource else {
+                guard document.bitmap.contains(point) else { return }
+                cloneSource = CloneSource(point: point)
+                isPickingCloneSource = true
+                return
+            }
+            cloneOffset = source.offset ?? PixelPoint(x: source.point.x - point.x, y: source.point.y - point.y)
+            source.offset = cloneOffset
+            cloneSource = source
+        }
         if tool == .text {
             textDrag = (point, PixelRect(point, point))
             onOverlayChange?()
@@ -171,7 +204,8 @@ final class CanvasEditor: ObservableObject {
         }
         bitmapBeforeStroke = document.bitmap
         document.edit(changing: { bitmap in
-            stroke = Stroke(tool: tool, button: button, settings: settings, at: point, pressure: pressure, on: &bitmap)
+            stroke = Stroke(tool: tool, button: button, settings: settings, at: point, pressure: pressure,
+                            cloneOffset: cloneOffset, on: &bitmap)
             return stroke!.lastChange
         })
     }
@@ -194,6 +228,10 @@ final class CanvasEditor: ObservableObject {
             press.isDrag = true
             press.last = point
             marking = press
+            return
+        }
+        if isPickingCloneSource {
+            if document.bitmap.contains(point) { cloneSource = CloneSource(point: point) }
             return
         }
         if let drag = textDrag {
@@ -235,6 +273,10 @@ final class CanvasEditor: ObservableObject {
             if !press.isDrag { clickedToMark(at: press.start, button: press.button, before: press.before) }
             return
         }
+        if isPickingCloneSource {
+            isPickingCloneSource = false
+            return
+        }
         if let drag = textDrag {
             textDrag = nil
             // A click makes a box wide enough for a few words.
@@ -271,6 +313,7 @@ final class CanvasEditor: ObservableObject {
             paint.applyPicked(picked, for: stroke.button)
         } else if before != document.bitmap {
             document.registerUndo(restoring: before, actionName: stroke.tool.name, undoManager: undoManager)
+            if stroke.tool == .clone { cloneSource?.strokes += 1 }
         }
         self.stroke = nil
         bitmapBeforeStroke = nil
@@ -306,6 +349,10 @@ final class CanvasEditor: ObservableObject {
                 selectionSession = session
             }
             return
+        }
+        if isPickingCloneSource || stroke?.tool == .clone {
+            isPickingCloneSource = false
+            cloneSource = cloneSourceBefore
         }
         if let before = bitmapBeforeStroke {
             document.edit { $0 = before }
@@ -447,6 +494,36 @@ final class CanvasEditor: ObservableObject {
                        actionName: "Canvas Size")
     }
 
+    // MARK: Clone
+
+    /// Forgets where Clone copies from, so the next click picks a new spot.
+    func clearCloneSource() {
+        cloneSource = nil
+    }
+
+    /// The spot Clone is copying from with the pointer at `pointer`: it moves along
+    /// with the brush once there's been a stroke. Nil when there's nothing to show.
+    func cloneSpot(for pointer: PixelPoint?) -> PixelPoint? {
+        guard paint.tool == .clone, let source = cloneSource else { return nil }
+        guard let offset = source.offset else { return source.point }
+        return pointer.map { PixelPoint(x: $0.x + offset.x, y: $0.y + offset.y) }
+    }
+
+    /// Undoing the first stroke usually means it went in the wrong place, so the next
+    /// one starts from the picked spot again.
+    private func cloneUndone(isUndo: Bool) {
+        if isUndo, undoManager?.undoActionName == Tool.clone.name, var source = cloneSource, source.strokes > 0 {
+            source.strokes -= 1
+            if source.strokes == 0 { source.offset = nil }
+            cloneSource = source
+        }
+        // Undoing can also make the picture smaller, once it's happened.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let source = cloneSource, !document.bitmap.contains(source.point) else { return }
+            clearCloneSource()
+        }
+    }
+
     // MARK: Pointer preview
 
     /// The outline of what the current tool would paint at `point`, drawn under a
@@ -462,6 +539,11 @@ final class CanvasEditor: ObservableObject {
             return CGPath(ellipseIn: CGRect(x: c.x - width / 2, y: c.y - width / 2, width: width, height: width), transform: nil)
         case .eraseObject:
             let width = Double(settings.markSize)
+            return CGPath(ellipseIn: CGRect(x: c.x - width / 2, y: c.y - width / 2, width: width, height: width), transform: nil)
+        case .clone:
+            // The first click only picks a spot, so there's nothing to show the size of.
+            guard cloneSource != nil else { return nil }
+            let width = Double(settings.cloneSize)
             return CGPath(ellipseIn: CGRect(x: c.x - width / 2, y: c.y - width / 2, width: width, height: width), transform: nil)
         case .eraser: side = Double(settings.eraserSize)
         case .pencil where settings.pencilSize > 1: side = Double(settings.pencilSize)
@@ -887,8 +969,9 @@ final class CanvasEditor: ObservableObject {
     }
 
     private func replacePicture(with picture: Bitmap, actionName: String) {
-        // The marks are for the picture as it was.
+        // The marks and Clone's source are for the picture as it was.
         clearMarks()
+        clearCloneSource()
         let before = document.bitmap
         document.edit { $0 = picture }
         document.registerUndo(restoring: before, actionName: actionName, undoManager: undoManager)
@@ -932,6 +1015,7 @@ final class CanvasEditor: ObservableObject {
             center.publisher(for: name, object: undoManager).sink { [weak self] _ in
                 guard let self else { return }
                 clearMarks()
+                cloneUndone(isUndo: name == .NSUndoManagerWillUndoChange)
                 guard hasLiveItem else { return }
                 // A live item already drawn on the picture but without an undo step yet
                 // (a curve still being bent, a polygon still gaining corners) comes off

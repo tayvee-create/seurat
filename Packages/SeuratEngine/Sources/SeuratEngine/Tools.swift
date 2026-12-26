@@ -6,6 +6,8 @@ public enum Tool: String, CaseIterable, Sendable {
     case hand
     /// Marks an object to be erased; ObjectFill then fills in behind it.
     case eraseObject
+    /// Paints with a copy of another part of the picture (see CloneStroke).
+    case clone
     case line, curve, ellipse, rectangle, roundedRectangle, polygon
     case triangle, rightTriangle, diamond, pentagon, hexagon
     case rightArrow, leftArrow, upArrow, downArrow
@@ -33,6 +35,7 @@ public enum Tool: String, CaseIterable, Sendable {
         case .magnifier: "Magnifier"
         case .hand: "Hand"
         case .eraseObject: "Erase Object"
+        case .clone: "Clone"
         case .brush: "Brush"
         case .text: "Text"
         case .line: "Line"
@@ -116,6 +119,7 @@ public struct ToolSettings: Equatable, Sendable {
     public static let eraserSizes = [4, 6, 8, 10]
     /// Erase Object's brush. Bigger than the rest, as it's for photos.
     public static let markSizes = [10, 20, 40, 80, 160]
+    public static let cloneSizes = [10, 20, 40, 80, 160]
 
     /// Colour 1.
     public var foreground = Color32.black
@@ -126,6 +130,7 @@ public struct ToolSettings: Equatable, Sendable {
     public var lineWidth = 3
     public var eraserSize = 8
     public var markSize = 40
+    public var cloneSize = 40
     /// Whether shapes get an outline (in the drawing colour) and a fill (in the other colour).
     public var shapeOutline = true
     public var shapeFill = false
@@ -160,6 +165,7 @@ public struct ToolSettings: Equatable, Sendable {
         case .pencil: pencilSizes
         case .eraser: eraserSizes
         case .eraseObject: markSizes
+        case .clone: cloneSizes
         case .fill, .pickColor, .magnifier, .select, .freeFormSelect, .text: []
         default: lineWidths
         }
@@ -171,6 +177,7 @@ public struct ToolSettings: Equatable, Sendable {
         case .pencil: pencilSize
         case .eraser: eraserSize
         case .eraseObject: markSize
+        case .clone: cloneSize
         case .fill, .pickColor, .magnifier, .select, .freeFormSelect, .text: nil
         default: lineWidth
         }
@@ -181,14 +188,15 @@ public struct ToolSettings: Equatable, Sendable {
         case .pencil: pencilSize = size
         case .eraser: eraserSize = size
         case .eraseObject: markSize = size
+        case .clone: cloneSize = size
         case .fill, .pickColor, .magnifier, .select, .freeFormSelect, .text: break
         default: lineWidth = size
         }
     }
 }
 
-/// One press-drag-release of a freehand tool: pencil, brush, eraser, fill or colour
-/// picker. Shapes use ShapeSession instead, since they stay editable after drawing.
+/// One press-drag-release of a freehand tool: pencil, brush, eraser, fill, clone or
+/// colour picker. Shapes use ShapeSession instead, since they stay editable after drawing.
 /// The app creates a Stroke on pointer down, feeds it every move, and drops it on
 /// release; the Stroke edits the bitmap it is given.
 public struct Stroke {
@@ -206,10 +214,12 @@ public struct Stroke {
     private var last: PixelPoint
     /// The brushes keep their own record of the stroke (see BrushStroke).
     private var brush: BrushStroke?
+    private var clone: CloneStroke?
 
     /// `pressure` is Apple Pencil force, 1 for normal; only brushes use it.
+    /// `cloneOffset` is how far from the pointer the Clone tool copies from.
     public init(tool: Tool, button: PointerButton, settings: ToolSettings, at point: PixelPoint, pressure: Double = 1,
-                on bitmap: inout Bitmap) {
+                cloneOffset: PixelPoint = PixelPoint(x: 0, y: 0), on bitmap: inout Bitmap) {
         precondition(!tool.isShape && !tool.isSelection && tool != .text && tool != .magnifier,
                      "Shapes, selections, text and the magnifier are handled elsewhere")
         self.tool = tool
@@ -224,6 +234,9 @@ public struct Stroke {
                                 smooth: settings.smoothEdges, pressureSensitive: settings.pressureSensitive,
                                 original: bitmap, start: point)
             brush!.add(point, pressure: pressure, to: &bitmap)
+        case .clone:
+            clone = CloneStroke(offset: cloneOffset, size: settings.cloneSize, soft: settings.smoothEdges, original: bitmap)
+            clone!.paint(from: point, to: point, on: &bitmap)
         case .fill:
             bitmap.floodFill(from: point, with: settings.color(for: button))
             lastChange = nil
@@ -239,6 +252,8 @@ public struct Stroke {
         switch tool {
         case .brush:
             brush?.add(point, pressure: pressure, to: &bitmap)
+        case .clone:
+            clone?.paint(from: last, to: point, on: &bitmap)
         case .pencil, .eraser:
             guard point != last else { return }
             draw(from: last, to: point, on: &bitmap)
@@ -256,6 +271,7 @@ public struct Stroke {
         switch tool {
         case .pencil: size = settings.pencilSize
         case .eraser: size = settings.eraserSize
+        case .clone: size = settings.cloneSize
         case .brush: size = Int(settings.brushKind.width(for: settings.lineWidth).rounded(.up))
         default: size = 1
         }

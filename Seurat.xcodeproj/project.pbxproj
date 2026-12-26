@@ -36,6 +36,7 @@
 		9938E5818146C4050A9EFF0B /* RotateDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 911085E4470D8E5F359CE887 /* RotateDialog.swift */; };
 		9C70C6F4FEC622F760485D38 /* RibbonIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C34EE4D255EC00D1D97AA17 /* RibbonIcons.swift */; };
 		A17EE732029CFB2D4F72FC7F /* CanvasEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77CB0B05CC11B7B80BA0C1CB /* CanvasEditor.swift */; };
+		ADB6282EE7F2012711CB7D17 /* CloneBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9101855B20C80EE84001394 /* CloneBar.swift */; };
 		AF05E98D77A98769194C4CAA /* SelectionOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF5D6D2512444CC72FC17C13 /* SelectionOverlay.swift */; };
 		B1CD8FEB3F5767285239DEA7 /* PickedColourTag.swift in Sources */ = {isa = PBXBuildFile; fileRef = C150460498902A52A60DC334 /* PickedColourTag.swift */; };
 		B7560A85C71CE240DDDEE0DA /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 35A8FC5BEAA3B3674F19362E /* PrivacyInfo.xcprivacy */; };
@@ -87,6 +88,7 @@
 		C150460498902A52A60DC334 /* PickedColourTag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PickedColourTag.swift; sourceTree = "<group>"; };
 		C60CEFC1B577076767667B15 /* CanvasScrollView+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CanvasScrollView+macOS.swift"; sourceTree = "<group>"; };
 		C7A3DBDDF1823FE2A4ADD3BA /* EraseBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EraseBar.swift; sourceTree = "<group>"; };
+		C9101855B20C80EE84001394 /* CloneBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloneBar.swift; sourceTree = "<group>"; };
 		CBD1B6841188841D20B9448A /* EditColorsDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditColorsDialog.swift; sourceTree = "<group>"; };
 		CF5D6D2512444CC72FC17C13 /* SelectionOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionOverlay.swift; sourceTree = "<group>"; };
 		D1C288B75029669556C84A2C /* RibbonControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RibbonControls.swift; sourceTree = "<group>"; };
@@ -159,6 +161,7 @@
 				DB2DD69DCA2B7E0E6F9B13F2 /* Assets.xcassets */,
 				77CB0B05CC11B7B80BA0C1CB /* CanvasEditor.swift */,
 				23837A1CB7C137BB74364F4B /* Clipboard.swift */,
+				C9101855B20C80EE84001394 /* CloneBar.swift */,
 				1DD72ED86E2380E49FC00594 /* ContentView.swift */,
 				8B8914204572ACD7814F1080 /* Credits.rtf */,
 				2774F59C276D458502689566 /* DesktopPicture.swift */,
@@ -286,6 +289,7 @@
 				BF954F8D4497E78BD485AF10 /* CanvasScrollView+macOS.swift in Sources */,
 				0A6F7A4B143E8DD064261CAE /* CanvasTiles.swift in Sources */,
 				C32B3B48AECA8EBEEF15BD6C /* Clipboard.swift in Sources */,
+				ADB6282EE7F2012711CB7D17 /* CloneBar.swift in Sources */,
 				0B054A1C99F070AEDBA3F30C /* ColorsGroup.swift in Sources */,
 				7493D3912861D2C837ED832B /* ContentView.swift in Sources */,
 				56EB4E4DE5B926CA0F2BD42C /* DesktopPicture.swift in Sources */,

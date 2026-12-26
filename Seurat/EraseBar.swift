@@ -20,13 +20,7 @@ struct EraseBar: View {
                     .disabled(editor.isErasing || editor.isPickingObject)
             }
         }
-        .font(.callout)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
-        .background(.regularMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(RibbonStyle.separator))
-        .shadow(color: .black.opacity(0.15), radius: 8, y: 2)
-        .padding(16)
+        .floatingBar()
     }
 
     private var message: String? {
@@ -39,5 +33,18 @@ struct EraseBar: View {
             return ObjectPicker.isAvailable ? "Click or brush over anything it missed." : "Brush over anything you missed."
         }
         return ObjectPicker.isAvailable ? "Click what you want to erase, or brush over it." : "Brush over what you want to erase."
+    }
+}
+
+extension View {
+    /// The rounded bar that floats over the picture with a tool's instructions.
+    func floatingBar() -> some View {
+        font(.callout)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .background(.regularMaterial, in: Capsule())
+            .overlay(Capsule().strokeBorder(RibbonStyle.separator))
+            .shadow(color: .black.opacity(0.15), radius: 8, y: 2)
+            .padding(16)
     }
 }

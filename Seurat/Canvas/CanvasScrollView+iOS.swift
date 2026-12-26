@@ -196,6 +196,13 @@ final class TouchCanvasView: UIView {
                        screenScale: screenScale)
         overlay.updateCanvasHandles(size: bounds.size, zoom: zoom, screenScale: screenScale)
         overlay.updateGrid(size: showsGrid ? bounds.size : nil, zoom: zoom, screenScale: screenScale)
+        updateCloneSpot()
+    }
+
+    /// Marks where Clone is copying from, which follows the pointer.
+    private func updateCloneSpot() {
+        overlay.updateCloneSpot(editor.cloneSpot(for: pointer)?.centre, brush: CGFloat(editor.paint.settings.cloneSize), zoom: zoom,
+                                screenScale: window?.screen.scale ?? 2)
     }
 
     /// The canvas size handles sit just outside the picture, so touches there
@@ -230,16 +237,20 @@ final class TouchCanvasView: UIView {
             status?.cursor = nil
             status?.colorUnderPointer = nil
             overlay.updateCursor(nil, zoom: zoom, screenScale: window?.screen.scale ?? 2)
+            pointer = nil
+            updateCloneSpot()
         }
     }
 
     /// Shows the pixel under the pointer in the status bar, or clears it off the
     /// image. With the colour picker, also shows the colour there.
     private func reportCursor(_ point: PixelPoint) {
+        pointer = point
         let bitmap = editor.document.bitmap
         status?.cursor = bitmap.contains(point) ? point : nil
         status?.colorUnderPointer = editor.paint.tool == .pickColor ? bitmap[point] : nil
         overlay.updateCursor(editor.previewOutline(at: point), zoom: zoom, screenScale: window?.screen.scale ?? 2)
+        updateCloneSpot()
     }
 
     /// Apple Pencil force, where 1 is an ordinary press; fingers always press fully.
@@ -255,6 +266,8 @@ final class TouchCanvasView: UIView {
     }
 
     private var ignoringTouch = false
+    /// Where the pointer, or the last touch, was over the canvas.
+    private var pointer: PixelPoint?
 
     // MARK: Touches
 
@@ -268,7 +281,8 @@ final class TouchCanvasView: UIView {
         becomeFirstResponder()
         // Fingers need more room to grab a handle than a pointer or Apple Pencil.
         let reach: CGFloat = touch.type == .direct ? 12 : 6
-        editor.begin(at: point, button: button, clickCount: touch.tapCount, tolerance: reach / zoom, pressure: pressure(of: touch))
+        editor.begin(at: point, button: button, clickCount: touch.tapCount, tolerance: reach / zoom, pressure: pressure(of: touch),
+                     picksSource: event?.modifierFlags.contains(.alternate) == true)
         reportCursor(point)
     }
 
@@ -340,6 +354,9 @@ final class TouchCanvasView: UIView {
             case .keyboardEscape: return editor.clearMarks()
             default: break
             }
+        }
+        if editor.paint.tool == .clone, editor.cloneSource != nil, presses.first?.key?.keyCode == .keyboardEscape {
+            return editor.clearCloneSource()
         }
         guard editor.hasLiveItem, let key = presses.first?.key else { return super.pressesBegan(presses, with: event) }
         switch key.keyCode {

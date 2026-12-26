@@ -14,6 +14,9 @@ final class SelectionOverlay {
     /// on any colour.
     private let cursorLight = CAShapeLayer()
     private let cursorDark = CAShapeLayer()
+    /// The ring and cross where Clone is copying from.
+    private let spotLight = CAShapeLayer()
+    private let spotDark = CAShapeLayer()
     /// The canvas size handles just outside the picture's right and bottom edges.
     private let canvasHandles = CAShapeLayer()
     /// Gridlines over the picture (View › Gridlines).
@@ -42,7 +45,7 @@ final class SelectionOverlay {
         boxDashes.strokeColor = CGColor(red: 0.1, green: 0.35, blue: 0.8, alpha: 1)
         pathBackground.strokeColor = boxBackground.strokeColor
         pathDashes.strokeColor = boxDashes.strokeColor
-        for layer in [cursorLight, cursorDark] {
+        for layer in [cursorLight, cursorDark, spotLight, spotDark] {
             layer.fillColor = nil
             layer.zPosition = 2
             layer.actions = ["path": NSNull(), "lineWidth": NSNull(), "contentsScale": NSNull()]
@@ -50,6 +53,8 @@ final class SelectionOverlay {
         }
         cursorLight.strokeColor = CGColor(gray: 1, alpha: 0.9)
         cursorDark.strokeColor = CGColor(gray: 0.1, alpha: 0.9)
+        spotLight.strokeColor = cursorLight.strokeColor
+        spotDark.strokeColor = boxDashes.strokeColor
         for layer in [canvasHandles, grid] {
             layer.actions = ["path": NSNull(), "lineWidth": NSNull(), "contentsScale": NSNull()]
             parent.addSublayer(layer)
@@ -186,6 +191,31 @@ final class SelectionOverlay {
             layer.contentsScale = screenScale * max(zoom, 1)
         }
         CATransaction.commit()
+    }
+
+    /// Marks the spot Clone is copying from: a cross that stays the same size on
+    /// screen, in a ring the size of the brush. Nil hides it.
+    func updateCloneSpot(_ spot: CGPoint?, brush: CGFloat, zoom: CGFloat, screenScale: CGFloat) {
+        let zoom = max(zoom, 0.01)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        let path = spot.map { spot in
+            let arm = 6 / zoom, path = CGMutablePath()
+            path.addEllipse(in: CGRect(x: spot.x - brush / 2, y: spot.y - brush / 2, width: brush, height: brush))
+            path.move(to: CGPoint(x: spot.x - arm, y: spot.y))
+            path.addLine(to: CGPoint(x: spot.x + arm, y: spot.y))
+            path.move(to: CGPoint(x: spot.x, y: spot.y - arm))
+            path.addLine(to: CGPoint(x: spot.x, y: spot.y + arm))
+            return path
+        }
+        spotLight.lineWidth = 3.5 / zoom
+        spotDark.lineWidth = 1.5 / zoom
+        for layer in [spotLight, spotDark] {
+            layer.path = path
+            if let bounds = layer.superlayer?.bounds { layer.frame = bounds }
+            layer.contentsScale = screenScale * max(zoom, 1)
+        }
     }
 }
 

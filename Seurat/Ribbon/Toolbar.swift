@@ -316,6 +316,12 @@ struct ToolGrid: View {
                 } icon: {
                     ToolbarSymbol(name: "hand.raised")
                 }
+                ToolbarButton(title: "Clone: click a spot to copy from, then brush it in somewhere else",
+                              isSelected: paint.tool == .clone) {
+                    paint.select(.clone)
+                } icon: {
+                    RibbonIcon(kind: .clone)
+                }
             }
         }
     }

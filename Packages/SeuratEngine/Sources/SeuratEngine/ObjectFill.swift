@@ -322,8 +322,9 @@ public enum ObjectFill {
         return pass(across, count: width, length: height, step: width, next: 1)
     }
 
+    /// `top` laid over `bottom` at `weight`/255 strength.
     @inline(__always)
-    private static func blend(_ top: UInt32, over bottom: UInt32, _ weight: UInt8) -> UInt32 {
+    static func blend(_ top: UInt32, over bottom: UInt32, _ weight: UInt8) -> UInt32 {
         let w = UInt32(weight), rest = 255 - w
         func channel(_ shift: UInt32) -> UInt32 {
             (((top >> shift & 0xFF) * w + (bottom >> shift & 0xFF) * rest + 127) / 255) << shift
