@@ -246,6 +246,8 @@ final class MacCanvasView: NSView {
 
     /// Marks where Clone is copying from, which follows the pointer.
     private func updateCloneSpot() {
+        // The editor gets its settings just after this view is made.
+        guard editor.paint != nil else { return }
         overlay.updateCloneSpot(editor.cloneSpot(for: pointer)?.centre, brush: CGFloat(editor.paint.settings.cloneSize), zoom: zoom,
                                 screenScale: window?.backingScaleFactor ?? 2)
     }

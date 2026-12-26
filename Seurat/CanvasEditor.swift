@@ -504,7 +504,7 @@ final class CanvasEditor: ObservableObject {
     /// The spot Clone is copying from with the pointer at `pointer`: it moves along
     /// with the brush once there's been a stroke. Nil when there's nothing to show.
     func cloneSpot(for pointer: PixelPoint?) -> PixelPoint? {
-        guard paint.tool == .clone, let source = cloneSource else { return nil }
+        guard let paint, paint.tool == .clone, let source = cloneSource else { return nil }
         guard let offset = source.offset else { return source.point }
         return pointer.map { PixelPoint(x: $0.x + offset.x, y: $0.y + offset.y) }
     }
