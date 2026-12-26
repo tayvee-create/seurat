@@ -5,6 +5,7 @@ A free recreation of the Windows 10-era bitmap painter (ribbon interface) for Ma
 - **The classic ribbon painter**: pencil, fill, text, eraser, brushes, 22 shapes that stay editable after drawing, selections, crop, resize, skew and rotate
 - **Smooth or pixel-sharp**: anti-aliased drawing by default, or crisp pixels for a retro look
 - **Erase object**: click something in a photo, or brush over it, and Seurat takes it out and fills in behind it
+- **Clone**: click a spot, then brush a copy of it in somewhere else
 - **Hide** part of a screenshot: blur, pixelate or black it out
 - **Smart tools on the device**: lift a subject out or remove its background, copy the text in a picture, and AI Enlarge to make pictures bigger without blurring
 - **Opens and saves** PNG, JPEG, GIF, BMP, TIFF and HEIC, with photos turned the right way up
@@ -52,6 +53,7 @@ xcodebuild -scheme Seurat -destination 'platform=iOS Simulator,name=iPad Pro 13-
 - **Pre-launch extras** — BMP/JPEG/GIF/TIFF/HEIC, big-picture performance, app icon, brush gallery, print, share, Image Properties and canvas handles, drag and drop, rulers, gridlines, full screen, zoom to 2000% ✅
 9. Beta & App Store launch
 - **1.1** — stars, speech bubbles, heart, lightning; Erase object; hide part of a picture; New from Clipboard; Include canvas in Resize and Skew ✅
+- **1.2** — Clone tool ✅
 10. Extras — textured outline/fill; invert colours
 
 ## Credits
