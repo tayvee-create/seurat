@@ -1,50 +1,50 @@
-# Seurat Paint — Mac App Store listing (version 1.0)
+# Seurat Paint — Mac App Store listing (version 1.3)
 
 App name: **Seurat Paint** (Home Screen / Dock name: Seurat)
 
 ## Subtitle (30 max)
 
-Simple, classic painting
+Draw, edit and fix photos
 
 ## Promotional text (170 max)
 
-The friendly bitmap painter you grew up with, made for the Mac: pencil, brushes, shapes, text and a fill bucket, all a click away. Free, with no ads and no accounts.
+A simple paint app with clever photo tools. Erase objects, clone, cut out subjects and enlarge pictures with AI. Free, with no ads, no accounts and no data collected.
 
 ## Description
 
-Seurat is a simple painting app in the classic style: a ribbon of tools along the top, a picture underneath, and nothing in the way. Open it and start drawing.
+Seurat is a simple paint app with clever photo tools built in. Open it and start drawing, or drop in a photo and fix it.
 
-DRAW AND PAINT
-• Pencil, eraser, fill bucket, colour picker and magnifier
-• Nine brushes, including calligraphy, airbrush, oil, crayon, marker and watercolour
-• Smooth edges, or switch them off for crisp, pixel-perfect retro art
+AI TOOLS
+• Erase object: take something out of a photo and fill in behind it
+• AI Enlarge: make small pictures bigger without the blur
+• Subject: lift a person or object out, or remove the background
+• Copy text: grab the words from a picture
+• Create image: describe a picture and Image Playground makes it*
 
-SHAPES AND TEXT
-• Lines, curves, ovals, rectangles, polygons, arrows and more
-• Shapes stay live until you click away, so you can move, resize and restyle them
-• Outline and fill styles, and text in any font
-
-SELECT AND EDIT
-• Rectangle and free-form selection, cut, copy and paste
+FIX AND EDIT
+• Clone one part of a picture into another
+• Blur, pixelate or black out private details
 • Crop, resize, skew, rotate and flip
-• Drag the canvas edges to make the picture bigger or smaller
 
-COLOURS
-• A palette of 20 colours, plus Edit Colours with a carefully arranged grid of shades
-• Hex codes, hue/saturation/luminance and red/green/blue values
+DRAW
+• Pencil, fill, text, eraser and nine brushes
+• 22 shapes you can still change after drawing
+• Smooth lines, or crisp pixels for a retro look
 
-AND THE REST
-• Zoom up to 2000%, with optional gridlines and rulers
-• Open and save PNG, JPEG, GIF, BMP, TIFF and HEIC
-• See the file size update as you draw
-• Print, share and drag images straight in
-• Unlimited undo
+COLOURS THAT WORK
+• Check two colours are easy to read together, including with colour blindness
+• Fix either one with a click
+• Palettes, harmonies and web colours
 
-Seurat is free. There are no ads, no in-app purchases and no accounts, and it collects no data at all.
+Opens and saves PNG, JPEG, GIF, BMP, TIFF and HEIC.
+
+Seurat is free. No ads, no in-app purchases, no accounts, and it collects no data.
+
+*Create image needs a Mac with Apple Intelligence. In Erase object, clicking to select needs macOS 27; on earlier versions, brush over the object instead.
 
 ## Keywords (100 max, comma-separated, no spaces needed)
 
-paint,drawing,draw,sketch,doodle,pixel art,bitmap,brush,retro,classic,simple,picture,editor,shapes
+drawing,sketch,pixel art,remove object,background remover,clone,blur,upscale,ai,contrast,shapes
 
 ## What's New (not needed for the first version)
 
