@@ -51,7 +51,7 @@ drawing,sketch,pixel art,remove object,background remover,clone,blur,upscale,ai,
 ## URLs
 
 - Support URL: https://docs.google.com/document/d/1LDsKNXh4JjGJxg2unxQJo2ls_w-S7n0IkK455lpy7OM/edit (public Google Doc, owned by the rowlandsadmin account)
-- Privacy Policy URL: https://rowlands.wales/seurat/seurat_privacy.html
+- Privacy Policy URL: https://docs.google.com/document/d/1_jrV98tFZ_yAEJDKXY6u3t7E1S2n29OyNvF1pr-fj8Y/edit (public Google Doc, owned by the rowlandsadmin account)
 - Marketing URL: (leave blank)
 
 ## Other settings

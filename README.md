@@ -14,7 +14,7 @@ A free recreation of the Windows 10-era bitmap painter (ribbon interface) for Ma
 
 **[⬇ Download Seurat for Mac](https://github.com/tayvee-create/seurat/releases/latest/download/Seurat.dmg)**: free, signed and notarised, for macOS 14 or later.
 
-Coming to the Mac App Store as **Seurat Paint**. [Support](https://docs.google.com/document/d/1LDsKNXh4JjGJxg2unxQJo2ls_w-S7n0IkK455lpy7OM/edit) · [Privacy policy](https://rowlands.wales/seurat/seurat_privacy.html)
+Coming to the Mac App Store as **Seurat Paint**. [Support](https://docs.google.com/document/d/1LDsKNXh4JjGJxg2unxQJo2ls_w-S7n0IkK455lpy7OM/edit) · [Privacy policy](https://docs.google.com/document/d/1_jrV98tFZ_yAEJDKXY6u3t7E1S2n29OyNvF1pr-fj8Y/edit)
 
 ![Erase object: a seagull marked for erasing, and the photo after it's gone](appstore/mac-screenshots/1-erase.png)
 
