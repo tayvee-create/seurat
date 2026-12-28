@@ -59,4 +59,21 @@ final class AccessibleColoursTests: XCTestCase {
         // Greys look the same to everyone.
         XCTAssertEqual(AccessibleColours.simulate(hex(0x808080), as: .protanopia).hexString, "#808080")
     }
+
+    func testPartnersForWhiteComeFromTheInspiration() {
+        let teal = Color32(red: 0x83, green: 0xCE, blue: 0xD0)
+        for ratio in [4.5, 7] {
+            let partners = AccessibleColours.partners(for: .white, inspiredBy: teal, ratio: ratio)
+            XCTAssertEqual(partners.count, 7)
+            for partner in partners { XCTAssertGreaterThanOrEqual(AccessibleColours.contrast(partner.colour, .white), ratio) }
+        }
+        // A colour with a hue of its own keeps its own partners.
+        XCTAssertEqual(AccessibleColours.partners(for: teal, inspiredBy: .black), AccessibleColours.partners(for: teal))
+        XCTAssertEqual(AccessibleColours.partners(for: .white, inspiredBy: .black), AccessibleColours.partners(for: .white))
+    }
+
+    func testPartnersThatCannotReachTheRatioAreLeftOut() {
+        // Mid grey: neither black nor white gets to 7:1.
+        XCTAssertTrue(AccessibleColours.partners(for: Color32(red: 119, green: 119, blue: 119), ratio: 7).isEmpty)
+    }
 }

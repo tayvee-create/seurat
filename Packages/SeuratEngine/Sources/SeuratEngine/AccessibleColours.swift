@@ -101,11 +101,19 @@ public enum AccessibleColours {
     /// Colours that go with `base` (the best of black and white, a deeper or paler
     /// shade of it, and its colour-wheel partners), each made just light or dark
     /// enough for `ratio` contrast with it. Partners that can't reach it are left out.
-    public static func partners(for base: Color32, ratio: Double = 4.5) -> [Partner] {
-        let lch = OKLCH(base)
+    ///
+    /// White, black and greys have no hue to find partners for, so with one of those
+    /// the partners come from `inspiration` instead, if it's given and has a hue.
+    public static func partners(for base: Color32, inspiredBy inspiration: Color32? = nil, ratio: Double = 4.5) -> [Partner] {
+        let source = inspiration.flatMap { !ColourHarmony.hasHue(base) && ColourHarmony.hasHue($0) ? $0 : nil } ?? base
+        let lch = OKLCH(source)
         let text = bestTextColour(on: base)
-        var partners = [Partner(name: text == .black ? "Black text" : "White text", colour: text, contrast: contrast(text, base))]
-        var seen: Set<Color32> = [base, text]
+        var partners: [Partner] = []
+        var seen: Set<Color32> = [base]
+        if contrast(text, base) >= ratio {
+            partners.append(Partner(name: text == .black ? "Black" : "White", colour: text, contrast: contrast(text, base)))
+            seen.insert(text)
+        }
         func add(_ name: String, hueOffset: Double) {
             // A touch of colour even from a grey, so the partners aren't all grey.
             let start = OKLCH(lightness: lch.lightness, chroma: max(lch.chroma, 0.04), hue: lch.hue + hueOffset).color
@@ -113,7 +121,7 @@ public enum AccessibleColours {
             partners.append(Partner(name: name, colour: colour, contrast: contrast(colour, base)))
         }
         add("Same hue", hueOffset: 0)
-        if ColourHarmony.hasHue(base) {
+        if ColourHarmony.hasHue(source) {
             add("Complementary", hueOffset: 180)
             add("Analogous", hueOffset: -30)
             add("Analogous", hueOffset: 30)
