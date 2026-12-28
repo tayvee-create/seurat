@@ -62,4 +62,5 @@ drawing,sketch,pixel art,remove object,background remover,clone,blur,upscale,ai,
 - App Privacy: Data Not Collected
 - Copyright: 2026 Huw Rowlands
 - App Review contact: rowlandsadmin@gmail.com (no sign-in needed; notes: "No account required. Open the app to get a blank picture.")
-- Screenshots: appstore/mac-screenshots/1-paint.png … 4-shapes.png (2880 × 1800)
+- Screenshots, in this order (2880 × 1800): appstore/mac-screenshots/1-erase, 2-clone, 3-subject, 4-colours, 5-hide, 6-paint
+- Photos in the screenshots: seagull by Davide Ragusa (https://unsplash.com/photos/ATutAPqj4zw), puppy by André Spieker (https://unsplash.com/photos/8wTPqxlnKM4). Unsplash licence: free for commercial use, no credit needed. The booking in 5-hide is invented.
