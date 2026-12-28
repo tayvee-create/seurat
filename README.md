@@ -16,7 +16,14 @@ A free recreation of the Windows 10-era bitmap painter (ribbon interface) for Ma
 
 Coming to the Mac App Store as **Seurat Paint**. Support and privacy: [rowlands.wales/seurat](https://rowlands.wales/seurat/).
 
-![Seurat on the Mac](appstore/mac-screenshots/1-paint.png)
+![Erase object: a seagull marked for erasing, and the photo after it's gone](appstore/mac-screenshots/1-erase.png)
+
+| | |
+|---|---|
+| ![Clone: a second seagull brushed in beside the first](appstore/mac-screenshots/2-clone.png) | ![Remove background: a puppy on a plain yellow background](appstore/mac-screenshots/3-subject.png) |
+| ![Accessible colours: checking a primary and a background colour](appstore/mac-screenshots/4-colours.png) | ![Hide: private details in a booking pixelated, blurred and blacked out](appstore/mac-screenshots/5-hide.png) |
+
+![Drawing in Seurat: a house on a hillside](appstore/mac-screenshots/6-paint.png)
 
 ## Download
 
