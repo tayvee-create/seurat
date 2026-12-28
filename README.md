@@ -6,6 +6,7 @@ A free recreation of the Windows 10-era bitmap painter (ribbon interface) for Ma
 - **Smooth or pixel-sharp**: anti-aliased drawing by default, or crisp pixels for a retro look
 - **Erase object**: click something in a photo, or brush over it, and Seurat takes it out and fills in behind it
 - **Clone**: click a spot, then brush a copy of it in somewhere else
+- **Accessible colours**: check a primary and a background colour are easy to read together, and fix either one with a click
 - **Hide** part of a screenshot: blur, pixelate or black it out
 - **Smart tools on the device**: lift a subject out or remove its background, copy the text in a picture, and AI Enlarge to make pictures bigger without blurring
 - **Opens and saves** PNG, JPEG, GIF, BMP, TIFF and HEIC, with photos turned the right way up
@@ -54,6 +55,7 @@ xcodebuild -scheme Seurat -destination 'platform=iOS Simulator,name=iPad Pro 13-
 9. Beta & App Store launch
 - **1.1** — stars, speech bubbles, heart, lightning; Erase object; hide part of a picture; New from Clipboard; Include canvas in Resize and Skew ✅
 - **1.2** — Clone tool ✅
+- **1.3** — Accessible colours as a pair, with fixes; basic colours join Better colours ✅
 10. Extras — textured outline/fill; invert colours
 
 ## Credits
