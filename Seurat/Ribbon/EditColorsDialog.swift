@@ -1,7 +1,7 @@
 import SeuratEngine
 import SwiftUI
 
-/// The Edit colours dialog: a choice of palettes (Basic, Better or Web colours, the Palette
+/// The Edit colours dialog: a choice of palettes (Better or Web colours, the Palette
 /// Generator, Colour harmonies, or UI palette) and the custom colours on the left, the colour
 /// wheel, luminance slider and number fields on the right, plus a hex field.
 /// OK sets the selected colour slot and adds the colour to the custom colours.
@@ -19,7 +19,7 @@ struct EditColorsDialog: View {
     /// The tabs, in tab-bar order. The raw values are what's remembered between
     /// visits, so they stay put even when a tab's name changes.
     enum Palette: String, CaseIterable {
-        case paint = "Paint colours", better = "Better colours"
+        case better = "Better colours"
         case web = "Web colours"
         case generator = "Palette Generator"
         case harmonies = "Colours that go"
@@ -29,7 +29,6 @@ struct EditColorsDialog: View {
         /// The name on the tab.
         var title: String {
             switch self {
-            case .paint: "Basic colours"
             case .generator: "Palette generator"
             case .harmonies: "Colour harmonies"
             default: rawValue
@@ -59,13 +58,13 @@ struct EditColorsDialog: View {
 
     /// The harmony whose name was clicked in Colour harmonies, to explain it.
     @State private var explainedHarmony: ColourHarmony?
-    static let harmonyMeaningHeight: CGFloat = 90
+    static let harmonyMeaningHeight: CGFloat = 32
     /// The width the UI palette and Colour harmonies tabs fill.
     static let wideTabWidth: CGFloat = 230 + 14 + 400
 
     /// The colour the palettes are built from: the colour the dialog opened with,
-    /// then whatever is chosen on the wheel, slider, fields or the Better and
-    /// Basic colours, but not a colour clicked inside the palettes themselves.
+    /// then whatever is chosen on the wheel, slider, fields or the Better
+    /// colours, but not a colour clicked inside the palettes themselves.
     @State private var reference: Color32
     /// Set when the next colour change comes from clicking inside a palette.
     @State private var keepReference = false
@@ -118,7 +117,6 @@ struct EditColorsDialog: View {
                             .overlay(alignment: .topLeading) {
                                 switch palette {
                                 case .better: EmptyView()
-                                case .paint: paintGrid
                                 case .generator: generatorGrid
                                 case .harmonies: harmonyGrid
                                 case .ui: uiPaletteGrid
@@ -203,7 +201,8 @@ struct EditColorsDialog: View {
     }
 
     /// Better colours: one column per hue, with gaps setting off the top row and the
-    /// Strongest and Standard rows, as in PowerPoint's palette.
+    /// Strongest and Standard rows, as in PowerPoint's palette, and then the Basic
+    /// colours: the ribbon's own two rows of ten.
     private var betterGrid: some View {
         VStack(alignment: .leading, spacing: 5) {
             ForEach(0..<BetterColours.rowCount, id: \.self) { row in
@@ -215,24 +214,19 @@ struct EditColorsDialog: View {
                         swatchButton(column.swatches[row], name: column.name)
                     }
                 }
-                .padding(.bottom, row == 0 || row == BetterColours.rowCount - 3 ? 6 : 0)
+                .padding(.bottom, row == 0 || row == BetterColours.rowCount - 3 || row == BetterColours.rowCount - 1 ? 6 : 0)
             }
-        }
-    }
-
-    /// Basic colours: the ribbon's own two rows of ten.
-    private var paintGrid: some View {
-        VStack(alignment: .leading, spacing: 5) {
             ForEach(ColorsGroup.palette.indices, id: \.self) { row in
                 HStack(spacing: 5) {
+                    Text(row == 0 ? "Basic" : "")
+                        .foregroundStyle(.secondary)
+                        .frame(width: 56, alignment: .trailing)
                     ForEach(ColorsGroup.palette[row].indices, id: \.self) { column in
                         swatchButton(ColorsGroup.palette[row][column])
                     }
                 }
             }
         }
-        // Lines up with the custom colour grid.
-        .padding(.leading, 8)
     }
 
     /// Web colours: the web's named colours, a row per family, with the colour's
