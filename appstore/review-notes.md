@@ -1,7 +1,7 @@
-No account or sign-in is needed, and there is nothing to buy.
+No account or sign-in is needed, and there are no in-app purchases.
 
 1. PURPOSE AND AUDIENCE
-Seurat is a simple paint app for the Mac. It is a basic painting app that children and families can pick up straight away: open it and draw. It also has photo tools, and a colour checker for designers and web professionals who need text and backgrounds that are easy to read. It is free, with no ads and no account. It is not submitted to the Kids Category.
+Seurat is a simple paint app for the Mac. It is a basic painting app that children and families can pick up straight away: open it and draw. It also has photo tools, and a colour checker for designers and web professionals who need text and backgrounds that are easy to read. It is a paid app (£2.99, bought once) with no ads and no account. The reply of 28 December 2026 said it was free; the price was changed after that. It is not submitted to the Kids Category.
 
 2. HOW TO TRY THE MAIN FEATURES
 No sample files are needed; any photo will do for the photo tools.

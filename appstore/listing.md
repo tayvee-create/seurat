@@ -8,7 +8,7 @@ Draw, edit and fix photos
 
 ## Promotional text (170 max)
 
-A simple paint app with clever photo tools. Erase objects, clone, cut out subjects and enlarge pictures with AI. Free, with no ads, no accounts and no data collected.
+A simple paint app with clever photo tools. Erase objects, clone, cut out subjects and enlarge pictures with AI. No ads, no accounts and no data collected.
 
 ## Description
 
@@ -38,7 +38,7 @@ COLOURS THAT WORK
 
 Opens and saves PNG, JPEG, GIF, BMP, TIFF and HEIC.
 
-Seurat is free. No ads, no in-app purchases, no accounts, and it collects no data.
+Pay once. No ads, no in-app purchases, no accounts, and it collects no data.
 
 *Create image needs a Mac with Apple Intelligence. In Erase object, clicking to select needs macOS 27; on earlier versions, brush over the object instead.
 
@@ -57,7 +57,7 @@ drawing,sketch,pixel art,remove object,background remover,clone,blur,upscale,ai,
 ## Other settings
 
 - Category: Graphics & Design (secondary: Productivity, optional)
-- Price: Free
+- Price: 2.99 (£2.99, $2.99, €2.99; set from the US price)
 - Age rating: 4+ (answer "None" to every content question)
 - App Privacy: Data Not Collected
 - Copyright: 2026 Huw Rowlands
