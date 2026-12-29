@@ -165,23 +165,30 @@ private struct CreateImageSheet: ViewModifier {
                              actionName: "Create Image")
             }
             .imagePlaygroundGenerationStyle(.illustration, in: [.illustration, .animation, .sketch])
-            .modifier(NoPeopleFromPhotos())
+            .modifier(DrawingsOnly())
         } else {
             content
         }
     }
 }
 
-/// Takes the choice of people from the photo library out of Image Playground.
+/// Takes the choice of people from the photo library out of Image Playground, and asks it
+/// for a new picture rather than an edit of a photo added in its window.
 @available(macOS 15.4, iOS 18.4, *)
-private struct NoPeopleFromPhotos: ViewModifier {
+private struct DrawingsOnly: ViewModifier {
     func body(content: Content) -> some View {
         if #available(macOS 26.4, iOS 26.4, *) {
-            var options = ImagePlaygroundOptions()
-            let _ = options.personalization = .disabled
             content.imagePlaygroundOptions(options)
         } else {
             content.imagePlaygroundPersonalizationPolicy(.disabled)
         }
+    }
+
+    @available(macOS 26.4, iOS 26.4, *)
+    private var options: ImagePlaygroundOptions {
+        var options = ImagePlaygroundOptions()
+        options.personalization = .disabled
+        if #available(macOS 27.0, iOS 27.0, *) { options.creationStrategy = .generateNew }
+        return options
     }
 }

@@ -17,7 +17,10 @@ PROFILE="${SEURAT_NOTARY_PROFILE:-notepad-notary}"
 [[ -n "$SIGN_ID" ]] || { echo "No Developer ID Application certificate in the keychain."; exit 1; }
 
 xcodegen generate >/dev/null
-DERIVED="build/dist"
+# The real folder, as build may be a link: Xcode's sandbox stops the Core ML models
+# compiling when the path goes through one.
+mkdir -p build
+DERIVED="$(cd build && pwd -P)/dist"
 rm -rf "$DERIVED"
 # Built by Xcode, then signed here with the entitlements in dist.entitlements:
 # the sandbox, files the user picks, and printing, as project.yml asks for. Xcode's
@@ -33,7 +36,7 @@ codesign --verify --strict --deep "$APP"
 ENTITLEMENTS="$(codesign -d --entitlements - "$APP" 2>/dev/null)"
 [[ "$ENTITLEMENTS" == *app-sandbox* && "$ENTITLEMENTS" != *get-task-allow* ]] \
   || { echo "The app's entitlements aren't right:"; echo "$ENTITLEMENTS"; exit 1; }
-VERSION="$(defaults read "$PWD/$APP/Contents/Info.plist" CFBundleShortVersionString)"
+VERSION="$(defaults read "$APP/Contents/Info.plist" CFBundleShortVersionString)"
 echo "Built and signed Seurat $VERSION ($(lipo -archs "$APP/Contents/MacOS/Seurat"))"
 
 # Disk image: the app plus a shortcut to Applications to drag it onto.
