@@ -1,4 +1,6 @@
-build/
+# build is a link to build.noindex, so Spotlight doesn't list every built copy.
+build
+build.noindex/
 DerivedData/
 .build/
 .swiftpm/
