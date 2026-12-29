@@ -15,7 +15,7 @@ No sample files are needed; any photo will do for the photo tools.
 - Create image: shown only on Macs with Apple Intelligence. It opens Apple's Image Playground.
 
 3. EXTERNAL SERVICES
-None of our own, and no third-party services. Erase object and AI Enlarge use Core ML models included in the app and run on the Mac. Subject, Copy text and click-to-select use Apple's Vision framework. Create image uses Apple's Image Playground. The app collects no data.
+None of our own, and no third-party services. Erase object and AI Enlarge use Core ML models included in the app and run on the Mac. Subject, Copy text and click-to-select use Apple's Vision framework. Create image uses Apple's Image Playground, which runs on Apple's servers. It is limited to drawn styles, with the people picker off, and Seurat passes it no pictures. The app collects no data.
 
 4. REGIONAL DIFFERENCES
 The app is the same in every region. Create image depends on where Apple offers Image Playground.

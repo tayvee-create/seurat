@@ -60,7 +60,6 @@ struct SmartTools: View {
     @ObservedObject var paint: PaintState
     @Environment(\.toolbarLayout) private var layout
     @State private var createsImage = false
-    @State private var startingPoint: Image?
 
     var body: some View {
         Group {
@@ -80,8 +79,9 @@ struct SmartTools: View {
                     HStack(spacing: ToolbarMetrics.gap) {
                         CopyTextButton(editor: editor)
                         IfImagePlayground {
-                            ToolbarButton(title: "Create image: describe a picture and Image Playground makes it. The selection, if there is one, is the starting point.",
-                                          action: createImage) {
+                            ToolbarButton(title: "Create image: describe a picture and Image Playground draws it") {
+                                createsImage = true
+                            } icon: {
                                 ToolbarSymbol(name: "wand.and.sparkles")
                             }
                         }
@@ -90,7 +90,7 @@ struct SmartTools: View {
             }
         }
         // On the group rather than a button, so the folded menu can open it too.
-        .modifier(CreateImageSheet(editor: editor, isPresented: $createsImage, startingPoint: startingPoint))
+        .modifier(CreateImageSheet(editor: editor, isPresented: $createsImage))
     }
 
     private var folded: some View {
@@ -101,7 +101,7 @@ struct SmartTools: View {
                 Button("Erase object") { paint.select(.eraseObject) }
                 Button("Copy text", action: editor.findText).disabled(editor.isFindingText)
                 IfImagePlayground {
-                    Button("Create image…", action: createImage)
+                    Button("Create image…") { createsImage = true }
                 }
             }
         } label: {
@@ -114,26 +114,21 @@ struct SmartTools: View {
             }
         }
     }
-
-    /// Image Playground starts from the selection, if there is one.
-    private func createImage() {
-        startingPoint = editor.selectionImage.map { Image(decorative: $0.makeCGImage(), scale: 1) }
-        createsImage = true
-    }
 }
 
-/// Shows its content only on Macs and iPads with Image Playground (Apple Intelligence).
+/// Shows its content only on Macs and iPads with Image Playground (Apple Intelligence),
+/// from the first versions that let an app limit it (see `CreateImageSheet`).
 private struct IfImagePlayground<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        if #available(macOS 15.1, iOS 18.1, *) {
+        if #available(macOS 15.4, iOS 18.4, *) {
             PlaygroundCheck(content: content)
         }
     }
 }
 
-@available(macOS 15.1, iOS 18.1, *)
+@available(macOS 15.4, iOS 18.4, *)
 private struct PlaygroundCheck<Content: View>: View {
     @Environment(\.supportsImagePlayground) private var supportsImagePlayground
     let content: () -> Content
@@ -143,16 +138,20 @@ private struct PlaygroundCheck<Content: View>: View {
     }
 }
 
-/// Image Playground: describe a picture and it's made on the device, then pasted in
-/// to move into place.
+/// Image Playground: describe a picture and Apple's service draws it, then it's pasted
+/// in to move into place.
+///
+/// It's set up for drawings from a description, to make fake pictures of real people
+/// harder to make: no choosing people from Photos, only drawn styles, and nothing from
+/// the picture being edited is handed over. Apple's window still has its own button for
+/// adding a photo, and gives apps no way to hide it.
 private struct CreateImageSheet: ViewModifier {
     let editor: CanvasEditor
     @Binding var isPresented: Bool
-    let startingPoint: Image?
 
     func body(content: Content) -> some View {
-        if #available(macOS 15.1, iOS 18.1, *) {
-            content.imagePlaygroundSheet(isPresented: $isPresented, sourceImage: startingPoint) { url in
+        if #available(macOS 15.4, iOS 18.4, *) {
+            content.imagePlaygroundSheet(isPresented: $isPresented) { url in
                 guard let data = try? Data(contentsOf: url), var image = CanvasEditor.decodeImage(data) else { return }
                 // Image Playground makes big pictures (2048 pixels square); shrink one
                 // to fit inside the picture rather than growing the picture round it.
@@ -165,8 +164,24 @@ private struct CreateImageSheet: ViewModifier {
                 editor.paste(image, at: PixelPoint(x: (picture.width - image.width) / 2, y: (picture.height - image.height) / 2),
                              actionName: "Create Image")
             }
+            .imagePlaygroundGenerationStyle(.illustration, in: [.illustration, .animation, .sketch])
+            .modifier(NoPeopleFromPhotos())
         } else {
             content
+        }
+    }
+}
+
+/// Takes the choice of people from the photo library out of Image Playground.
+@available(macOS 15.4, iOS 18.4, *)
+private struct NoPeopleFromPhotos: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 26.4, iOS 26.4, *) {
+            var options = ImagePlaygroundOptions()
+            let _ = options.personalization = .disabled
+            content.imagePlaygroundOptions(options)
+        } else {
+            content.imagePlaygroundPersonalizationPolicy(.disabled)
         }
     }
 }

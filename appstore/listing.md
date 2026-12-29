@@ -40,7 +40,7 @@ Opens and saves PNG, JPEG, GIF, BMP, TIFF and HEIC.
 
 Pay once. No ads, no in-app purchases, no accounts, and it collects no data.
 
-*Create image needs a Mac with Apple Intelligence. In Erase object, clicking to select needs macOS 27; on earlier versions, brush over the object instead.
+*Create image needs macOS 15.4 or later, a Mac with Apple Intelligence and an internet connection. In Erase object, clicking to select needs macOS 27; on earlier versions, brush over the object instead.
 
 ## Keywords (100 max, comma-separated, no spaces needed)
 
