@@ -63,6 +63,7 @@ xcodebuild -scheme Seurat -destination 'platform=iOS Simulator,name=iPad Pro 13-
 - **1.1** — stars, speech bubbles, heart, lightning; Erase object; hide part of a picture; New from Clipboard; Include canvas in Resize and Skew ✅
 - **1.2** — Clone tool ✅
 - **1.3** — Accessible colours as a pair, with fixes; basic colours join Better colours ✅
+- **1.3.1** — Create image makes drawings only, and Seurat no longer hands it your picture ✅
 10. Extras — textured outline/fill; invert colours
 
 ## Credits
