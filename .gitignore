@@ -8,3 +8,5 @@ xcuserdata/
 *.xcuserstate
 .DS_Store
 appstore/raw-*.png
+# Kept on this Mac only: the website is its own project.
+website/

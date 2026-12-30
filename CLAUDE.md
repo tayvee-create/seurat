@@ -1,6 +1,6 @@
 # Seurat
 
-A free recreation of the Windows 10-era ribbon bitmap painter for Mac (and later iPad), in SwiftUI. Bundle ID `wales.rowlands.seurat`; website files in `website/seurat/` (served at rowlands.wales).
+A free recreation of the Windows 10-era ribbon bitmap painter for Mac (and later iPad), in SwiftUI. Bundle ID `wales.rowlands.seurat`; the website is a separate project (`website/` here is a local copy, not in git).
 
 ## Current focus
 
